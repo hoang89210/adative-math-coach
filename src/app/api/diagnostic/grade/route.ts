@@ -18,7 +18,13 @@ import { sanitizeDbError } from "@/lib/sanitize-error";
 import { loadLearnerById, mergeDiagnosticIntoLearner } from "@/lib/learners";
 import { deltasFromObservations, type ItemObservation } from "@/lib/lc-mastery";
 import { recordLcEvidence } from "@/lib/lc-mastery-store";
+import { resolveJurisdiction } from "@/lib/jurisdictions";
 import { saveMastery } from "@/lib/mastery";
+import {
+  getMisconceptionsForComponent,
+  selectMisconceptionsForWeak,
+} from "@/lib/misconceptions";
+import { listJurisdictions } from "@/lib/standards/catalog";
 import { verifyLearnerToken } from "@/lib/learner-token";
 import { consumeRequestRateLimit, getClientIp } from "@/lib/pin-rate-limit";
 import type {
@@ -65,7 +71,15 @@ export async function POST(request: NextRequest) {
     const input = validateGradeBody(
       await readJsonBody(request, GRADE_MAX_BODY_BYTES),
     );
-    const { grade, jurisdiction, questions, answers, components } = input;
+    const { grade, questions, answers, components } = input;
+    let jurisdiction = input.jurisdiction;
+    if (jurisdiction) {
+      const resolved = resolveJurisdiction(jurisdiction, listJurisdictions());
+      if (!resolved.ok) {
+        return NextResponse.json({ error: resolved.error }, { status: 400 });
+      }
+      jurisdiction = resolved.value;
+    }
 
     // Ownership: only link / write evidence for a learner when the caller
     // proves it created the learner or knows its PIN (signed token from
@@ -156,6 +170,11 @@ export async function POST(request: NextRequest) {
       byComponent,
       weakComponents,
       strongComponents,
+      jurisdiction,
+      misconceptions: selectMisconceptionsForWeak(
+        weakComponents,
+        getMisconceptionsForComponent,
+      ),
     };
 
     const meta = await getComponentsByIds(

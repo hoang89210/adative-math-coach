@@ -334,6 +334,12 @@ function TeacherPageInner() {
           </p>
         </div>
         <Link
+          href="/teacher/classroom"
+          className="text-sm font-medium text-violet-700 hover:underline"
+        >
+          Classroom →
+        </Link>
+        <Link
           href="/"
           className="text-sm font-medium text-indigo-600 hover:underline"
         >
@@ -390,8 +396,9 @@ function TeacherPageInner() {
         <LcMasterySection
           key={session.sessionId}
           request={{ sessionId: session.sessionId }}
-          title="Mastery heatmap (standard → learning component)"
-          aggregationNote="Aggregates ALL diagnostic sessions of this learner (not only the session code above). Cells and root gaps use the learner's cumulative answers."
+          title="Mastery map — main view"
+          aggregationNote="Aggregates ALL diagnostic sessions of this learner (not only the session code above). Cells and root gaps use the learner's cumulative answers. Lesson and prep tools below are secondary."
+          practice={{ sessionId: session.sessionId }}
         />
       )}
 

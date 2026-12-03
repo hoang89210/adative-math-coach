@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ApiKeyPanel } from "@/components/ApiKeyPanel";
+import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch, getStoredOpenAiKey, isUsingServerTestKey } from "@/lib/client-api-key";
 import { GRADE_BANDS, GRADES_K12, gradeLabel } from "@/lib/grades";
 
@@ -12,6 +13,11 @@ export default function Home() {
   const [bandId, setBandId] = useState("3-5");
   const [grade, setGrade] = useState("4");
   const [jurisdiction, setJurisdiction] = useState("Multi-State");
+  const [jurisdictions, setJurisdictions] = useState<string[]>(["Multi-State"]);
+  const [jurQuery, setJurQuery] = useState("");
+  const [standardPreview, setStandardPreview] = useState<
+    Array<{ code: string; description: string }>
+  >([]);
   const [learnerId, setLearnerId] = useState<string | null>(null);
   const [learnerToken, setLearnerToken] = useState<string | null>(null);
   const [learnerCode, setLearnerCode] = useState("");
@@ -19,6 +25,48 @@ export default function Home() {
   const [learnerMsg, setLearnerMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem("selectedJurisdiction");
+    if (saved) setJurisdiction(saved);
+    void fetch("/api/standards/jurisdictions")
+      .then((res) => res.json())
+      .then((json) => {
+        if (Array.isArray(json.jurisdictions) && json.jurisdictions.length) {
+          setJurisdictions(json.jurisdictions);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams({
+      grade,
+      jurisdiction,
+      limit: "3",
+    });
+    void fetch(`/api/standards/list?${params}`)
+      .then((res) => res.json())
+      .then((json) => {
+        const rows = Array.isArray(json.standards) ? json.standards : [];
+        setStandardPreview(
+          rows.slice(0, 3).map((s: { code?: string; description?: string }) => ({
+            code: String(s.code ?? ""),
+            description: String(s.description ?? ""),
+          })),
+        );
+      })
+      .catch(() => setStandardPreview([]));
+  }, [grade, jurisdiction]);
+
+  const shownJurisdictions = useMemo(() => {
+    const q = jurQuery.trim().toLowerCase();
+    const filtered = !q
+      ? jurisdictions
+      : jurisdictions.filter((j) => j.toLowerCase().includes(q));
+    if (filtered.includes(jurisdiction)) return filtered;
+    return [jurisdiction, ...filtered];
+  }, [jurisdictions, jurQuery, jurisdiction]);
 
   const bandGrades = useMemo(() => {
     const band = GRADE_BANDS.find((b) => b.id === bandId);
@@ -53,6 +101,7 @@ export default function Home() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(apiErrorMessage(data, "Failed to generate test"));
+      sessionStorage.setItem("selectedJurisdiction", jurisdiction);
       sessionStorage.setItem(
         "diagnosticTest",
         JSON.stringify({
@@ -131,7 +180,8 @@ export default function Home() {
       <ApiKeyPanel />
 
       <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-zinc-900">
+        <FlowStepper step="start" />
+        <h2 className="mt-4 text-lg font-semibold text-zinc-900">
           Student · start diagnostic (K–12)
         </h2>
 
@@ -158,18 +208,41 @@ export default function Home() {
         <label className="mb-2 mt-5 block text-sm font-medium text-zinc-700">
           Standards jurisdiction
         </label>
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800">
+            Following {jurisdiction}
+          </span>
+          <span className="text-xs text-zinc-500">
+            The check and plan use this program, not a generic mix.
+          </span>
+        </div>
+        <input
+          value={jurQuery}
+          onChange={(e) => setJurQuery(e.target.value)}
+          placeholder="Search states…"
+          className="mb-2 w-full max-w-md rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+        />
         <select
           value={jurisdiction}
           onChange={(e) => setJurisdiction(e.target.value)}
-          className="mb-4 w-full max-w-md rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+          className="mb-3 w-full max-w-md rounded-xl border border-zinc-300 px-3 py-2 text-sm"
         >
-          <option value="Multi-State">Multi-State (default)</option>
-          <option value="California">California</option>
-          <option value="Texas">Texas</option>
-          <option value="New York">New York</option>
-          <option value="Florida">Florida</option>
-          <option value="Illinois">Illinois</option>
+          {shownJurisdictions.map((j) => (
+            <option key={j} value={j}>
+              {j === "Multi-State" ? "Multi-State (Common Core style)" : j}
+            </option>
+          ))}
         </select>
+        {standardPreview.length > 0 && (
+          <ul className="mb-4 max-w-md space-y-1 rounded-xl border border-zinc-100 bg-zinc-50 p-3 text-xs text-zinc-600">
+            {standardPreview.map((s) => (
+              <li key={s.code + s.description}>
+                <span className="font-semibold text-zinc-800">{s.code}</span>{" "}
+                {s.description}
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className="mb-5 rounded-xl border border-zinc-100 bg-zinc-50 p-4">
           <p className="text-sm font-medium text-zinc-800">

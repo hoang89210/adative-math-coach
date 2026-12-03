@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
 import type { DiagnosticTest } from "@/lib/types/quiz";
 
@@ -119,10 +120,14 @@ export default function TestPage() {
 
   return (
     <main className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-6 px-6 py-12">
+      <FlowStepper step="check" />
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-sm text-zinc-500">
             Grade {currentTest.grade} diagnostic
+            {(currentTest as { jurisdiction?: string }).jurisdiction
+              ? ` · ${(currentTest as { jurisdiction?: string }).jurisdiction}`
+              : ""}
           </p>
           <h1 className="text-2xl font-semibold text-zinc-900">
             Question {index + 1} of {currentTest.questions.length}

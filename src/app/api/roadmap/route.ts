@@ -7,8 +7,26 @@ import {
   orderComponentsByProgression,
   priorityTier,
 } from "@/lib/data/progression";
+import { getGradeBand } from "@/lib/grades";
 import { callLlmJson, hasLlmKey, withLlmRequestKey } from "@/lib/llm";
 import { logError } from "@/lib/log-safe";
+import {
+  buildSystemPrompt,
+  foundationDiagnoseCopy,
+  foundationReviewCopy,
+  getCoachIntro,
+  localCheckpoint,
+  localDeepenMastery,
+  localDeepenMoves,
+  localDeepenWhy,
+  localEmptySummary,
+  localGapSummary,
+  localMasteryLine,
+  localStudyMoves,
+  localWhyNext,
+  localWhyStart,
+  roadmapUserContext,
+} from "@/lib/prompts";
 
 import { loadMastery, updateMasteryRoadmap } from "@/lib/mastery";
 import { analyzeRootGaps } from "@/lib/data/prereq-graph";
@@ -65,36 +83,45 @@ async function withFoundations(
       f.dataSource === "heuristic"
         ? " (prerequisite guessed by heuristic: same domain, lower grade)"
         : " (Learning Commons progression)";
+    const grade = session.grade ?? "";
     const extra: CoachPriority[] = foundations
       .filter((f) => f.rootLcId && !have.has(f.rootLcId))
-      .map((f) =>
-        f.kind === "review"
-          ? {
-              order: 0,
-              componentId: f.rootLcId!,
-              skill: f.suggestion,
-              whyNow: `Nearest earlier skill with a gap, ${f.depth} step(s) below ${f.targetLabel}${source(f)}. Fixing the foundation first makes the later skill easier.`,
-              masteryLooksLike: `You can solve ${f.rootLabel} problems correctly without hints (≥70% over at least 3 answers), then return to ${f.targetLabel}.`,
-              studyMoves: [
-                "Review one worked example of the foundation skill.",
-                "Do 2–3 short problems on it before going back to the harder skill.",
-              ],
-              dependsOn: [],
-              priority: "high" as const,
-              standardCodes: f.rootLabel ? [f.rootLabel] : [],
-            }
-          : {
-              order: 0,
-              componentId: f.rootLcId!,
-              skill: f.suggestion,
-              whyNow: `No answers yet on the skills right before ${f.targetLabel}${source(f)}. A quick check tells us whether to review them first.`,
-              masteryLooksLike: "You answer the quick checks correctly without hints.",
-              studyMoves: f.diagnostics.map((d) => d.prompt).slice(0, 3),
-              dependsOn: [],
-              priority: "high" as const,
-              standardCodes: f.checkLabels ?? [],
-            },
-      );
+      .map((f) => {
+        if (f.kind === "review") {
+          const copy = foundationReviewCopy(grade, {
+            depth: f.depth,
+            targetLabel: f.targetLabel,
+            rootLabel: f.rootLabel ?? "the earlier skill",
+            sourceNote: source(f),
+          });
+          return {
+            order: 0,
+            componentId: f.rootLcId!,
+            skill: f.suggestion,
+            whyNow: copy.whyNow,
+            masteryLooksLike: copy.masteryLooksLike,
+            studyMoves: copy.studyMoves,
+            dependsOn: [],
+            priority: "high" as const,
+            standardCodes: f.rootLabel ? [f.rootLabel] : [],
+          };
+        }
+        const copy = foundationDiagnoseCopy(grade, {
+          targetLabel: f.targetLabel,
+          sourceNote: source(f),
+        });
+        return {
+          order: 0,
+          componentId: f.rootLcId!,
+          skill: f.suggestion,
+          whyNow: copy.whyNow,
+          masteryLooksLike: copy.masteryLooksLike,
+          studyMoves: f.diagnostics.map((d) => d.prompt).slice(0, 3),
+          dependsOn: [],
+          priority: "high" as const,
+          standardCodes: f.checkLabels ?? [],
+        };
+      });
     const priorities = [...extra, ...existing].map((p, i) => ({
       ...p,
       order: i + 1,
@@ -138,29 +165,20 @@ function buildLocalCoachPlan(input: {
 
   if (orderedWeak.length === 0) {
     return {
-      summary:
-        percent === 100
-          ? `Great work on the Grade ${grade} diagnostic — every checked skill looked solid. Keep momentum with light mixed review and stretch challenges on your strengths.`
-          : `Strong showing on the Grade ${grade} diagnostic. Focus on maintaining accuracy and connecting skills you already own.`,
+      summary: localEmptySummary(grade, percent),
       priorities: strong.slice(0, 4).map((s, i) => ({
         order: i + 1,
         componentId: `strong-${i}`,
         skill: s.description,
-        whyNow:
-          "You already show strength here — deepen it so it stays automatic under mixed problems.",
-        masteryLooksLike: `You can explain and apply “${s.description}” in a new context without hints.`,
-        studyMoves: [
-          "Do a short mixed review that includes this skill next to a related skill.",
-          "Explain the method out loud in 2–3 sentences.",
-          "Try one harder multi-step version of a familiar problem type.",
-        ],
+        whyNow: localDeepenWhy(grade),
+        masteryLooksLike: localDeepenMastery(grade, s.description),
+        studyMoves: localDeepenMoves(grade),
         dependsOn: [],
         priority: priorityTier(i, Math.max(strong.length, 1)),
         standardCodes: [],
       })),
       strengthsToKeep: strong.slice(0, 5).map((s) => s.description),
-      nextCheckpoint:
-        "Retake a short mixed check in 3–5 days to confirm skills stay strong.",
+      nextCheckpoint: localCheckpoint(grade, true),
     };
   }
 
@@ -172,25 +190,28 @@ function buildLocalCoachPlan(input: {
       skill: w.description,
       whyNow:
         i === 0
-          ? `Start here: it is an early gap on your Grade ${grade} path${w.dependsOnLabels.length ? " and supports later skills" : ""}.`
-          : `Next focus after earlier foundations: rebuild “${w.description}”.`,
-      masteryLooksLike: `You correctly solve problems about “${w.description}” and can say why the method works.`,
-      studyMoves: [
-        "Revisit the idea with a worked example; name each step.",
-        "Try 2 guided problems, then 1 on your own without looking back.",
-        "Write one sentence: what mistake to avoid on this skill.",
-      ],
+          ? localWhyStart(grade, w.dependsOnLabels.length > 0)
+          : localWhyNext(grade, w.description),
+      masteryLooksLike: localMasteryLine(grade, w.description),
+      studyMoves: localStudyMoves(grade),
       dependsOn: w.dependsOnLabels,
       priority: priorityTier(i, Math.min(orderedWeak.length, 6)),
       standardCodes: w.standardCodes,
     }));
 
   return {
-    summary: `On this Grade ${grade} diagnostic you scored ${percent}%. ${orderedWeak.length} skill area(s) need attention. Follow the ordered plan below — earlier steps unlock later ones when the knowledge graph shows a dependency.`,
+    summary: localGapSummary(grade, percent, orderedWeak.length),
     priorities,
     strengthsToKeep: strong.slice(0, 5).map((s) => s.description),
-    nextCheckpoint:
-      "After working the high-priority items, retake a short check on those skills before moving on.",
+    nextCheckpoint: localCheckpoint(grade, false),
+  };
+}
+
+function withCoachVoice(roadmap: Roadmap, grade: string): Roadmap {
+  return {
+    ...roadmap,
+    coachIntro: roadmap.coachIntro || getCoachIntro(grade),
+    gradeBand: roadmap.gradeBand || getGradeBand(grade),
   };
 }
 
@@ -220,7 +241,10 @@ export async function POST(request: NextRequest) {
       !body.refresh &&
       session.roadmap.summary
     ) {
-      return NextResponse.json({ sessionId, roadmap: session.roadmap });
+      return NextResponse.json({
+        sessionId,
+        roadmap: withCoachVoice(session.roadmap, session.result.grade),
+      });
     }
 
     const { result } = session;
@@ -275,31 +299,10 @@ export async function POST(request: NextRequest) {
     if (hasLlmKey()) {
       try {
         const llm = await callLlmJson<LlmCoachPlan>({
-          system: `You are a math learning coach for US K-12 students and families.
-Write a DIRECTIONAL learning plan — NOT a lesson plan, NOT worksheets, NOT practice item text.
-Return ONLY JSON:
-{
-  "summary": "2-4 sentences diagnosis",
-  "priorities": [{
-    "componentId": "...",
-    "skill": "short skill name",
-    "whyNow": "why this order",
-    "masteryLooksLike": "observable mastery",
-    "studyMoves": ["2-4 short study moves, no full lesson"],
-    "dependsOn": ["optional prior ideas"],
-    "priority": "high|medium|later"
-  }],
-  "strengthsToKeep": ["..."],
-  "nextCheckpoint": "when/how to recheck"
-}
-Rules:
-- Keep the PROVIDED order of componentIds (already sequenced by prerequisites when known)
-- 3 to 6 priorities max
-- Student-friendly language appropriate to the grade (elementary through high school)
-- No generating practice problems or lesson scripts
-- studyMoves = habits/strategies (worked example, explain aloud, spaced review), not item lists`,
+          system: buildSystemPrompt(result.grade, "roadmap"),
           user: JSON.stringify({
             grade: result.grade,
+            ...roadmapUserContext(result.grade),
             percent: result.percent,
             orderedGaps: orderedWeak.map((w, i) => ({
               order: i + 1,
@@ -370,7 +373,10 @@ Rules:
       }
     }
 
-    roadmap = await withFoundations(roadmap, session);
+    roadmap = withCoachVoice(
+      await withFoundations(roadmap, session),
+      result.grade,
+    );
     await updateMasteryRoadmap(sessionId, roadmap);
     return NextResponse.json({ sessionId, roadmap });
   } catch (err) {

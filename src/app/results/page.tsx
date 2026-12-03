@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiKeyPanel } from "@/components/ApiKeyPanel";
+import { FlowStepper } from "@/components/FlowStepper";
 import { LcMasterySection } from "@/components/LcMasterySection";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
+import { getCoachIntro } from "@/lib/prompts";
 import type {
   CoachPriority,
   GradeResult,
@@ -317,11 +319,18 @@ export default function ResultsPage() {
   return (
     <main className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-8 px-6 py-12">
       <ApiKeyPanel compact />
+      <FlowStepper step="plan" />
       <div className="space-y-2">
-        <p className="text-sm text-zinc-500">Grade {result.grade} results</p>
+        <p className="text-sm text-zinc-500">
+          Grade {result.grade} results
+          {result.jurisdiction ? ` · ${result.jurisdiction}` : ""}
+        </p>
         <h1 className="text-3xl font-semibold text-zinc-900">
           You scored {result.score}/{result.total} ({result.percent}%)
         </h1>
+        <p className="text-sm font-medium text-indigo-700">
+          {roadmap.coachIntro || getCoachIntro(result.grade)}
+        </p>
         <p className="leading-relaxed text-zinc-600">{roadmap.summary}</p>
         {data.learnerNotSaved && (
           <p
@@ -337,6 +346,12 @@ export default function ResultsPage() {
           <span className="rounded-lg bg-zinc-100 px-2.5 py-1 font-mono text-xs font-semibold text-zinc-800">
             Code {shortCode}
           </span>
+          <Link
+            href="/progress"
+            className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white"
+          >
+            Progress
+          </Link>
           <Link
             href={teacherBase}
             className="rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white"
@@ -362,6 +377,17 @@ export default function ResultsPage() {
           </span>
         </div>
       </div>
+
+      <LcMasterySection
+        request={{
+          sessionId: data.sessionId,
+          jurisdiction: result.jurisdiction,
+        }}
+        showHeatmap
+        showRootGaps
+        title="Where you are"
+        practice={{ sessionId: data.sessionId }}
+      />
 
       {journeyOpen && (
         <section className="rounded-2xl border border-indigo-200 bg-gradient-to-b from-indigo-50 to-white p-6 shadow-sm">
@@ -497,16 +523,10 @@ export default function ResultsPage() {
             href="/progress"
             className="mt-3 inline-block text-sm font-medium text-emerald-800 underline"
           >
-            View long-term progress →
+            Next: view long-term progress →
           </Link>
         </section>
       )}
-
-      <LcMasterySection
-        request={{ sessionId: data.sessionId }}
-        showHeatmap={false}
-        showRootGaps
-      />
 
       <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
         <h2 className="mb-4 text-lg font-semibold">Skill breakdown</h2>
@@ -523,6 +543,15 @@ export default function ResultsPage() {
                 <p className="text-xs text-zinc-500">
                   {c.correct}/{c.total} correct
                 </p>
+                {!c.mastered &&
+                  result.misconceptions
+                    ?.find((m) => m.componentId === c.componentId)
+                    ?.hints.slice(0, 1)
+                    .map((h) => (
+                      <p key={h.id} className="mt-1 text-xs text-amber-800">
+                        Common mix-up: {h.description}
+                      </p>
+                    ))}
               </div>
               <span
                 className={`rounded-full px-2.5 py-1 text-xs font-semibold ${

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { FlowStepper } from "@/components/FlowStepper";
 import { LcMasterySection } from "@/components/LcMasterySection";
 
 export default function ProgressPage() {
@@ -37,6 +38,81 @@ export default function ProgressPage() {
   const [loading, setLoading] = useState(false);
   const [learnerId, setLearnerId] = useState<string | null>(null);
   const [learnerToken, setLearnerToken] = useState<string | null>(null);
+  const [savedJurisdiction, setSavedJurisdiction] = useState<string | null>(null);
+  const [lastSessionId, setLastSessionId] = useState<string | undefined>();
+  const [joinCode, setJoinCode] = useState("");
+  const [classNote, setClassNote] = useState<string | null>(null);
+  const [assignments, setAssignments] = useState<
+    Array<{ className: string; skill: string; note: string | null }>
+  >([]);
+
+  useEffect(() => {
+    setSavedJurisdiction(sessionStorage.getItem("selectedJurisdiction"));
+    const id = sessionStorage.getItem("learnerId");
+    const token = sessionStorage.getItem("learnerToken");
+    if (id && token) {
+      setLearnerId(id);
+      setLearnerToken(token);
+    }
+    try {
+      const raw = sessionStorage.getItem("resultsPayload");
+      const parsed = raw ? (JSON.parse(raw) as { sessionId?: string }) : null;
+      if (parsed?.sessionId) setLastSessionId(parsed.sessionId);
+    } catch {
+      // ignore a bad snapshot
+    }
+    if (id && token) void loadAssignments(id, token);
+  }, []);
+
+  async function loadAssignments(id: string, token: string) {
+    try {
+      const res = await fetch("/api/classroom", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "mine", learnerId: id, learnerToken: token }),
+      });
+      const json = await res.json();
+      if (!res.ok) return;
+      const rows = Array.isArray(json.classes) ? json.classes : [];
+      setAssignments(
+        rows.flatMap((c: { name?: string; assignments?: Array<{ skill?: string; note?: string | null }> }) =>
+          (c.assignments ?? []).map((a) => ({
+            className: String(c.name ?? "Class"),
+            skill: String(a.skill ?? ""),
+            note: a.note ?? null,
+          })),
+        ),
+      );
+    } catch {
+      // class list is optional
+    }
+  }
+
+  async function joinClass() {
+    if (!learnerId || !learnerToken) {
+      setClassNote("Sign in with your learner code and PIN first.");
+      return;
+    }
+    setClassNote(null);
+    try {
+      const res = await fetch("/api/classroom", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "join",
+          joinCode,
+          learnerId,
+          learnerToken,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Could not join");
+      setClassNote(`Joined ${json.className}.`);
+      await loadAssignments(learnerId, learnerToken);
+    } catch (err) {
+      setClassNote(err instanceof Error ? err.message : String(err));
+    }
+  }
 
   async function load() {
     setLoading(true);
@@ -66,7 +142,8 @@ export default function ProgressPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-6 px-6 py-12">
+    <main className="mx-auto flex min-h-full w-full max-w-4xl flex-col gap-6 px-6 py-12">
+      <FlowStepper step="progress" />
       <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">
           Long-term mastery
@@ -74,6 +151,9 @@ export default function ProgressPage() {
         <h1 className="text-3xl font-semibold text-zinc-900">Your progress</h1>
         <p className="mt-1 text-sm text-zinc-600">
           Sign in with learner code + PIN to see mastery across diagnostics.
+          {savedJurisdiction
+            ? ` Last check followed ${savedJurisdiction}.`
+            : ""}
         </p>
       </div>
 
@@ -104,7 +184,50 @@ export default function ProgressPage() {
         {error && (
           <p className="mt-3 text-sm text-red-600">{error}</p>
         )}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <input
+            value={joinCode}
+            onChange={(e) => setJoinCode(e.target.value)}
+            placeholder="CLS-XXXXXX"
+            className="rounded-xl border border-zinc-300 px-3 py-2 font-mono text-sm"
+          />
+          <button
+            type="button"
+            onClick={() => void joinClass()}
+            className="rounded-xl border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold"
+          >
+            Join class
+          </button>
+        </div>
+        {classNote && <p className="mt-2 text-sm text-zinc-700">{classNote}</p>}
+        {assignments.length > 0 && (
+          <ul className="mt-3 space-y-1 text-sm">
+            {assignments.map((a) => (
+              <li key={`${a.className}-${a.skill}`} className="rounded-lg bg-amber-50 px-3 py-2">
+                Assigned by {a.className}: {a.skill}
+                {a.note ? ` — ${a.note}` : ""}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
+
+      {learnerId && !view && (
+        <LcMasterySection
+          request={{
+            learnerId,
+            learnerToken: learnerToken ?? undefined,
+            jurisdiction: savedJurisdiction ?? undefined,
+          }}
+          storageKey={`amc.lcMastery.v1.${learnerId}`}
+          title="Your mastery map"
+          practice={{
+            sessionId: lastSessionId,
+            learnerId,
+            learnerToken: learnerToken ?? undefined,
+          }}
+        />
+      )}
 
       {view && (
         <section className="space-y-4">
@@ -121,8 +244,21 @@ export default function ProgressPage() {
 
           {learnerId && (
             <LcMasterySection
-              request={{ learnerId, learnerToken: learnerToken ?? undefined }}
+              request={{
+                learnerId,
+                learnerToken: learnerToken ?? undefined,
+                jurisdiction: savedJurisdiction ?? undefined,
+              }}
               storageKey={`amc.lcMastery.v1.${learnerId}`}
+              title="Your mastery map"
+              practice={{
+                sessionId:
+                  [...view.coverageHistory].sort((a, b) =>
+                    b.at.localeCompare(a.at),
+                  )[0]?.sessionId ?? lastSessionId,
+                learnerId,
+                learnerToken: learnerToken ?? undefined,
+              }}
             />
           )}
 

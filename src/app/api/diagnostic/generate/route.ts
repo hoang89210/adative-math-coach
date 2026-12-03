@@ -2,14 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { HttpError, errorResponse, readJsonBody } from "@/lib/api-errors";
 import { sanitizeDbError } from "@/lib/sanitize-error";
 import {
-  getLearningComponentsByGrade,
   pickComponentsForDiagnostic,
+  selectLearningComponentsByGrade,
 } from "@/lib/data/learning-components";
-import { diagnosticBandHint, isHighSchoolGrade } from "@/lib/grades";
+import { resolveJurisdiction } from "@/lib/jurisdictions";
+import { listJurisdictions } from "@/lib/standards/catalog";
 import { logEvent } from "@/lib/events";
 import { logError } from "@/lib/log-safe";
 
 import { callLlmJson, hasLlmKey, withLlmRequestKey } from "@/lib/llm";
+import {
+  buildSystemPrompt,
+  diagnosticUserContext,
+} from "@/lib/prompts";
 import type { DiagnosticQuestion, DiagnosticTest } from "@/lib/types/quiz";
 
 export const maxDuration = 60;
@@ -47,12 +52,17 @@ export async function POST(request: NextRequest) {
       jurisdiction?: string;
     };
     const grade = String(body.grade ?? "").trim();
-    const jurisdiction = String(body.jurisdiction ?? "Multi-State").trim();
     if (!grade) {
       return NextResponse.json({ error: "grade is required" }, { status: 400 });
     }
+    const resolved = resolveJurisdiction(body.jurisdiction, listJurisdictions());
+    if (!resolved.ok) {
+      return NextResponse.json({ error: resolved.error }, { status: 400 });
+    }
+    const jurisdiction = resolved.value;
 
-    const all = await getLearningComponentsByGrade(grade, jurisdiction);
+    const pack = await selectLearningComponentsByGrade(grade, jurisdiction);
+    const all = pack.components;
     if (all.length < 5) {
       return NextResponse.json(
         {
@@ -62,7 +72,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const selected = pickComponentsForDiagnostic(all, 7);
+    const selected = pickComponentsForDiagnostic(all, 7, jurisdiction);
     const componentPayload = selected.map((c) => ({
       id: c.id,
       description: c.description,
@@ -77,23 +87,11 @@ export async function POST(request: NextRequest) {
     if (hasLlmKey()) {
       try {
         const grok = await callLlmJson<GrokDiagnosticResponse>({
-          system: `You are an expert K-12 US math assessment writer (Common Core style and typical state standards).
-Return ONLY valid JSON with shape:
-{"questions":[{"question":"...","type":"multiple_choice"|"short_answer","options":["A","B","C","D"],"correct_answer":"...","target_component_id":"...","explanation":"..."}]}
-Rules:
-- Exactly one question per provided learning component
-- Match the given grade band: ${diagnosticBandHint(grade)}
-- Grade-appropriate language, numbers, and notation
-- multiple_choice preferred; include 4 options when type is multiple_choice
-- correct_answer must match one option for multiple_choice
-- target_component_id MUST be exactly one of the provided component ids
-- Keep questions concise and solvable without diagrams
-- For high school (9-12): allow algebra/functions/geometry language; still keep each item short
-- Never write below-grade baby talk for secondary grades; never write high-school formalisms for K-2`,
+          system: buildSystemPrompt(grade, "diagnostic", { jurisdiction }),
           user: JSON.stringify({
             grade,
-            band_hint: diagnosticBandHint(grade),
-            is_high_school: isHighSchoolGrade(grade),
+            jurisdiction,
+            ...diagnosticUserContext(grade),
             learning_components: componentPayload,
           }),
         });
@@ -155,9 +153,18 @@ Rules:
       kind: "diagnostic_generate",
       grade,
       ok: true,
-      meta: { questionCount: test.questions.length, jurisdiction },
+      meta: {
+        questionCount: test.questions.length,
+        jurisdiction,
+        jurisdictionSupplemented: pack.supplemented,
+      },
     });
-    return NextResponse.json({ ...test, jurisdiction });
+    return NextResponse.json({
+      ...test,
+      jurisdiction,
+      jurisdictionSupplemented: pack.supplemented,
+      jurisdictionMatched: pack.matched,
+    });
   } catch (err) {
     if (!(err instanceof HttpError)) {
       await logEvent({

@@ -10,14 +10,14 @@ import {
 } from "./helpers";
 
 /**
- * Grade matrix K, 4, 8, 10 using the yellow API-key panel.
+ * Grade matrix K, 4, 8, 10, 12 using the yellow API-key panel.
  * Key is read from env OPENAI_API_KEY only — never printed, logged, or committed.
  * Capture (trace / screenshot / video) is forced off so the key cannot leak.
  *
  * Invalid-key validation runs by default. Real OpenAI grade generation runs
  * only when RUN_E2E=1 (generate only, no Submit).
  */
-const GRADES = ["K", "4", "8", "10"] as const;
+const GRADES = ["K", "4", "8", "10", "12"] as const;
 
 test.use(noSecretCapture);
 

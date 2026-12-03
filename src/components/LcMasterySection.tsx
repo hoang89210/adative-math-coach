@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
 import type { RootGapReport } from "@/lib/data/prereq-graph";
+import { getGradeBand, type GradeBandId } from "@/lib/grades";
 import type { HeatmapRow, MasteryState, MasterySummary } from "@/lib/lc-mastery";
+import type { PracticeQuestion } from "@/lib/types/quiz";
 
 /**
  * LC mastery heatmap (standard -> LC) + root-gap suggestions.
@@ -44,6 +47,19 @@ type Props = {
   title?: string;
   /** shown when the API aggregated every session of the learner */
   aggregationNote?: string;
+  /** Session used to generate and record a practice quiz for a clicked skill. */
+  practice?: {
+    sessionId?: string;
+    learnerId?: string;
+    learnerToken?: string;
+  };
+};
+
+type SelectedCell = {
+  lcId: string;
+  description: string;
+  code: string | null;
+  summary: MasterySummary;
 };
 
 const STATE_LABEL: Record<MasteryState, string> = {
@@ -90,6 +106,21 @@ function readSnapshot(key?: string): MasteryApiResponse | null {
   }
 }
 
+export function standardDomain(code: string | null) {
+  if (!code) return "Other";
+  const parts = code.split(".");
+  const token = parts.length >= 2 ? parts[1] : "";
+  return /^[A-Za-z]{1,6}$/.test(token) ? token.toUpperCase() : "Other";
+}
+
+export function standardGrade(code: string | null): string | null {
+  if (!code) return null;
+  const head = code.split(".")[0] ?? "";
+  if (/^k$/i.test(head)) return "K";
+  if (/^\d{1,2}$/.test(head)) return String(Number(head));
+  return null;
+}
+
 export function LcMasterySection({
   request,
   storageKey,
@@ -97,11 +128,21 @@ export function LcMasterySection({
   showRootGaps = true,
   title = "Skill mastery map",
   aggregationNote,
+  practice,
 }: Props) {
   const [data, setData] = useState<MasteryApiResponse | null>(null);
   const [fromSnapshot, setFromSnapshot] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [reload, setReload] = useState(0);
+  const [domain, setDomain] = useState("all");
+  const [band, setBand] = useState<"all" | GradeBandId>("all");
+  const [stateFilter, setStateFilter] = useState<"all" | MasteryState>("all");
+  const [selected, setSelected] = useState<SelectedCell | null>(null);
+  const [quiz, setQuiz] = useState<PracticeQuestion[] | null>(null);
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
+  const [quizNote, setQuizNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const reqKey = JSON.stringify(request);
 
   useEffect(() => {
@@ -150,7 +191,7 @@ export function LcMasterySection({
     return () => {
       cancelled = true;
     };
-  }, [reqKey, storageKey]);
+  }, [reqKey, storageKey, reload]);
 
   if (loading) {
     return (
@@ -168,9 +209,130 @@ export function LcMasterySection({
   }
   if (!data) return null;
 
+  const domains = [
+    ...new Set(data.heatmap.map((row) => standardDomain(row.code))),
+  ].sort();
+  const filtered = data.heatmap.filter((row) => {
+    if (domain !== "all" && standardDomain(row.code) !== domain) return false;
+    if (band !== "all") {
+      const g = standardGrade(row.code);
+      if (!g || getGradeBand(g) !== band) return false;
+    }
+    if (stateFilter !== "all" && row.summary.state !== stateFilter) return false;
+    return true;
+  });
+
+  async function startPractice(componentId: string, skill: string) {
+    if (!practice?.sessionId) return;
+    setBusy(true);
+    setQuiz(null);
+    setQuizNote(null);
+    setQuizAnswers({});
+    try {
+      const res = await apiFetch("/api/practice/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: practice.sessionId,
+          componentId,
+          skill,
+          mode: "quiz",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(apiErrorMessage(json, "Practice failed"));
+      setSelected({
+        lcId: componentId,
+        description: json.description || skill,
+        code: selected?.code ?? null,
+        summary: selected?.summary ?? {
+          mean: 0,
+          lower80: 0,
+          n: 0,
+          correct: 0,
+          wrong: 0,
+          alpha: 1,
+          beta: 1,
+          state: "insufficient",
+        },
+      });
+      setQuiz(json.questions ?? []);
+    } catch (e) {
+      setQuizNote(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitPractice() {
+    if (!practice?.sessionId || !selected || !quiz) return;
+    setBusy(true);
+    setQuizNote(null);
+    try {
+      const res = await fetch("/api/practice/record", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: practice.sessionId,
+          componentId: selected.lcId,
+          learnerId:
+            practice.learnerId ??
+            (typeof window !== "undefined"
+              ? sessionStorage.getItem("learnerId") ?? undefined
+              : undefined),
+          learnerToken:
+            practice.learnerToken ??
+            (typeof window !== "undefined"
+              ? sessionStorage.getItem("learnerToken") ?? undefined
+              : undefined),
+          answers: Object.entries(quizAnswers).map(([questionId, answer]) => ({
+            questionId,
+            answer,
+          })),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Could not save practice");
+      setQuizNote(
+        json.recorded
+          ? `Saved ${json.correct}/${json.total}. The map will refresh.`
+          : `You got ${json.correct}/${json.total}. Sign in to save this on your map.`,
+      );
+      if (json.recorded) setReload((n) => n + 1);
+    } catch (e) {
+      setQuizNote(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-4" data-testid="lc-mastery">
-      {showRootGaps && <RootGapPanel reports={data.rootGaps} />}
+      {showRootGaps && (
+        <RootGapPanel
+          reports={data.rootGaps}
+          busy={busy}
+          canPractice={Boolean(practice?.sessionId)}
+          onPractice={(componentId, skill) => void startPractice(componentId, skill)}
+        />
+      )}
+      {quizNote && !quiz && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {quizNote}
+        </p>
+      )}
+      {quiz && selected && (
+        <PracticePanel
+          skill={selected.description}
+          questions={quiz}
+          answers={quizAnswers}
+          note={quizNote}
+          busy={busy}
+          onAnswer={(id, value) => setQuizAnswers((prev) => ({ ...prev, [id]: value }))}
+          onSubmit={() => void submitPractice()}
+          onClose={() => setQuiz(null)}
+        />
+      )}
       {showHeatmap && (
         <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -202,10 +364,63 @@ export function LcMasterySection({
           )}
           {data.heatmap.length === 0 ? (
             <p className="mt-3 text-sm text-zinc-500">
-              No answers yet — finish a diagnostic while signed in.
+              No mastery data yet — finish a diagnostic while signed in.
             </p>
           ) : (
-            <MasteryHeatmap rows={data.heatmap} />
+            <>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <FilterSelect
+                  label="Domain"
+                  value={domain}
+                  onChange={setDomain}
+                  options={["all", ...domains]}
+                />
+                <FilterSelect
+                  label="Band"
+                  value={band}
+                  onChange={(v) => setBand(v as "all" | GradeBandId)}
+                  options={["all", "K-2", "3-5", "6-8", "9-12"]}
+                />
+                <FilterSelect
+                  label="State"
+                  value={stateFilter}
+                  onChange={(v) => setStateFilter(v as "all" | MasteryState)}
+                  options={["all", "gap", "learning", "mastered", "insufficient"]}
+                />
+              </div>
+              {filtered.length === 0 ? (
+                <p className="mt-3 text-sm text-zinc-500">No skills match this filter.</p>
+              ) : (
+                <MasteryHeatmap
+                  rows={filtered}
+                  selectedId={selected?.lcId}
+                  onSelect={setSelected}
+                />
+              )}
+              {selected && (
+                <div className="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/40 p-3">
+                  <p className="text-sm font-semibold text-zinc-900">{selected.description}</p>
+                  <p className="mt-1 text-xs text-zinc-600">
+                    {selected.code ?? "Skill"} · {STATE_LABEL[selected.summary.state]} ·{" "}
+                    {Math.round(selected.summary.mean * 100)}%
+                  </p>
+                  {practice?.sessionId ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void startPractice(selected.lcId, selected.description)}
+                      className="mt-2 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                    >
+                      {busy ? "Preparing…" : "Practice this skill"}
+                    </button>
+                  ) : (
+                    <p className="mt-2 text-xs text-zinc-500">
+                      Finish a diagnostic to practice this skill.
+                    </p>
+                  )}
+                </div>
+              )}
+            </>
           )}
           <Legend />
         </section>
@@ -214,7 +429,15 @@ export function LcMasterySection({
   );
 }
 
-export function MasteryHeatmap({ rows }: { rows: HeatmapRow[] }) {
+export function MasteryHeatmap({
+  rows,
+  selectedId,
+  onSelect,
+}: {
+  rows: HeatmapRow[];
+  selectedId?: string;
+  onSelect?: (cell: SelectedCell & { code: string | null }) => void;
+}) {
   return (
     <div className="mt-4 space-y-2" role="table" aria-label="Mastery heatmap by standard and learning component">
       {rows.map((row) => (
@@ -237,14 +460,24 @@ export function MasteryHeatmap({ rows }: { rows: HeatmapRow[] }) {
             {row.cells.map((c) => {
               const faded = c.summary.state === "insufficient";
               return (
-                <div
+                <button
                   key={c.lcId}
+                  type="button"
                   role="cell"
-                  tabIndex={0}
                   aria-label={cellTooltip(c.description, c.summary).replace(/\n/g, ". ")}
                   title={cellTooltip(c.description, c.summary)}
                   data-state={c.summary.state}
-                  className={`h-7 w-7 rounded-md ${faded ? "border border-dashed border-zinc-400" : "border border-white/40"}`}
+                  onClick={() =>
+                    onSelect?.({
+                      lcId: c.lcId,
+                      description: c.description,
+                      code: row.code,
+                      summary: c.summary,
+                    })
+                  }
+                  className={`h-8 w-8 rounded-md ${
+                    selectedId === c.lcId ? "ring-2 ring-indigo-700 ring-offset-1" : ""
+                  } ${faded ? "border border-dashed border-zinc-400" : "border border-white/40"}`}
                   style={{
                     backgroundColor: masteryColor(c.summary.mean),
                     opacity: faded ? 0.35 : 1,
@@ -279,14 +512,38 @@ function Legend() {
   );
 }
 
-export function RootGapPanel({ reports }: { reports: RootGapReport[] }) {
+export function RootGapPanel({
+  reports,
+  onPractice,
+  canPractice,
+  busy,
+}: {
+  reports: RootGapReport[];
+  onPractice?: (componentId: string, skill: string) => void;
+  canPractice?: boolean;
+  busy?: boolean;
+}) {
   if (!reports.length) return null;
+  const plan = reports.slice(0, 3);
   return (
     <section
       className="rounded-2xl border border-orange-200 bg-orange-50/50 p-5"
       data-testid="root-gap"
     >
       <h2 className="text-lg font-semibold text-zinc-900">Foundation first</h2>
+      <ol className="mt-3 space-y-1 text-sm text-zinc-800">
+        {plan.map((r, i) => (
+          <li key={`plan-${r.target.standardId}-${i}`} className="flex gap-2">
+            <span className="font-semibold text-orange-800">{i + 1}.</span>
+            <span>{r.suggestion}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-[11px] text-zinc-500">
+        {reports.filter((r) => r.dataSource === "real").length} Learning Commons path
+        {reports.filter((r) => r.dataSource === "real").length === 1 ? "" : "s"} ·{" "}
+        {reports.filter((r) => r.dataSource === "heuristic").length} heuristic
+      </p>
       <p className="mt-1 text-xs text-zinc-600">
         For each gap we look back through earlier standards (Learning Commons links
         first; a guessed link at most one step; never more than 2 grades lower) and
@@ -343,6 +600,21 @@ export function RootGapPanel({ reports }: { reports: RootGapReport[] }) {
                 </span>
               )}
             </div>
+            {canPractice && (r.root?.lcId || r.diagnostics[0]?.lcId) && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  onPractice?.(
+                    (r.root?.lcId || r.diagnostics[0]?.lcId) as string,
+                    r.root?.lcDescription || r.suggestion,
+                  )
+                }
+                className="mt-2 rounded-lg bg-orange-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+              >
+                {r.kind === "review" ? "Practice root skill" : "Start Foundation Check"}
+              </button>
+            )}
             {r.diagnostics.length > 0 && (
               <div className="mt-2 rounded-lg bg-zinc-50 px-3 py-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
@@ -358,6 +630,109 @@ export function RootGapPanel({ reports }: { reports: RootGapReport[] }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+function FilterSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="flex items-center gap-1 text-[11px] text-zinc-600">
+      {label}
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-800"
+      >
+        {options.map((opt) => (
+          <option key={opt} value={opt}>
+            {opt}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function PracticePanel({
+  skill,
+  questions,
+  answers,
+  note,
+  busy,
+  onAnswer,
+  onSubmit,
+  onClose,
+}: {
+  skill: string;
+  questions: PracticeQuestion[];
+  answers: Record<string, string>;
+  note: string | null;
+  busy: boolean;
+  onAnswer: (id: string, value: string) => void;
+  onSubmit: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <section className="rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Practice</h2>
+          <p className="mt-1 text-sm text-zinc-600">{skill}</p>
+        </div>
+        <button type="button" onClick={onClose} className="text-xs text-zinc-500">
+          Close
+        </button>
+      </div>
+      <ol className="mt-4 space-y-4">
+        {questions.map((q, i) => (
+          <li key={q.id}>
+            <p className="text-sm font-medium text-zinc-900">
+              {i + 1}. {q.question}
+            </p>
+            {q.options && q.options.length > 0 ? (
+              <div className="mt-2 space-y-1">
+                {q.options.map((opt) => (
+                  <label key={opt} className="flex items-start gap-2 text-sm text-zinc-700">
+                    <input
+                      type="radio"
+                      name={q.id}
+                      checked={answers[q.id] === opt}
+                      onChange={() => onAnswer(q.id, opt)}
+                    />
+                    <span>{opt}</span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <input
+                value={answers[q.id] ?? ""}
+                onChange={(e) => onAnswer(q.id, e.target.value)}
+                className="mt-2 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+                placeholder="Your answer"
+              />
+            )}
+          </li>
+        ))}
+      </ol>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onSubmit}
+        className="mt-4 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+      >
+        {busy ? "Saving…" : "Check and save"}
+      </button>
+      {note && <p className="mt-2 text-sm text-zinc-700">{note}</p>}
     </section>
   );
 }

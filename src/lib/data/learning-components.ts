@@ -35,6 +35,10 @@ function normalizeGrade(grade: string): string | null {
   return null;
 }
 
+function hasJurisdiction(c: LearningComponent, jurisdiction: string) {
+  return c.relatedStandards.some((s) => s.jurisdiction === jurisdiction);
+}
+
 function matchesJurisdiction(
   c: LearningComponent,
   jurisdiction?: string,
@@ -46,25 +50,70 @@ function matchesJurisdiction(
       (s) => !s.jurisdiction || s.jurisdiction === "Multi-State",
     );
   }
-  return c.relatedStandards.some(
-    (s) => s.jurisdiction === jur || s.jurisdiction === "Multi-State",
+  return hasJurisdiction(c, jur) || hasJurisdiction(c, "Multi-State") ||
+    c.relatedStandards.some((s) => !s.jurisdiction);
+}
+
+export type JurisdictionSelection = {
+  components: LearningComponent[];
+  /** Components that carry a standard from the requested jurisdiction. */
+  matched: number;
+  /** True when Multi-State skills were added because the state slice was thin. */
+  supplemented: boolean;
+};
+
+/**
+ * Prefer skills aligned to the requested jurisdiction.
+ * A thin state slice is filled with Multi-State skills, not the whole catalog.
+ */
+export function selectByJurisdiction(
+  list: LearningComponent[],
+  jurisdiction?: string,
+  min = 5,
+): JurisdictionSelection {
+  const jur = jurisdiction?.trim();
+  if (!jur || jur === "All") {
+    return { components: list, matched: list.length, supplemented: false };
+  }
+  if (jur === "Multi-State") {
+    const filtered = list.filter((c) => matchesJurisdiction(c, jur));
+    if (filtered.length >= min) {
+      return { components: filtered, matched: filtered.length, supplemented: false };
+    }
+    return { components: list, matched: filtered.length, supplemented: true };
+  }
+  const exact = list.filter((c) => hasJurisdiction(c, jur));
+  if (exact.length >= min) {
+    return { components: exact, matched: exact.length, supplemented: false };
+  }
+  const filler = list.filter(
+    (c) => !exact.includes(c) && matchesJurisdiction(c, "Multi-State"),
   );
+  const need = Math.max(min, 7) - exact.length;
+  const components = [...exact, ...filler.slice(0, Math.max(need, 0))];
+  if (components.length === 0) {
+    return { components: list, matched: 0, supplemented: true };
+  }
+  return { components, matched: exact.length, supplemented: true };
 }
 
 export async function getLearningComponentsByGrade(
   grade: string,
   jurisdiction?: string,
 ): Promise<LearningComponent[]> {
-  const key = normalizeGrade(grade);
-  if (!key) return [];
+  const selected = await selectLearningComponentsByGrade(grade, jurisdiction);
+  return selected.components;
+}
 
+export async function selectLearningComponentsByGrade(
+  grade: string,
+  jurisdiction?: string,
+): Promise<JurisdictionSelection> {
+  const key = normalizeGrade(grade);
+  if (!key) return { components: [], matched: 0, supplemented: false };
   const index = loadIndex();
   const list = index.byGrade[key] ?? [];
-  if (!jurisdiction?.trim() || jurisdiction === "All") return list;
-
-  const filtered = list.filter((c) => matchesJurisdiction(c, jurisdiction));
-  // fallback if state filter too strict
-  return filtered.length >= 5 ? filtered : list;
+  return selectByJurisdiction(list, jurisdiction);
 }
 
 export async function getMathIndexStats() {
@@ -96,13 +145,19 @@ export async function getComponentsByIds(
 export function pickComponentsForDiagnostic(
   components: LearningComponent[],
   count = 7,
+  jurisdiction?: string,
 ): LearningComponent[] {
   if (components.length <= count) return [...components];
 
-  // Prefer components with standard codes (more concrete skills)
+  const jur = jurisdiction?.trim();
+  // Prefer components with standard codes (more concrete skills),
+  // and a direct hit on the requested state when one was chosen.
   const scored = components.map((c) => ({
     c,
     score:
+      (jur && jur !== "All" && jur !== "Multi-State" && hasJurisdiction(c, jur)
+        ? 8
+        : 0) +
       (c.relatedStandards.some((s) => s.code) ? 2 : 0) +
       Math.min(c.relatedStandards.length, 3),
   }));

@@ -183,3 +183,5 @@ export async function callLlmJson<T>(params: {
 
 /** @deprecated use callLlmJson */
 export const callGrokJson = callLlmJson;
+
+export { buildSystemPrompt } from "./prompts";

@@ -103,6 +103,12 @@ export async function getCachedDifferentiation(
   );
 }
 
+export async function getCachedQuiz(sessionId: string, componentId: string) {
+  return (
+    (await loadMastery(sessionId))?.artifacts?.quizzes?.[componentId] ?? null
+  );
+}
+
 export async function cacheQuiz(
   sessionId: string,
   componentId: string,

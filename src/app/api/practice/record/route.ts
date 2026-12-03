@@ -1,0 +1,129 @@
+import { NextRequest, NextResponse } from "next/server";
+import { errorResponse, readJsonBody } from "@/lib/api-errors";
+import { getStandardIndex } from "@/lib/data/learning-components";
+import { verifyLearnerToken } from "@/lib/learner-token";
+import { deltasFromObservations } from "@/lib/lc-mastery";
+import { isValidLearnerId, recordLcEvidence } from "@/lib/lc-mastery-store";
+import { logError } from "@/lib/log-safe";
+import { getCachedQuiz, isValidSessionRef, resolveSessionId } from "@/lib/mastery";
+import { getClientIp, consumeRequestRateLimit } from "@/lib/pin-rate-limit";
+
+export const maxDuration = 30;
+
+function normalizeAnswer(value: string) {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/**
+ * Grade a cached practice quiz and, when the learner token is valid, write
+ * one unit of LC evidence per answered item. Answers are checked against the
+ * quiz stored on the session — the client cannot invent correct answers.
+ */
+export async function POST(request: NextRequest) {
+  try {
+    const body = (await readJsonBody(request, 16 * 1024)) as {
+      sessionId?: string;
+      componentId?: string;
+      learnerId?: string;
+      learnerToken?: string;
+      answers?: Array<{ questionId?: string; answer?: string }>;
+    };
+    const rawSession = String(body.sessionId ?? "").trim();
+    const componentId = String(body.componentId ?? "").trim().slice(0, 80);
+    const answers = Array.isArray(body.answers) ? body.answers.slice(0, 8) : [];
+    if (!rawSession || !componentId || answers.length === 0) {
+      return NextResponse.json(
+        { error: "sessionId, componentId, and answers are required" },
+        { status: 400 },
+      );
+    }
+    if (!isValidSessionRef(rawSession)) {
+      return NextResponse.json({ error: "session not found" }, { status: 400 });
+    }
+    if (!getStandardIndex().components.has(componentId)) {
+      return NextResponse.json({ error: "unknown skill" }, { status: 400 });
+    }
+
+    const ip = getClientIp(request);
+    const limit = await consumeRequestRateLimit([
+      { key: `practice:ip:${ip}`, max: 40 },
+    ]);
+    if (limit.limited) {
+      return NextResponse.json(
+        { error: "Too many practice checks. Please wait and try again." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+      );
+    }
+
+    const sessionId = await resolveSessionId(rawSession);
+    if (!sessionId) {
+      return NextResponse.json({ error: "session not found" }, { status: 404 });
+    }
+    const cached = await getCachedQuiz(sessionId, componentId);
+    if (!cached?.questions?.length) {
+      return NextResponse.json(
+        { error: "Generate the practice quiz first" },
+        { status: 400 },
+      );
+    }
+
+    const byId = new Map(cached.questions.map((q) => [q.id, q]));
+    const gradedItems = answers.flatMap((row) => {
+      const q = byId.get(String(row.questionId ?? ""));
+      if (!q) return [];
+      const given = normalizeAnswer(String(row.answer ?? ""));
+      return [{ correct: given === normalizeAnswer(q.correct_answer) }];
+    });
+    if (gradedItems.length === 0) {
+      return NextResponse.json({ error: "no matching questions" }, { status: 400 });
+    }
+    const correct = gradedItems.filter((item) => item.correct).length;
+    const graded = gradedItems.length;
+
+    let recorded = false;
+    const learnerId = String(body.learnerId ?? "").trim();
+    if (learnerId) {
+      if (!isValidLearnerId(learnerId)) {
+        return NextResponse.json({ error: "invalid learnerId" }, { status: 400 });
+      }
+      const check = verifyLearnerToken(learnerId, body.learnerToken);
+      if (!check.ok) {
+        return NextResponse.json(
+          { error: "Please sign in again with your learner code and PIN.", reason: check.reason },
+          { status: 401 },
+        );
+      }
+      const learnerLimit = await consumeRequestRateLimit([
+        { key: `practice:learner:${learnerId.toLowerCase()}`, max: 20 },
+      ]);
+      if (learnerLimit.limited) {
+        return NextResponse.json(
+          { error: "Too many practice checks. Please wait and try again." },
+          { status: 429, headers: { "Retry-After": String(learnerLimit.retryAfterSec) } },
+        );
+      }
+      try {
+        await recordLcEvidence(
+          learnerId,
+          deltasFromObservations(
+            gradedItems.map((item) => ({
+              lcIds: [componentId],
+              correct: item.correct,
+            })),
+          ),
+        );
+        recorded = true;
+      } catch (err) {
+        logError("practice evidence write failed", err);
+      }
+    }
+
+    return NextResponse.json({
+      correct,
+      total: graded,
+      recorded,
+    });
+  } catch (err) {
+    return errorResponse(err);
+  }
+}

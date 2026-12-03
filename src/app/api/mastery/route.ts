@@ -6,6 +6,7 @@ import { buildLcMasteryReport } from "@/lib/lc-mastery-report";
 import { isValidLearnerId, loadLcMastery } from "@/lib/lc-mastery-store";
 import { logError } from "@/lib/log-safe";
 import { verifyLearnerToken } from "@/lib/learner-token";
+import { logEvent } from "@/lib/events";
 import { isValidSessionRef, loadMastery, resolveSessionId } from "@/lib/mastery";
 
 export const maxDuration = 30;
@@ -99,6 +100,18 @@ export async function POST(request: NextRequest) {
     }
 
     const report = buildLcMasteryReport(posteriors, jurisdiction, grade);
+    const realPaths = report.rootGaps.filter((r) => r.dataSource === "real").length;
+    const heuristicPaths = report.rootGaps.filter((r) => r.dataSource === "heuristic").length;
+    if (realPaths + heuristicPaths > 0) {
+      await logEvent({
+        kind: "root_gap_source",
+        sessionId,
+        learnerId: body.learnerId && isValidLearnerId(body.learnerId) ? body.learnerId.trim() : null,
+        grade,
+        ok: true,
+        meta: { realPaths, heuristicPaths },
+      });
+    }
     return NextResponse.json({
       mode,
       store,

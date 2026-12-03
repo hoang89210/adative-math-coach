@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
       sessionId?: string;
       componentId?: string;
       mode?: string;
+      skill?: string;
     };
 
     const sessionId = String(body.sessionId ?? "").trim();
@@ -60,7 +61,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "session not found" }, { status: 404 });
     }
 
-    const description = resolveSkillLabel(session, componentId);
+    const hinted = String(body.skill ?? "").trim().slice(0, 240);
+    const resolved = resolveSkillLabel(session, componentId);
+    const description = resolved === componentId && hinted ? hinted : resolved;
     const priority = resolvePriorityContext(session, componentId);
     let questions = fallbackQuiz(componentId, description, session.grade);
 

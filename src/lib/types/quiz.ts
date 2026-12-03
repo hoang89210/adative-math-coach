@@ -34,6 +34,12 @@ export type ComponentResult = {
   mastered: boolean;
 };
 
+export type SkillMisconception = {
+  componentId: string;
+  skill: string;
+  hints: Array<{ id: string; description: string }>;
+};
+
 export type GradeResult = {
   grade: string;
   score: number;
@@ -42,6 +48,10 @@ export type GradeResult = {
   byComponent: ComponentResult[];
   weakComponents: ComponentResult[];
   strongComponents: ComponentResult[];
+  /** Catalog jurisdiction used for this check, when the client sent one. */
+  jurisdiction?: string;
+  /** Known misunderstandings on weak skills (from the misconception index). */
+  misconceptions?: SkillMisconception[];
 };
 
 /** @deprecated kept for old sessions */
@@ -86,6 +96,9 @@ export type FoundationStep = {
 
 export type Roadmap = {
   summary: string;
+  /** Band-appropriate opener. UI may also derive this from grade. */
+  coachIntro?: string;
+  gradeBand?: string;
   /** Root-gap foundations to review first (computed from LC mastery) */
   foundations?: FoundationStep[];
   /** Coach-plan priorities (preferred) */

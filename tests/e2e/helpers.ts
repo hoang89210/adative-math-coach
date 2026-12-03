@@ -172,11 +172,12 @@ const GRADE_MATRIX: Record<string, { band: string; button: string }> = {
   "4": { band: "3–5", button: "Grade 4" },
   "8": { band: "6–8", button: "Grade 8" },
   "10": { band: "9–12", button: "Grade 10" },
+  "12": { band: "9–12", button: "Grade 12" },
 };
 
 export async function selectGrade(
   page: Page,
-  grade: "K" | "4" | "8" | "10",
+  grade: "K" | "4" | "8" | "10" | "12",
 ): Promise<void> {
   const cfg = GRADE_MATRIX[grade];
   await page.getByRole("button", { name: cfg.band, exact: true }).click();

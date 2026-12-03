@@ -95,6 +95,15 @@ export function getDomainsForGrade(grade: string, jurisdiction?: string) {
   }));
 }
 
+/** Standards for one grade, scoped to a jurisdiction. */
+export function getStandardsByJurisdiction(
+  grade: string,
+  jurisdiction: string,
+  limit = 12,
+) {
+  return listStandards({ grade, jurisdiction, limit });
+}
+
 export function listStandards(params: {
   grade: string;
   domain?: string;

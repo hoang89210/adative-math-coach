@@ -1,13 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api-errors";
-import { listStandards } from "@/lib/standards/catalog";
+import { resolveJurisdiction } from "@/lib/jurisdictions";
+import { listJurisdictions, listStandards } from "@/lib/standards/catalog";
 
 export async function GET(request: NextRequest) {
   try {
     const grade = request.nextUrl.searchParams.get("grade") ?? "";
     const domain = request.nextUrl.searchParams.get("domain") ?? undefined;
-    const jurisdiction =
+    const rawJurisdiction =
       request.nextUrl.searchParams.get("jurisdiction") ?? undefined;
+    let jurisdiction = rawJurisdiction || undefined;
+    if (jurisdiction && jurisdiction !== "All") {
+      const resolved = resolveJurisdiction(jurisdiction, listJurisdictions());
+      if (!resolved.ok) {
+        return NextResponse.json({ error: resolved.error }, { status: 400 });
+      }
+      jurisdiction = resolved.value;
+    }
     const q = request.nextUrl.searchParams.get("q") ?? undefined;
     const limit = Number(request.nextUrl.searchParams.get("limit") ?? "80");
     if (!grade) {
