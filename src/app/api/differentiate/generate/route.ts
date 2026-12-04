@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, readJsonBody } from "@/lib/api-errors";
 
 export const maxDuration = 60;
-import { callLlmJson, hasLlmKey, withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
+import { callLlmJson, hasLlmKey, withLlmRequestKey } from "@/lib/llm";
 import { logError } from "@/lib/log-safe";
 
 import {
@@ -57,7 +57,6 @@ async function ensureStudySheet(params: {
   if (hasLlmKey()) {
     try {
       const llm = await callLlmJson<LlmStudySheet>({
-        cache: true,
         system: `Write a SHORT student math study sheet JSON for one skill.
 Fields: title, skillSummary, keyIdea, workedExample{problem,solution}, commonMistakes[], tryOnYourOwnTips[], encouragement.
 No full lesson plan.`,
@@ -106,7 +105,6 @@ export async function POST(request: NextRequest) {
       componentId?: string;
       refresh?: boolean;
     };
-    setLlmCacheRefresh(body.refresh);
     const sessionId = String(body.sessionId ?? "").trim();
     const componentId = String(body.componentId ?? "").trim();
     if (!sessionId || !componentId) {

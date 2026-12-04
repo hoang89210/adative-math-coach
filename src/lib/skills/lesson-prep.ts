@@ -38,7 +38,6 @@ export async function enrichPrepOpener(
   if (!hasLlmKey()) return state;
   try {
     const llm = await callLlmJson<LlmPrepStart>({
-      cache: true,
       system: `You are a lesson-prep partner (Learning Commons k12-lesson-prep style).
 Give the teacher the key student task and ONE short question.
 Do not generate student worksheets. Keep under 80 words.`,
@@ -81,7 +80,6 @@ export async function continuePrep(params: {
 
   try {
     const llm = await callLlmJson<LlmPrepTurn>({
-      cache: true,
       system: `Continue a short lesson-prep dialogue.
 Rules from k12-lesson-prep: lead with one thing that matters; few lines; ask at most one question; focus on task design not student labels; correct content errors plainly.
 If enough for a prep note, set readyToFinalize true and invite finalize.
@@ -143,7 +141,6 @@ export async function finalizePrep(params: {
   if (hasLlmKey()) {
     try {
       const llm = await callLlmJson<LlmPrepFinal>({
-        cache: true,
         system: `Write a teacher-only prep note 200-300 words in Markdown.
 Walk the lesson parts in teaching order. Bold headings for Launch, Key task, Discuss, Exit.
 Use the dialogue findings. No student-facing worksheet.`,

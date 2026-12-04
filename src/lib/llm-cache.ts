@@ -104,7 +104,7 @@ export function resetLlmCacheForTests() {
 export function llmCacheEnabled(): boolean {
   const v = process.env.LLM_CACHE?.trim().toLowerCase();
   if (v === "0" || v === "false" || v === "off") return false;
-  return dbEnabled();
+  return storeOverride !== null || dbEnabled();
 }
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {

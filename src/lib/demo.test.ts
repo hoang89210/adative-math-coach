@@ -74,6 +74,7 @@ async function call(
     },
     deps,
   );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return { res, json: (await res.json()) as Record<string, any> };
 }
 

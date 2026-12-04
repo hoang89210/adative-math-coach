@@ -1,4 +1,4 @@
-import { withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
+import { withLlmRequestKey } from "@/lib/llm";
 import { errorResponse, readJsonBody } from "@/lib/api-errors";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -25,7 +25,6 @@ export async function POST(request: NextRequest) {
       refresh?: boolean;
       statementCode?: string;
     };
-    setLlmCacheRefresh(body.refresh);
     const sessionId = await resolveSessionId(String(body.sessionId ?? ""));
     const componentId = String(body.componentId ?? "").trim();
     if (!sessionId || !componentId) {
