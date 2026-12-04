@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     "Diagnostic math test, gap analysis, and personalized practice roadmap",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="en"

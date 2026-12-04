@@ -9,6 +9,7 @@ import {
   rosterForTeacher,
   saveFocusLesson,
 } from "@/lib/classroom";
+import { ClassroomSchemaError } from "@/lib/classroom-schema";
 import { generateTeacherLesson } from "@/lib/skills/lesson-plan";
 import { getRequestApiKey, withLlmRequestKey } from "@/lib/llm";
 import { wantsServerTestKey } from "@/lib/server-test-key";
@@ -17,6 +18,9 @@ import { getClientIp, consumeRequestRateLimit } from "@/lib/pin-rate-limit";
 export const maxDuration = 60;
 
 function fail(err: unknown) {
+  if (err instanceof ClassroomSchemaError) {
+    return errorResponse(new HttpError(503, err.message));
+  }
   const message = err instanceof Error ? err.message : "Classroom request failed";
   if (/sign in|invalid learner|not found|too short|full|required/i.test(message)) {
     return errorResponse(new HttpError(400, message));
