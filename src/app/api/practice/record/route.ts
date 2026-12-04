@@ -3,7 +3,10 @@ import { errorResponse, readJsonBody } from "@/lib/api-errors";
 import { getStandardIndex } from "@/lib/data/learning-components";
 import { verifyLearnerToken } from "@/lib/learner-token";
 import { deltasFromObservations } from "@/lib/lc-mastery";
-import { isValidLearnerId, recordLcEvidence } from "@/lib/lc-mastery-store";
+import { isValidLearnerId, loadLcMastery, recordLcEvidence } from "@/lib/lc-mastery-store";
+import { loadLearnerById } from "@/lib/learners";
+import { hintsForWrongAnswers } from "@/lib/practice-misconceptions";
+import { type PracticeFollowUp, buildPracticeFollowUp } from "@/lib/practice-followup";
 import { evidenceWriteFailedResponse } from "@/lib/practice-evidence";
 import { logError } from "@/lib/log-safe";
 import { getCachedQuiz, isValidSessionRef, resolveSessionId } from "@/lib/mastery";
@@ -73,7 +76,7 @@ export async function POST(request: NextRequest) {
       const q = byId.get(String(row.questionId ?? ""));
       if (!q) return [];
       const given = normalizeAnswer(String(row.answer ?? ""));
-      return [{ correct: given === normalizeAnswer(q.correct_answer) }];
+      return [{ id: q.id, correct: given === normalizeAnswer(q.correct_answer) }];
     });
     if (gradedItems.length === 0) {
       return NextResponse.json({ error: "no matching questions" }, { status: 400 });
@@ -82,6 +85,7 @@ export async function POST(request: NextRequest) {
     const graded = gradedItems.length;
 
     let recorded = false;
+    let followUp: PracticeFollowUp | null = null;
     const learnerId = String(body.learnerId ?? "").trim();
     if (learnerId) {
       if (!isValidLearnerId(learnerId)) {
@@ -103,6 +107,13 @@ export async function POST(request: NextRequest) {
           { status: 429, headers: { "Retry-After": String(learnerLimit.retryAfterSec) } },
         );
       }
+      // Snapshot BEFORE the write so the map update is computed deterministically.
+      let before: Awaited<ReturnType<typeof loadLcMastery>> | null = null;
+      try {
+        before = await loadLcMastery(learnerId);
+      } catch (err) {
+        logError("practice: pre-write mastery load failed", err);
+      }
       try {
         await recordLcEvidence(
           learnerId,
@@ -118,12 +129,35 @@ export async function POST(request: NextRequest) {
         logError("practice evidence write failed", err);
         return evidenceWriteFailedResponse(err, { correct, total: graded });
       }
+      if (recorded && before) {
+        try {
+          const learner = await loadLearnerById(learnerId).catch(() => null);
+          followUp = buildPracticeFollowUp({
+            posteriorsBefore: before.posteriors,
+            lastPracticedAt: before.updatedAt,
+            lcId: componentId,
+            items: gradedItems,
+            jurisdiction: learner?.jurisdiction,
+            grade: learner?.currentGrade,
+          });
+        } catch (err) {
+          logError("practice follow-up failed", err);
+        }
+      }
     }
+
+    const hints = hintsForWrongAnswers(
+      cached.questions,
+      gradedItems.filter((i) => !i.correct).map((i) => i.id),
+    );
 
     return NextResponse.json({
       correct,
       total: graded,
       recorded,
+      misconceptions: hints,
+      mastery: followUp?.update ?? null,
+      next: followUp?.next ?? null,
     });
   } catch (err) {
     return errorResponse(err);

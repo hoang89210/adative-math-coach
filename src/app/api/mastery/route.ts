@@ -8,6 +8,7 @@ import { isDbTimeoutError } from "@/lib/db/client";
 import { logError } from "@/lib/log-safe";
 import { verifyLearnerToken } from "@/lib/learner-token";
 import { logEvent } from "@/lib/events";
+import { labeledPracticeQueue } from "@/lib/practice-followup";
 import { isValidSessionRef, loadMastery, resolveSessionId } from "@/lib/mastery";
 
 export const maxDuration = 30;
@@ -40,6 +41,7 @@ export async function POST(request: NextRequest) {
     let store: "db" | "memory" | "session" = "session";
     let sessionId: string | null = null;
     let grade: string | undefined;
+    let lastPracticedAt: Record<string, string> = {};
 
     if (body.learnerId !== undefined && body.learnerId !== null && body.learnerId !== "") {
       if (!isValidLearnerId(body.learnerId)) {
@@ -60,6 +62,7 @@ export async function POST(request: NextRequest) {
       // loadLcMastery throws when a DB is configured but down -> 503
       const loaded = await loadLcMastery(learnerId);
       posteriors = loaded.posteriors;
+      lastPracticedAt = loaded.updatedAt;
       store = loaded.source;
       // grade / jurisdiction steer the primary-standard choice
       try {
@@ -95,6 +98,7 @@ export async function POST(request: NextRequest) {
       if (session.learnerId && isValidLearnerId(session.learnerId)) {
         const loaded = await loadLcMastery(session.learnerId);
         posteriors = loaded.posteriors;
+        lastPracticedAt = loaded.updatedAt;
         store = loaded.source;
         mode = "learner";
       }
@@ -118,11 +122,15 @@ export async function POST(request: NextRequest) {
         meta: { realPaths, heuristicPaths },
       });
     }
+    // Spaced practice queue from the same posteriors (+ last-practiced times
+    // when the learner's rows are available; session-only data has none).
+    const practiceQueue = labeledPracticeQueue({ posteriors, lastPracticedAt, limit: 5 });
     return NextResponse.json({
       mode,
       store,
       persisted: store === "db",
       sessionId,
+      practiceQueue,
       ...report,
     });
   } catch (err) {
