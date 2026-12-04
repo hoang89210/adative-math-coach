@@ -4,6 +4,7 @@ import { getStandardIndex } from "@/lib/data/learning-components";
 import { verifyLearnerToken } from "@/lib/learner-token";
 import { deltasFromObservations } from "@/lib/lc-mastery";
 import { isValidLearnerId, recordLcEvidence } from "@/lib/lc-mastery-store";
+import { evidenceWriteFailedResponse } from "@/lib/practice-evidence";
 import { logError } from "@/lib/log-safe";
 import { getCachedQuiz, isValidSessionRef, resolveSessionId } from "@/lib/mastery";
 import { getClientIp, consumeRequestRateLimit } from "@/lib/pin-rate-limit";
@@ -115,6 +116,7 @@ export async function POST(request: NextRequest) {
         recorded = true;
       } catch (err) {
         logError("practice evidence write failed", err);
+        return evidenceWriteFailedResponse(err, { correct, total: graded });
       }
     }
 
