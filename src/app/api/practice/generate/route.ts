@@ -4,6 +4,11 @@ import { errorResponse, readJsonBody } from "@/lib/api-errors";
 export const maxDuration = 60;
 import { callLlmJson, hasLlmKey, withLlmRequestKey } from "@/lib/llm";
 import { logError } from "@/lib/log-safe";
+import { getMisconceptionsForComponent } from "@/lib/misconceptions";
+import {
+  pickPracticeMisconceptions,
+  tagMisconceptionItems,
+} from "@/lib/practice-misconceptions";
 
 import { cacheQuiz, loadMastery } from "@/lib/mastery";
 import {
@@ -19,6 +24,7 @@ type LlmQuiz = {
     options?: string[];
     correct_answer?: string;
     explanation?: string;
+    misconception_id?: string;
   }>;
 };
 
@@ -65,7 +71,16 @@ export async function POST(request: NextRequest) {
     const resolved = resolveSkillLabel(session, componentId);
     const description = resolved === componentId && hinted ? hinted : resolved;
     const priority = resolvePriorityContext(session, componentId);
-    let questions = fallbackQuiz(componentId, description, session.grade);
+    // Known misconceptions for this skill (misconception-index): up to 2
+    // items in the quiz target them.
+    const misconceptions = pickPracticeMisconceptions(
+      componentId,
+      getMisconceptionsForComponent,
+    );
+    let questions: PracticeQuestion[] = tagMisconceptionItems(
+      fallbackQuiz(componentId, description, session.grade),
+      misconceptions,
+    );
 
     if (hasLlmKey()) {
       try {
@@ -80,19 +95,21 @@ Rules:
 - correct_answer must match one option exactly
 - No diagrams
 - Keep numbers grade-appropriate
-- This is a quick check, not a unit test`,
+- This is a quick check, not a unit test
+- If "targetMisconceptions" is non-empty, write one question per misconception (the LAST questions). Make the wrong options include the answer a student holding that misconception would choose, and set "misconception_id" to that misconception's id. Do not mention the misconception inside the question text.`,
           user: JSON.stringify({
             grade: session.grade,
             componentId,
             skill: description,
             masteryLooksLike: priority?.masteryLooksLike ?? null,
+            targetMisconceptions: misconceptions,
             mode: body.mode ?? "quiz",
           }),
         });
 
         const parsed = (llm.questions ?? [])
           .map((q, i) => {
-            const type =
+            const type: PracticeQuestion["type"] =
               q.type === "short_answer" ? "short_answer" : "multiple_choice";
             return {
               id: `p${i + 1}`,
@@ -105,11 +122,29 @@ Rules:
               correct_answer: String(q.correct_answer ?? "").trim(),
               target_component_id: componentId,
               explanation: String(q.explanation ?? "").trim(),
-            } satisfies PracticeQuestion;
+              llmMisconceptionId: q.misconception_id
+                ? String(q.misconception_id)
+                : undefined,
+            };
           })
           .filter((q) => q.question && q.correct_answer);
 
-        if (parsed.length >= 3) questions = parsed.slice(0, 5);
+        if (parsed.length >= 3) {
+          const picked = parsed.slice(0, 5);
+          questions = tagMisconceptionItems(
+            picked.map((q) => ({
+              id: q.id,
+              question: q.question,
+              type: q.type,
+              options: q.options,
+              correct_answer: q.correct_answer,
+              target_component_id: q.target_component_id,
+              explanation: q.explanation,
+            })),
+            misconceptions,
+            picked.map((q) => q.llmMisconceptionId),
+          );
+        }
       } catch (err) {
         logError("Quiz LLM failed, using fallback", err);
       }
@@ -122,6 +157,7 @@ Rules:
       description,
       mode: "quiz",
       questions,
+      misconceptions,
     });
   } catch (err) {
     return errorResponse(err);

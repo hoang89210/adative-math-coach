@@ -117,6 +117,9 @@ export type PracticeQuestion = {
   correct_answer: string;
   target_component_id: string;
   explanation: string;
+  /** Set when the item targets a known misconception (misconception-index). */
+  misconception_id?: string;
+  misconception_hint?: string;
 };
 
 export type StudySheet = {
