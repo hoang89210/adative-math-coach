@@ -86,6 +86,9 @@ export async function POST(request: NextRequest) {
           // Shared cache only for catalog-only prompts: grade + skill + mode.
           // Never when the skill text came from the client (`body.skill`).
           cache: resolved !== componentId,
+          cacheIf: (r) =>
+            (r.questions ?? []).filter((q) => q.question && q.correct_answer)
+              .length >= 3,
           system: `You write a SHORT student-facing quick quiz for ONE math skill.
 Audience: the student. Friendly wording. US grade-appropriate.
 Return ONLY JSON:

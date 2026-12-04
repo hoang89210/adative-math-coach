@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
-import type { DiagnosticTest } from "@/lib/types/quiz";
+import { gradeDemoAnswers } from "@/lib/demo";
+import { TEST_DB_DOWN_TEXT } from "@/lib/learner-not-saved";
+import type { DiagnosticTest, Roadmap } from "@/lib/types/quiz";
 
 function readTest(): DiagnosticTest | null {
   if (typeof window === "undefined") return null;
@@ -82,6 +84,35 @@ export default function TestPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      if (res.status === 503) {
+        // Database unavailable: nothing can be saved, but the learner should
+        // still see their score. Grade in the browser (the questions carry
+        // their answers) and open /results with a "chưa lưu" notice.
+        const result = gradeDemoAnswers(
+          currentTest.grade,
+          payload.jurisdiction,
+          currentTest.questions,
+          currentTest.components,
+          payload.answers,
+        );
+        const roadmap: Roadmap = {
+          summary: `Điểm của em: ${result.score}/${result.total} (${result.percent}%).`,
+          priorities: [],
+          strengthsToKeep: result.strongComponents.map((c) => c.description),
+        };
+        sessionStorage.setItem(
+          "resultsPayload",
+          JSON.stringify({
+            sessionId: "unsaved",
+            result,
+            roadmap,
+            coverage: null,
+            notSaved: true,
+          }),
+        );
+        router.push("/results");
+        return;
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(apiErrorMessage(data, "Grading failed"));
 
@@ -105,7 +136,8 @@ export default function TestPage() {
       );
       router.push("/results");
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      setError(/temporarily unavailable/i.test(msg) ? TEST_DB_DOWN_TEXT : msg);
       setSubmitting(false);
     }
   }

@@ -8,6 +8,7 @@ import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch, appFetch, getStoredOpenAiKey, isUsingServerTestKey } from "@/lib/client-api-key";
 import { setDemoActive } from "@/lib/demo";
 import { useDemoMode } from "@/lib/use-demo";
+import { useSessionValue } from "@/lib/use-session-value";
 import { GRADE_BANDS, GRADES_K12, gradeLabel } from "@/lib/grades";
 
 export default function Home() {
@@ -15,7 +16,9 @@ export default function Home() {
   const demo = useDemoMode();
   const [bandId, setBandId] = useState("3-5");
   const [grade, setGrade] = useState("4");
-  const [jurisdiction, setJurisdiction] = useState("Multi-State");
+  const [jurisdictionPick, setJurisdiction] = useState<string | null>(null);
+  const savedJurisdiction = useSessionValue("selectedJurisdiction");
+  const jurisdiction = jurisdictionPick ?? savedJurisdiction ?? "Multi-State";
   const [jurisdictions, setJurisdictions] = useState<string[]>(["Multi-State"]);
   const [jurQuery, setJurQuery] = useState("");
   const [standardPreview, setStandardPreview] = useState<
@@ -30,8 +33,6 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const saved = sessionStorage.getItem("selectedJurisdiction");
-    if (saved) setJurisdiction(saved);
     void fetch("/api/standards/jurisdictions")
       .then((res) => res.json())
       .then((json) => {

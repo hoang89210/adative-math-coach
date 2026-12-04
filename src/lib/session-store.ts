@@ -78,7 +78,7 @@ async function pgSave(record: MasteryRecord) {
       result = excluded.result,
       roadmap = excluded.roadmap,
       coverage = excluded.coverage,
-      artifacts = excluded.artifacts,
+      artifacts = coalesce(amc_sessions.artifacts, '{}'::jsonb) || excluded.artifacts,
       updated_at = now()`,
     [
       record.id,
@@ -117,18 +117,14 @@ async function pgResolveByPrefix(prefix: string): Promise<string | null> {
 }
 
 export async function storeSave(record: MasteryRecord): Promise<MasteryRecord> {
-  memory.set(record.id, record);
-
   if (dbEnabled()) {
-    try {
-      await pgSave(record);
-    } catch (err) {
-      // do not leave an unsaved session in the per-instance cache
-      memory.delete(record.id);
-      throw err;
-    }
+    // The DB is the source of truth: never keep a per-instance copy, other
+    // serverless instances would read it stale.
+    await pgSave(record);
     return record;
   }
+
+  memory.set(record.id, record);
 
   const body = JSON.stringify(record);
 
@@ -169,14 +165,12 @@ export async function storeSave(record: MasteryRecord): Promise<MasteryRecord> {
  */
 export async function storeLoad(id: string): Promise<MasteryRecord | null> {
   if (!isSessionUuid(String(id ?? ""))) return null;
-  const cached = memory.get(id);
-  if (cached) return cached;
 
   if (dbEnabled()) {
+    // Always read the DB (never a per-instance cache): another instance may
+    // have written quizzes / artifacts since this one last looked.
     try {
-      const rec = await pgLoad(id);
-      if (rec) memory.set(id, rec);
-      return rec;
+      return await pgLoad(id);
     } catch (err) {
       if (isDbTimeoutError(err)) throw err;
       logError("pg session load failed", err);
@@ -192,7 +186,7 @@ export async function storeLoad(id: string): Promise<MasteryRecord | null> {
         token: process.env.BLOB_READ_WRITE_TOKEN,
       });
       if (!result || result.statusCode !== 200 || !result.stream) {
-        return null;
+        return memory.get(id) ?? null;
       }
       const text = await new Response(result.stream).text();
       const record = JSON.parse(text) as MasteryRecord;
@@ -209,27 +203,27 @@ export async function storeLoad(id: string): Promise<MasteryRecord | null> {
             b.pathname.replace(/\\/g, "/").endsWith(`sessions/${id}.json`) ||
             b.pathname.endsWith(`${id}.json`),
         );
-        if (!hit) return null;
+        if (!hit) return memory.get(id) ?? null;
         const res = await fetch(hit.url, { cache: "no-store" });
-        if (!res.ok) return null;
+        if (!res.ok) return memory.get(id) ?? null;
         const record = (await res.json()) as MasteryRecord;
         memory.set(id, record);
         return record;
       } catch {
-        return null;
+        return memory.get(id) ?? null;
       }
     }
   }
 
   try {
     const file = path.join(storeDir(), `${id}.json`);
-    if (!fs.existsSync(file)) return null;
-    const record = JSON.parse(fs.readFileSync(file, "utf8")) as MasteryRecord;
-    memory.set(id, record);
-    return record;
+    if (fs.existsSync(file)) {
+      return JSON.parse(fs.readFileSync(file, "utf8")) as MasteryRecord;
+    }
   } catch {
-    return null;
+    // fall through to the in-memory copy
   }
+  return memory.get(id) ?? null;
 }
 
 export async function storeResolveSessionId(
@@ -297,4 +291,63 @@ export async function storeResolveSessionId(
     return null;
   }
   return null;
+}
+
+/**
+ * Set `artifacts[kind][componentId] = value` WITHOUT clobbering other
+ * artifacts. With a DB this is ONE atomic UPDATE (jsonb merge on the row), so
+ * two instances writing different artifacts of the same session cannot lose
+ * each other's data. Without a DB it is read-modify-write on the local store.
+ */
+export async function storePatchArtifact(
+  id: string,
+  kind: string,
+  componentId: string,
+  value: unknown,
+): Promise<void> {
+  if (dbEnabled()) {
+    const r = await dbQuery(
+      `update amc_sessions
+         set artifacts = jsonb_set(
+               coalesce(artifacts, '{}'::jsonb),
+               array[$2::text],
+               coalesce(artifacts -> $2::text, '{}'::jsonb)
+                 || jsonb_build_object($3::text, $4::jsonb),
+               true
+             ),
+             updated_at = now()
+       where id = $1::uuid`,
+      [id, kind, componentId, JSON.stringify(value)],
+    );
+    if (!r.rowCount) throw new Error(`Session not found: ${id}`);
+    return;
+  }
+  const existing = await storeLoad(id);
+  if (!existing) throw new Error(`Session not found: ${id}`);
+  const artifacts = (existing.artifacts ?? {}) as Record<
+    string,
+    Record<string, unknown>
+  >;
+  artifacts[kind] = { ...(artifacts[kind] ?? {}), [componentId]: value };
+  existing.artifacts = artifacts as MasteryRecord["artifacts"];
+  await storeSave(existing);
+}
+
+/** Replace only the roadmap column (never rewrites artifacts / result). */
+export async function storeSetRoadmap(
+  id: string,
+  roadmap: NonNullable<MasteryRecord["roadmap"]>,
+): Promise<void> {
+  if (dbEnabled()) {
+    const r = await dbQuery(
+      `update amc_sessions set roadmap = $2::jsonb, updated_at = now() where id = $1::uuid`,
+      [id, JSON.stringify(roadmap)],
+    );
+    if (!r.rowCount) throw new Error(`Session not found: ${id}`);
+    return;
+  }
+  const existing = await storeLoad(id);
+  if (!existing) throw new Error(`Session not found: ${id}`);
+  existing.roadmap = roadmap;
+  await storeSave(existing);
 }

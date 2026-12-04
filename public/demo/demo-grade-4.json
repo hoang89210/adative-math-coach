@@ -1829,5 +1829,73 @@
     "explanation": "37 is only divisible by 1 and 37."
    }
   ]
+ },
+ "foundations": {
+  "872ca956-55e3-5563-8e91-56052bdf75aa": {
+   "description": "Measure and estimate liquid volumes and masses; multiply and divide within 100 (quick check)",
+   "questions": [
+    {
+     "id": "f1",
+     "question": "A pitcher holds 6 liters of juice. Each glass holds 2 liters. How many glasses can be filled?",
+     "type": "multiple_choice",
+     "options": [
+      "A) 2",
+      "B) 3",
+      "C) 4",
+      "D) 12"
+     ],
+     "correct_answer": "B) 3",
+     "target_component_id": "872ca956-55e3-5563-8e91-56052bdf75aa",
+     "explanation": "6 ÷ 2 = 3, so 3 glasses can be filled."
+    },
+    {
+     "id": "f2",
+     "question": "What is 8 × 7?",
+     "type": "multiple_choice",
+     "options": [
+      "A) 54",
+      "B) 56",
+      "C) 58",
+      "D) 63"
+     ],
+     "correct_answer": "B) 56",
+     "target_component_id": "872ca956-55e3-5563-8e91-56052bdf75aa",
+     "explanation": "8 × 7 = 56 (think 8 × 7 = 8 × 5 + 8 × 2 = 40 + 16)."
+    }
+   ]
+  },
+  "67628647-4777-5f52-88c3-94f7876f3cd1": {
+   "description": "Compare fractions and use decimal notation for tenths and hundredths (quick check)",
+   "questions": [
+    {
+     "id": "f1",
+     "question": "Which fraction is greater: 3/4 or 2/3?",
+     "type": "multiple_choice",
+     "options": [
+      "A) 3/4",
+      "B) 2/3",
+      "C) They are equal",
+      "D) Cannot tell"
+     ],
+     "correct_answer": "A) 3/4",
+     "target_component_id": "67628647-4777-5f52-88c3-94f7876f3cd1",
+     "explanation": "3/4 = 9/12 and 2/3 = 8/12, so 3/4 is greater."
+    },
+    {
+     "id": "f2",
+     "question": "Which decimal equals 7/10?",
+     "type": "multiple_choice",
+     "options": [
+      "A) 0.07",
+      "B) 0.7",
+      "C) 7.0",
+      "D) 0.17"
+     ],
+     "correct_answer": "B) 0.7",
+     "target_component_id": "67628647-4777-5f52-88c3-94f7876f3cd1",
+     "explanation": "7/10 means seven tenths, which is 0.7."
+    }
+   ]
+  }
  }
 }

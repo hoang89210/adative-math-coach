@@ -89,6 +89,7 @@ export async function generateCfuCheck(params: {
       // skill, misconception index). Never add roadmap text (whyNow /
       // masteryLooksLike), scores or any learner/teacher input here.
       cache: true,
+      cacheIf: (r) => (r.items ?? []).length > 0,
       system: `You create a Math Check for Understanding (CFU) for ONE learning component.
 Pedagogy adapted from Learning Commons k12-check-for-understanding (math):
 - 1 to 3 items only (prefer 2)

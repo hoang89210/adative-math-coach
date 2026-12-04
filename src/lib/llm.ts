@@ -152,6 +152,8 @@ export async function callLlmJson<T>(params: {
    * anything that embeds a learner's private answers.
    */
   cache?: boolean;
+  /** With `cache`: only store responses that pass (never cache unusable output). */
+  cacheIf?: (value: T) => boolean;
 }): Promise<T> {
   const apiKey = resolveApiKey(params.apiKey);
   const baseUrl = getBaseUrl(apiKey);
@@ -163,7 +165,12 @@ export async function callLlmJson<T>(params: {
     return getCachedOrCall<T>(
       { model, temperature, system: params.system, user: params.user },
       () => requestLlmJson<T>(params.system, params.user, model, temperature, apiKey, baseUrl),
-      { refresh: llmContext.getStore()?.cacheRefresh },
+      {
+        refresh: llmContext.getStore()?.cacheRefresh,
+        shouldStore: params.cacheIf
+          ? (v) => params.cacheIf!(v as T)
+          : undefined,
+      },
     );
   }
   return requestLlmJson<T>(params.system, params.user, model, temperature, apiKey, baseUrl);

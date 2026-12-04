@@ -20,6 +20,33 @@ const SECRET_PATTERNS: RegExp[] = [
   /\b[^\s/@:]+:[^@\s]+@[^\s]+/g,
 ];
 
+/** Network-level failures: the message names the DB host/port, so never echo it. */
+const CONNECTION_CODES = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "ETIMEDOUT",
+  "ECONNRESET",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "EAI_AGAIN",
+  "EPIPE",
+]);
+const CONNECTION_MESSAGE =
+  /\b(?:connect|getaddrinfo)\s+(?:ECONNREFUSED|ENOTFOUND|ETIMEDOUT|ECONNRESET|EHOSTUNREACH|ENETUNREACH|EAI_AGAIN)\b|\b(?:ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|ENETUNREACH|EAI_AGAIN)\b/;
+
+/** Hosts, IPs and host:port left in a message after the URI patterns ran. */
+const HOST_PATTERNS: RegExp[] = [
+  // IPv4 (+ optional :port)
+  /\b\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?\b/g,
+  // bracketed or bare IPv6
+  /\[[0-9a-f:.]+\](?::\d{1,5})?/gi,
+  /\b(?:[0-9a-f]{1,4}:){3,7}[0-9a-f]{1,4}\b/gi,
+  // hostnames with a dot (db.xyz.supabase.co, host.docker.internal) (+ port)
+  /\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d{1,5})?\b/gi,
+  // localhost / single-label host:port
+  /\b[a-z][a-z0-9-]*:\d{2,5}\b/gi,
+];
+
 function extractCode(err: unknown): string {
   if (err && typeof err === "object" && "code" in err) {
     const code = (err as { code: unknown }).code;
@@ -46,7 +73,14 @@ function rawMessage(err: unknown): string {
 export function sanitizeDbError(err: unknown): string {
   const code = extractCode(err);
   let message = rawMessage(err);
+  if (CONNECTION_CODES.has(code.toUpperCase()) || CONNECTION_MESSAGE.test(message)) {
+    // e.g. "connect ECONNREFUSED 10.0.0.5:5432": say it is unreachable, nothing more
+    return "database unreachable";
+  }
   for (const pattern of SECRET_PATTERNS) {
+    message = message.replace(pattern, "[redacted]");
+  }
+  for (const pattern of HOST_PATTERNS) {
     message = message.replace(pattern, "[redacted]");
   }
   message = message.replace(/\s+/g, " ").trim();

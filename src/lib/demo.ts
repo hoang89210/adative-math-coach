@@ -8,7 +8,11 @@ import type {
   Roadmap,
   StudySheet,
 } from "@/lib/types/quiz";
-import type { CfuCheck } from "@/lib/types/skills";
+import type {
+  CfuCheck,
+  CfuInterpretation,
+  DifferentiationPackage,
+} from "@/lib/types/skills";
 
 /**
  * Demo Mode (`/?demo=1`).
@@ -69,6 +73,14 @@ export type DemoSet = {
   test: DiagnosticTest;
   /** Extra practice items per learning component (id -> questions). */
   practice: Record<string, PracticeQuestion[]>;
+  /**
+   * Foundation skills that appear as roadmap steps ("Kiểm tra nhanh nền tảng")
+   * but are not part of the 7-item diagnostic: id -> description + quiz items.
+   */
+  foundations?: Record<
+    string,
+    { description: string; questions: PracticeQuestion[] }
+  >;
   roadmap: Roadmap;
   coverage: unknown;
   mastery: MasteryApiResponse;
@@ -187,7 +199,9 @@ export function buildDemoRoadmap(
 
 function describe(set: DemoSet, componentId: string): string | null {
   return (
-    set.test.components.find((c) => c.id === componentId)?.description ?? null
+    set.test.components.find((c) => c.id === componentId)?.description ??
+    set.foundations?.[componentId]?.description ??
+    null
   );
 }
 
@@ -196,7 +210,10 @@ export function buildDemoPractice(
   set: DemoSet,
   componentId: string,
 ): PracticeQuestion[] | null {
-  const extra = set.practice[componentId] ?? [];
+  const extra = [
+    ...(set.practice[componentId] ?? []),
+    ...(set.foundations?.[componentId]?.questions ?? []),
+  ];
   const fromTest = set.test.questions
     .filter((q) => q.target_component_id === componentId)
     .map(
@@ -277,6 +294,108 @@ export function buildDemoCfu(
       })),
     })),
   };
+}
+
+export function buildDemoDifferentiation(
+  set: DemoSet,
+  componentId: string,
+): DifferentiationPackage | null {
+  const skill = describe(set, componentId);
+  const qs = buildDemoPractice(set, componentId);
+  if (!skill || !qs) return null;
+  const sheet = buildDemoStudySheet(set, componentId);
+  const base = qs[0];
+  const second = qs[1] ?? qs[0];
+  return {
+    componentId,
+    sourceSheetTitle: sheet?.title ?? `Study sheet: ${skill}`,
+    teacherPlanLite: {
+      standardGist: `Grade ${set.grade} focus — ${skill}`,
+      flexibleGroupingNote:
+        "Demo sample: groups are flexible — students can move between A, B and C from day to day.",
+      whyThisWorks: [
+        "Everyone works on the same skill at a pace that fits today.",
+        "Support notes scaffold the first step without lowering the goal.",
+      ],
+    },
+    tiers: [
+      {
+        group: "A",
+        level: "below",
+        title: "A · Guided start",
+        intro: `Build confidence with ${skill} one step at a time.`,
+        tasks: [
+          {
+            id: "a1",
+            prompt: `Read this problem and say what is being asked: ${base.question}`,
+            supportNote: "Underline the numbers and the question word first.",
+          },
+          {
+            id: "a2",
+            prompt: `Solve it step by step. The answer is ${base.correct_answer}; explain why.`,
+            supportNote: base.explanation,
+          },
+        ],
+        exitCheck: "Can you tell a partner the first step in your own words?",
+      },
+      {
+        group: "B",
+        level: "at",
+        title: "B · On target",
+        intro: `Practise ${skill} independently.`,
+        tasks: [
+          { id: "b1", prompt: base.question },
+          { id: "b2", prompt: second.question },
+        ],
+        exitCheck: "Which step would catch a wrong answer?",
+        ifYouFinishEarly: "Write one new problem like these and swap with a partner.",
+      },
+      {
+        group: "C",
+        level: "above",
+        title: "C · Stretch",
+        intro: `Go deeper on ${skill}.`,
+        tasks: [
+          {
+            id: "c1",
+            prompt: `${second.question} Then explain a common mistake and how to avoid it.`,
+          },
+          {
+            id: "c2",
+            prompt: "Create a harder version of this problem and solve it.",
+          },
+        ],
+        exitCheck: "Can you justify each step to someone who disagrees?",
+      },
+    ],
+  };
+}
+
+/** Local CFU interpretation (same idea as the server route, no LLM, no store). */
+export function interpretDemoCfu(
+  cfu: CfuCheck,
+  answers: Array<{ itemId: string; answer: string }>,
+): CfuInterpretation[] {
+  const map = new Map(answers.map((a) => [a.itemId, a.answer]));
+  return cfu.items.map((item) => {
+    const studentAnswer = map.get(item.id) ?? "";
+    const isCorrect = demoAnswerMatches(item, studentAnswer);
+    const route =
+      item.responseRoutes.find(
+        (r) => norm(r.choice) === norm(studentAnswer),
+      ) ?? null;
+    return {
+      itemId: item.id,
+      studentAnswer,
+      matchedRoute: route,
+      isCorrect,
+      feedback: route
+        ? `${route.reveals} Next: ${route.nextStep}`
+        : isCorrect
+          ? "You landed on a solid answer. Explain your reasoning once more to lock it in."
+          : "Your answer did not match a mapped route. Re-read the stem and try naming the key idea first.",
+    };
+  });
 }
 
 // -------------------------------------------------------------- request router
@@ -448,6 +567,25 @@ export async function handleDemoRequest(
     const cfu = buildDemoCfu(set, componentId);
     if (!cfu) return unavailable();
     return json({ sessionId, componentId, cfu, cached: false, demo: true });
+  }
+  if (method === "POST" && path === "/api/cfu/interpret") {
+    const cfu = buildDemoCfu(set, componentId);
+    if (!cfu) return unavailable();
+    const answers = Array.isArray(body.answers)
+      ? (body.answers as Array<{ itemId: string; answer: string }>)
+      : [];
+    return json({
+      sessionId,
+      componentId,
+      focus: cfu.focus,
+      interpretations: interpretDemoCfu(cfu, answers),
+      demo: true,
+    });
+  }
+  if (method === "POST" && path === "/api/differentiate/generate") {
+    const pack = buildDemoDifferentiation(set, componentId);
+    if (!pack) return unavailable();
+    return json({ sessionId, componentId, pack, cached: false, demo: true });
   }
   return unavailable();
 }

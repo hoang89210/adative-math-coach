@@ -160,7 +160,7 @@
    },
    {
     "order": 2,
-    "componentId": "63c4ca02-f441-59d8-af9b-681477d17f16",
+    "componentId": "63c4ca02-f441-59d8-af9b-681477d17f17",
     "skill": "Kiểm tra nhanh nền tảng: 6.NS.A.1, 5.NF.B.4 trước khi tiếp 7.NS.A.2.c",
     "whyNow": "There is no evidence yet on the skills directly before 7.NS.A.2.c (Learning Commons progression). A quick check decides whether to review them first.",
     "masteryLooksLike": "The quick checks are correct without hints.",
@@ -1812,5 +1812,73 @@
     "explanation": "Same signs: add the sizes, 1.2 + 0.35 = 1.55, and keep the negative sign."
    }
   ]
+ },
+ "foundations": {
+  "63c4ca02-f441-59d8-af9b-681477d17f16": {
+   "description": "Divide fractions and place rational numbers on a number line (quick check)",
+   "questions": [
+    {
+     "id": "f1",
+     "question": "What is 3/4 ÷ 1/2?",
+     "type": "multiple_choice",
+     "options": [
+      "A) 3/8",
+      "B) 1 1/2",
+      "C) 2/3",
+      "D) 3/2 ÷ 2"
+     ],
+     "correct_answer": "B) 1 1/2",
+     "target_component_id": "63c4ca02-f441-59d8-af9b-681477d17f16",
+     "explanation": "Dividing by 1/2 is multiplying by 2: 3/4 × 2 = 3/2 = 1 1/2."
+    },
+    {
+     "id": "f2",
+     "question": "On a number line, which number is farthest to the left?",
+     "type": "multiple_choice",
+     "options": [
+      "A) -1",
+      "B) -3",
+      "C) 0",
+      "D) 2"
+     ],
+     "correct_answer": "B) -3",
+     "target_component_id": "63c4ca02-f441-59d8-af9b-681477d17f16",
+     "explanation": "Negative numbers get smaller as they move left, so -3 is farthest left."
+    }
+   ]
+  },
+  "63c4ca02-f441-59d8-af9b-681477d17f17": {
+   "description": "Multiply fractions and divide fractions by fractions (quick check)",
+   "questions": [
+    {
+     "id": "f1",
+     "question": "What is 2/3 × 3/5?",
+     "type": "multiple_choice",
+     "options": [
+      "A) 6/8",
+      "B) 2/5",
+      "C) 5/8",
+      "D) 1/5"
+     ],
+     "correct_answer": "B) 2/5",
+     "target_component_id": "63c4ca02-f441-59d8-af9b-681477d17f17",
+     "explanation": "Multiply tops and bottoms: 6/15 = 2/5."
+    },
+    {
+     "id": "f2",
+     "question": "A ribbon 3/4 m long is cut into pieces 1/8 m long. How many pieces?",
+     "type": "multiple_choice",
+     "options": [
+      "A) 3/32",
+      "B) 6",
+      "C) 3/4 × 8 = 8",
+      "D) 4"
+     ],
+     "correct_answer": "B) 6",
+     "target_component_id": "63c4ca02-f441-59d8-af9b-681477d17f17",
+     "explanation": "3/4 ÷ 1/8 = 3/4 × 8 = 6."
+    }
+   ]
+  }
  }
 }

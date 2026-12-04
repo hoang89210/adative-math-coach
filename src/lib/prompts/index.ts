@@ -1,6 +1,6 @@
 import { getGradeBand } from "@/lib/grades";
 import { getCoachIntro, getCoachPersonality } from "./coach-voice";
-import { buildDiagnosticSystemPrompt, diagnosticUserContext } from "./diagnostic";
+import { buildDiagnosticSystemPrompt } from "./diagnostic";
 import { buildRoadmapSystemPrompt } from "./roadmap";
 import type { PromptBuildOptions, PromptType } from "./types";
 
