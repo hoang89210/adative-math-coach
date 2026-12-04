@@ -76,6 +76,7 @@ export async function generateCfuCheck(params: {
   componentId: string;
   skill: string;
   grade: string;
+  /** Accepted for callers, but NOT sent to the model (shared-cache privacy). */
   masteryLooksLike?: string | null;
   misconceptionHints?: string[];
 }): Promise<CfuCheck> {
@@ -84,6 +85,10 @@ export async function generateCfuCheck(params: {
 
   try {
     const llm = await callLlmJson<LlmCfu>({
+      // Cached across users: the prompt below must stay catalog-only (grade,
+      // skill, misconception index). Never add roadmap text (whyNow /
+      // masteryLooksLike), scores or any learner/teacher input here.
+      cache: true,
       system: `You create a Math Check for Understanding (CFU) for ONE learning component.
 Pedagogy adapted from Learning Commons k12-check-for-understanding (math):
 - 1 to 3 items only (prefer 2)
@@ -110,7 +115,6 @@ Return ONLY JSON:
         grade: params.grade,
         componentId: params.componentId,
         skill: params.skill,
-        masteryLooksLike: params.masteryLooksLike ?? null,
         misconceptionHints: params.misconceptionHints ?? [],
       }),
     });

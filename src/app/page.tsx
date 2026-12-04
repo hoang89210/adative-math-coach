@@ -5,11 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ApiKeyPanel } from "@/components/ApiKeyPanel";
 import { FlowStepper } from "@/components/FlowStepper";
-import { apiErrorMessage, apiFetch, getStoredOpenAiKey, isUsingServerTestKey } from "@/lib/client-api-key";
+import { apiErrorMessage, apiFetch, appFetch, getStoredOpenAiKey, isUsingServerTestKey } from "@/lib/client-api-key";
+import { setDemoActive } from "@/lib/demo";
+import { useDemoMode } from "@/lib/use-demo";
 import { GRADE_BANDS, GRADES_K12, gradeLabel } from "@/lib/grades";
 
 export default function Home() {
   const router = useRouter();
+  const demo = useDemoMode();
   const [bandId, setBandId] = useState("3-5");
   const [grade, setGrade] = useState("4");
   const [jurisdiction, setJurisdiction] = useState("Multi-State");
@@ -85,7 +88,7 @@ export default function Home() {
     setLoading(true);
     setError(null);
     try {
-      if (!getStoredOpenAiKey() && !isUsingServerTestKey()) {
+      if (!demo && !getStoredOpenAiKey() && !isUsingServerTestKey()) {
         const cont = window.confirm(
           "No OpenAI key saved on this device. Continue anyway? (AI questions need a key — paste one in the yellow box above, or the server key if configured.)",
         );
@@ -177,7 +180,21 @@ export default function Home() {
         </Link>
       </div>
 
-      <ApiKeyPanel />
+      {demo ? null : (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <span>No OpenAI key? See the whole flow with sample data.</span>
+          <button
+            type="button"
+            onClick={() => setDemoActive(true)}
+            data-testid="try-demo"
+            className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-400"
+          >
+            Try Demo
+          </button>
+        </div>
+      )}
+
+      {!demo && <ApiKeyPanel />}
 
       <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
         <FlowStepper step="start" />
@@ -261,7 +278,7 @@ export default function Home() {
               onClick={async () => {
                 setLearnerMsg(null);
                 try {
-                  const res = await fetch("/api/learners", {
+                  const res = await appFetch("/api/learners", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -300,7 +317,7 @@ export default function Home() {
               onClick={async () => {
                 setLearnerMsg(null);
                 try {
-                  const res = await fetch("/api/learners", {
+                  const res = await appFetch("/api/learners", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({

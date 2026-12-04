@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { NextResponse } from "next/server";
+import { getCachedOrCall } from "./llm-cache";
 import { redactSecretString } from "./log-safe";
 import {
   isServerTestKeyEnabled,
@@ -16,7 +17,12 @@ export type LlmMessage = {
   content: string;
 };
 
-type LlmContext = { apiKey?: string; useServerKey?: boolean };
+type LlmContext = {
+  apiKey?: string;
+  useServerKey?: boolean;
+  /** Set by a route when the client asked to regenerate (skip cache read). */
+  cacheRefresh?: boolean;
+};
 
 const llmContext = new AsyncLocalStorage<LlmContext>();
 
@@ -72,6 +78,15 @@ export function withLlmRequestKey<T>(
     return llmContext.run({ useServerKey: true }, fn);
   }
   return llmContext.run({ apiKey: access.apiKey }, fn);
+}
+
+/**
+ * Routes call this once they have parsed `body.refresh`: the LLM response
+ * cache is then bypassed for reads (the fresh answer still overwrites it).
+ */
+export function setLlmCacheRefresh(on: unknown) {
+  const ctx = llmContext.getStore();
+  if (ctx) ctx.cacheRefresh = Boolean(on);
 }
 
 function resolveApiKey(explicit?: string) {
@@ -131,19 +146,45 @@ export async function callLlmJson<T>(params: {
   model?: string;
   temperature?: number;
   apiKey?: string;
+  /**
+   * Opt in to the persistent response cache (amc_llm_cache, 14-day TTL).
+   * Only for deterministic "generate" prompts; never for grading or
+   * anything that embeds a learner's private answers.
+   */
+  cache?: boolean;
 }): Promise<T> {
   const apiKey = resolveApiKey(params.apiKey);
   const baseUrl = getBaseUrl(apiKey);
   const model =
     params.model ?? (baseUrl.includes("x.ai") ? "grok-3" : getModel());
+  const temperature = params.temperature ?? 0.4;
+  if (params.cache) {
+    // The key hashes the prompt + model + temperature only (never `apiKey`).
+    return getCachedOrCall<T>(
+      { model, temperature, system: params.system, user: params.user },
+      () => requestLlmJson<T>(params.system, params.user, model, temperature, apiKey, baseUrl),
+      { refresh: llmContext.getStore()?.cacheRefresh },
+    );
+  }
+  return requestLlmJson<T>(params.system, params.user, model, temperature, apiKey, baseUrl);
+}
+
+async function requestLlmJson<T>(
+  system: string,
+  user: string,
+  model: string,
+  temperature: number,
+  apiKey: string,
+  baseUrl: string,
+): Promise<T> {
 
   const body = {
     model,
-    temperature: params.temperature ?? 0.4,
+    temperature,
     response_format: { type: "json_object" },
     messages: [
-      { role: "system", content: params.system },
-      { role: "user", content: params.user },
+      { role: "system", content: system },
+      { role: "user", content: user },
     ] satisfies LlmMessage[],
   };
 

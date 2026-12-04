@@ -2,14 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, readJsonBody } from "@/lib/api-errors";
 
 export const maxDuration = 60;
-import { callLlmJson, hasLlmKey, withLlmRequestKey } from "@/lib/llm";
+import { callLlmJson, hasLlmKey, withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
 import { logError } from "@/lib/log-safe";
 
 import { cacheQuiz, loadMastery } from "@/lib/mastery";
-import {
-  resolvePriorityContext,
-  resolveSkillLabel,
-} from "@/lib/session-skill";
+import { resolveSkillLabel } from "@/lib/session-skill";
 import type { PracticeQuestion } from "@/lib/types/quiz";
 
 type LlmQuiz = {
@@ -45,7 +42,9 @@ export async function POST(request: NextRequest) {
       componentId?: string;
       mode?: string;
       skill?: string;
+      refresh?: boolean;
     };
+    setLlmCacheRefresh(body.refresh);
 
     const sessionId = String(body.sessionId ?? "").trim();
     const componentId = String(body.componentId ?? "").trim();
@@ -64,12 +63,14 @@ export async function POST(request: NextRequest) {
     const hinted = String(body.skill ?? "").trim().slice(0, 240);
     const resolved = resolveSkillLabel(session, componentId);
     const description = resolved === componentId && hinted ? hinted : resolved;
-    const priority = resolvePriorityContext(session, componentId);
     let questions = fallbackQuiz(componentId, description, session.grade);
 
     if (hasLlmKey()) {
       try {
         const llm = await callLlmJson<LlmQuiz>({
+          // Shared cache only for catalog-only prompts: grade + skill + mode.
+          // Never when the skill text came from the client (`body.skill`).
+          cache: resolved !== componentId,
           system: `You write a SHORT student-facing quick quiz for ONE math skill.
 Audience: the student. Friendly wording. US grade-appropriate.
 Return ONLY JSON:
@@ -85,7 +86,6 @@ Rules:
             grade: session.grade,
             componentId,
             skill: description,
-            masteryLooksLike: priority?.masteryLooksLike ?? null,
             mode: body.mode ?? "quiz",
           }),
         });
