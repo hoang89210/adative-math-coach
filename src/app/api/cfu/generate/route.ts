@@ -6,7 +6,7 @@ import {
   loadMastery,
 } from "@/lib/mastery";
 import { getMisconceptionsForComponent } from "@/lib/misconceptions";
-import { withLlmRequestKey } from "@/lib/llm";
+import { withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
 import {
   resolvePriorityContext,
   resolveSkillLabel,
@@ -23,6 +23,7 @@ export async function POST(request: NextRequest) {
         componentId?: string;
         refresh?: boolean;
       };
+      setLlmCacheRefresh(body.refresh);
       const sessionId = String(body.sessionId ?? "").trim();
       const componentId = String(body.componentId ?? "").trim();
       if (!sessionId || !componentId) {

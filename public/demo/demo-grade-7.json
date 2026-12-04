@@ -1,0 +1,1816 @@
+{
+ "schemaVersion": 1,
+ "grade": "7",
+ "label": "Grade 7 sample",
+ "jurisdiction": "Multi-State",
+ "test": {
+  "grade": "7",
+  "questions": [
+   {
+    "id": "q1",
+    "question": "A right rectangular prism is sliced by a plane parallel to its base. What shape is the cut face?",
+    "type": "multiple_choice",
+    "options": [
+     "A) Triangle",
+     "B) Rectangle",
+     "C) Circle",
+     "D) Trapezoid"
+    ],
+    "correct_answer": "B) Rectangle",
+    "target_component_id": "feecfb2f-8f31-5225-a204-9c659b3df3e9",
+    "explanation": "A cut parallel to the base of a rectangular prism has the same shape as the base: a rectangle."
+   },
+   {
+    "id": "q2",
+    "question": "Using properties of operations, what is (-5) x 4 x (-1/5)?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 4",
+     "B) -4",
+     "C) 20",
+     "D) -1/4"
+    ],
+    "correct_answer": "A) 4",
+    "target_component_id": "54a463dd-df6b-5ace-afb5-b3b179799e8e",
+    "explanation": "Regroup: (-5) x (-1/5) = 1, then 1 x 4 = 4."
+   },
+   {
+    "id": "q3",
+    "question": "What is (-3/4) / (-1/2)?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 3/8",
+     "B) -3/2",
+     "C) 3/2",
+     "D) 2/3"
+    ],
+    "correct_answer": "C) 3/2",
+    "target_component_id": "c48c1cff-df43-5290-8c24-3a7166311e44",
+    "explanation": "Dividing by -1/2 is multiplying by -2: (-3/4) x (-2) = 6/4 = 3/2."
+   },
+   {
+    "id": "q4",
+    "question": "A recipe uses 5/8 cup of sugar. Written as a decimal, how many cups is that?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 0.58",
+     "B) 0.625",
+     "C) 0.85",
+     "D) 1.6"
+    ],
+    "correct_answer": "B) 0.625",
+    "target_component_id": "ffd9dc15-b8f1-527e-a374-a6c04d8f6bd7",
+    "explanation": "Long division: 5 / 8 = 0.625."
+   },
+   {
+    "id": "q5",
+    "question": "What is -3 1/2 + 1 1/4?",
+    "type": "multiple_choice",
+    "options": [
+     "A) -2 1/4",
+     "B) -4 3/4",
+     "C) -2 3/4",
+     "D) 2 1/4"
+    ],
+    "correct_answer": "A) -2 1/4",
+    "target_component_id": "2f8040bb-70fe-5a05-9538-59afb5a6b7f4",
+    "explanation": "-3.5 + 1.25 = -2.25, which is -2 1/4."
+   },
+   {
+    "id": "q6",
+    "question": "Use long division to write 2/9 as a decimal.",
+    "type": "multiple_choice",
+    "options": [
+     "A) 0.29",
+     "B) 0.222... (the 2 repeats)",
+     "C) 0.22",
+     "D) 0.45"
+    ],
+    "correct_answer": "B) 0.222... (the 2 repeats)",
+    "target_component_id": "2ab6ac49-716f-507d-bce0-a9696013c6b2",
+    "explanation": "2 / 9 never ends: 0.2222... repeating."
+   },
+   {
+    "id": "q7",
+    "question": "What is -0.6 + 0.25?",
+    "type": "multiple_choice",
+    "options": [
+     "A) -0.85",
+     "B) 0.35",
+     "C) -0.35",
+     "D) -0.31"
+    ],
+    "correct_answer": "C) -0.35",
+    "target_component_id": "f10e97bc-a271-5f0b-85f5-a267043949e1",
+    "explanation": "Different signs: subtract 0.25 from 0.6 and keep the sign of the larger absolute value: -0.35."
+   }
+  ],
+  "components": [
+   {
+    "id": "feecfb2f-8f31-5225-a204-9c659b3df3e9",
+    "description": "Describe and identify the two-dimensional figures that result from slicing a right rectangular prism or pyramid by a plane perpendicular to the base or a plane parallel to the base"
+   },
+   {
+    "id": "54a463dd-df6b-5ace-afb5-b3b179799e8e",
+    "description": "Apply properties of operations as strategies to multiply rational numbers"
+   },
+   {
+    "id": "c48c1cff-df43-5290-8c24-3a7166311e44",
+    "description": "Apply properties of operations as strategies to divide rational numbers"
+   },
+   {
+    "id": "ffd9dc15-b8f1-527e-a374-a6c04d8f6bd7",
+    "description": "Convert a rational number to a decimal using long division to solve real world problems"
+   },
+   {
+    "id": "2f8040bb-70fe-5a05-9538-59afb5a6b7f4",
+    "description": "Add rational numbers to solve mathematical problems"
+   },
+   {
+    "id": "2ab6ac49-716f-507d-bce0-a9696013c6b2",
+    "description": "Convert a rational number to a decimal using long division to solve mathematical problems"
+   },
+   {
+    "id": "f10e97bc-a271-5f0b-85f5-a267043949e1",
+    "description": "Add rational numbers"
+   }
+  ]
+ },
+ "roadmap": {
+  "summary": "Grade 7 diagnostic: 57%. 5 skill area(s) are not solid yet. Work them in the order below; earlier gaps make later skills harder.",
+  "priorities": [
+   {
+    "order": 1,
+    "componentId": "63c4ca02-f441-59d8-af9b-681477d17f16",
+    "skill": "Kiểm tra nhanh nền tảng: 6.NS.A.1, 6.NS.C.6, 6.NS.C.6.c trước khi tiếp 7.NS.A.1",
+    "whyNow": "There is no evidence yet on the skills directly before 7.NS.A.1 (prerequisite guessed by heuristic: same domain, lower grade). A quick check decides whether to review them first.",
+    "masteryLooksLike": "The quick checks are correct without hints.",
+    "studyMoves": [
+     "Quick check — Interpret quotients of fractions: solve one short problem on this and show each step.",
+     "Quick check — Extend number lines and the coordinate grid to include negative numbers: explain in one or two sentences how you would start, then give the answer.",
+     "Quick check — Find and position integers and other rational numbers on a coordinate plane: spot the mistake in a worked example and fix it."
+    ],
+    "dependsOn": [],
+    "priority": "high",
+    "standardCodes": [
+     "6.NS.A.1",
+     "6.NS.C.6",
+     "6.NS.C.6.c"
+    ]
+   },
+   {
+    "order": 2,
+    "componentId": "63c4ca02-f441-59d8-af9b-681477d17f16",
+    "skill": "Kiểm tra nhanh nền tảng: 6.NS.A.1, 5.NF.B.4 trước khi tiếp 7.NS.A.2.c",
+    "whyNow": "There is no evidence yet on the skills directly before 7.NS.A.2.c (Learning Commons progression). A quick check decides whether to review them first.",
+    "masteryLooksLike": "The quick checks are correct without hints.",
+    "studyMoves": [
+     "Quick check — Interpret quotients of fractions: solve one short problem on this and show each step.",
+     "Quick check — Multiply a fraction or whole number by a fraction: explain in one or two sentences how you would start, then give the answer.",
+     "Quick check — Solve word problems involving the division of fractions by fractions by using equations to represent the problem: spot the mistake in a worked example and fix it."
+    ],
+    "dependsOn": [],
+    "priority": "high",
+    "standardCodes": [
+     "6.NS.A.1",
+     "5.NF.B.4"
+    ]
+   },
+   {
+    "order": 3,
+    "componentId": "c48c1cff-df43-5290-8c24-3a7166311e44",
+    "skill": "Apply properties of operations as strategies to divide rational numbers",
+    "whyNow": "Start here. It is the first unstable skill in the sequence.",
+    "masteryLooksLike": "You can solve “Apply properties of operations as strategies to divide rational numbers” items and name the step that would catch a wrong answer.",
+    "studyMoves": [
+     "Replay a worked example and justify each step.",
+     "Solve 2 guided items, then 1 independently.",
+     "Note the error pattern you want to stop repeating."
+    ],
+    "dependsOn": [],
+    "priority": "high",
+    "standardCodes": [
+     "7.NS.A.2.c",
+     "7.NCC.8",
+     "7.NS.2.c",
+     "7.NS.A.2.c",
+     "7.NS.A.2.c",
+     "111.29.c.3.F",
+     "7.NS.A.2.c",
+     "7.NS.A.2.c",
+     "7.NS.A.2.c",
+     "7.NS.A.2.c",
+     "7.NS.A.2.c",
+     "M.7.5",
+     "NC.7.NS.2.b",
+     "7.NS.A.2.c",
+     "7.NR.1.7",
+     "M.7.NS.A.2",
+     "7.NCC.8",
+     "7.NS.A.2c",
+     "NY-7.NS.2.c",
+     "7.NS.A.2.c",
+     "7.NS.2.c",
+     "7.NS.A.2.c",
+     "7.NS.2.c",
+     "KY.7.NS.2.c",
+     "MA19.7.4",
+     "7.NS.A.2c",
+     "7.NS.A.2.c",
+     "7.NS.A.2.c",
+     "7.NS.2.c",
+     "7.NS.A.2.c",
+     "7.NS.A.2.c",
+     "7.NS.A.2.c",
+     "7.NS.A.2.c",
+     "7.NS.2.c",
+     "7.NS.A.2.c",
+     "7.NS.A.2.a",
+     "CCSS.Math.Content.7.NS.A.2c",
+     "7.NS.B.2.C",
+     "7.NCC.9",
+     "7.NCC.9",
+     "7.NS.A.2.c",
+     "7.NR.1.9",
+     "CC.2.1.7.E.1",
+     "7.NS.A.2.c",
+     "7.NS.2.c",
+     "7.NS.A.2.c",
+     "111.27.b.3.A",
+     "7.NS.A.2.c",
+     "7.NS.A.2.c",
+     "111.30.c.3.A"
+    ]
+   },
+   {
+    "order": 4,
+    "componentId": "2ab6ac49-716f-507d-bce0-a9696013c6b2",
+    "skill": "Convert a rational number to a decimal using long division to solve mathematical problems",
+    "whyNow": "Next, rebuild “Convert a rational number to a decimal using long division to solve mathematical problems” now that the earlier foundation is in place.",
+    "masteryLooksLike": "You can solve “Convert a rational number to a decimal using long division to solve mathematical problems” items and name the step that would catch a wrong answer.",
+    "studyMoves": [
+     "Replay a worked example and justify each step.",
+     "Solve 2 guided items, then 1 independently.",
+     "Note the error pattern you want to stop repeating."
+    ],
+    "dependsOn": [],
+    "priority": "high",
+    "standardCodes": [
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NR.1.10",
+     "7.NS.2.d",
+     "7.NS.A.2.d",
+     "7.NS.B.2.D",
+     "7.NCC.4",
+     "MA19.7.4g",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "M.7.NS.A.2",
+     "7.NS.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.2.d",
+     "7.NS.A.2.d",
+     "NC.7.NS.2.c",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NO.NS.2",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2d",
+     "7.NS.A.2d",
+     "7.NS.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "CCSS.Math.Content.7.NS.A.2d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.2.d",
+     "7.NS.A.2.d",
+     "MA.7.NSO.1.2",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.2.d",
+     "MA19.7A.8g",
+     "7.NS.A.2.d",
+     "NY-7.NS.2.d"
+    ]
+   },
+   {
+    "order": 5,
+    "componentId": "ffd9dc15-b8f1-527e-a374-a6c04d8f6bd7",
+    "skill": "Convert a rational number to a decimal using long division to solve real world problems",
+    "whyNow": "Next, rebuild “Convert a rational number to a decimal using long division to solve real world problems” now that the earlier foundation is in place.",
+    "masteryLooksLike": "You can solve “Convert a rational number to a decimal using long division to solve real world problems” items and name the step that would catch a wrong answer.",
+    "studyMoves": [
+     "Replay a worked example and justify each step.",
+     "Solve 2 guided items, then 1 independently.",
+     "Note the error pattern you want to stop repeating."
+    ],
+    "dependsOn": [],
+    "priority": "medium",
+    "standardCodes": [
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.2.d",
+     "7.NS.A.2.e",
+     "7.NS.A.2.d",
+     "7.NS.2.d",
+     "7.NS.2.d",
+     "MA.7.NSO.1.2",
+     "CC.2.1.7.E.1",
+     "7.NS.A.2.d",
+     "7.NS.B.2.D",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2d",
+     "MA19.7A.8g",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NCC.4",
+     "7.NS.A.2.d",
+     "NC.7.NS.2.c",
+     "7.NS.2.d",
+     "NY-7.NS.2.d",
+     "7.NS.A.2.d",
+     "7.NS.2.d",
+     "MA19.7.4g",
+     "7.NR.1.10",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "7.NS.A.2d",
+     "7.NS.A.2.d",
+     "7.NS.A.2.d",
+     "CCSS.Math.Content.7.NS.A.2d",
+     "7.NS.A.2.d",
+     "M.7.NS.A.2"
+    ]
+   },
+   {
+    "order": 6,
+    "componentId": "2f8040bb-70fe-5a05-9538-59afb5a6b7f4",
+    "skill": "Add rational numbers to solve mathematical problems",
+    "whyNow": "Next, rebuild “Add rational numbers to solve mathematical problems” now that the earlier foundation is in place.",
+    "masteryLooksLike": "You can solve “Add rational numbers to solve mathematical problems” items and name the step that would catch a wrong answer.",
+    "studyMoves": [
+     "Replay a worked example and justify each step.",
+     "Solve 2 guided items, then 1 independently.",
+     "Note the error pattern you want to stop repeating."
+    ],
+    "dependsOn": [
+     "7.NS.A.2.d",
+     "7.NS.A.2.c"
+    ],
+    "priority": "medium",
+    "standardCodes": [
+     "7.NS.A.3",
+     "7.NS.B.3",
+     "NC.7.EE.3.a",
+     "7.NS.A.3",
+     "7.NS.3",
+     "7.NS.3",
+     "7.NS.A.3",
+     "7.EE.D.3",
+     "7.EE.B.3",
+     "111.30.c.3.B",
+     "7.NR.1",
+     "7.NS.A.3",
+     "7.NS.3",
+     "7.NO.O.2",
+     "MA.7.NSO.2.2",
+     "7.NS.A.1.a",
+     "M.7.6",
+     "7.NS.A.3",
+     "7.NS.A.3",
+     "7.EE.B.3",
+     "7.NS.3",
+     "KY.7.NS.3",
+     "7.NS.A.3",
+     "CCSS.Math.Content.7.NS.A.3",
+     "7.NS.A.3",
+     "7.NS.A.3",
+     "M.7.NS.A.3",
+     "7.NS.A.3",
+     "7.NS.A.3",
+     "7.N.2.5",
+     "NY-7.NS.3",
+     "7.NS.A.3",
+     "7.NS.A.3",
+     "7.NS.A.3 *",
+     "7.NS.A.3",
+     "MA19.7.4",
+     "7.NS.A.3",
+     "7.NS.A.3",
+     "7.NS.A.3",
+     "7.NS.A.3",
+     "7.NS.A.3",
+     "7.NS.A.3",
+     "7.NS.A.3",
+     "NC.7.NS.3",
+     "7.NS.A.3",
+     "7.NS.A.3",
+     "7.NS.A.3",
+     "7.NS.3",
+     "CC.2.1.7.E.1",
+     "7.NS.A.3",
+     "111.27.b.3.B",
+     "7.NS.A.3"
+    ]
+   },
+   {
+    "order": 7,
+    "componentId": "f10e97bc-a271-5f0b-85f5-a267043949e1",
+    "skill": "Add rational numbers",
+    "whyNow": "Next, rebuild “Add rational numbers” now that the earlier foundation is in place.",
+    "masteryLooksLike": "You can solve “Add rational numbers” items and name the step that would catch a wrong answer.",
+    "studyMoves": [
+     "Replay a worked example and justify each step.",
+     "Solve 2 guided items, then 1 independently.",
+     "Note the error pattern you want to stop repeating."
+    ],
+    "dependsOn": [],
+    "priority": "later",
+    "standardCodes": [
+     "7.NS.1",
+     "7.NS.A.1.a",
+     "CCSS.Math.Content.7.NS.A.1",
+     "7.NS.A.1",
+     "NC.7.NS.1",
+     "7.NCC.1",
+     "7.NS.A.1",
+     "7.NS.A.1 *",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.B.1",
+     "7.NS.A.1",
+     "7.NS.1",
+     "NY-7.NS.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.1",
+     "MA19.7.4b",
+     "MA19.7A.8b",
+     "7.NS.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "KY.7.NS.1",
+     "CC.2.1.7.E.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NR.1.3",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.A.1",
+     "7.NS.1"
+    ]
+   }
+  ],
+  "strengthsToKeep": [
+   "Describe and identify the two-dimensional figures that result from slicing a right rectangular prism or pyramid by a plane perpendicular to the base or a plane parallel to the base",
+   "Apply properties of operations as strategies to multiply rational numbers"
+  ],
+  "nextCheckpoint": "Recheck the high-priority skills with a short mixed set before opening the next topic.",
+  "foundations": [
+   {
+    "kind": "diagnose",
+    "suggestion": "Kiểm tra nhanh nền tảng: 6.NS.A.1, 6.NS.C.6, 6.NS.C.6.c trước khi tiếp 7.NS.A.1",
+    "rootStandardId": null,
+    "rootLabel": null,
+    "checkLabels": [
+     "6.NS.A.1",
+     "6.NS.C.6",
+     "6.NS.C.6.c"
+    ],
+    "targetStandardId": "6b9c3725-d7cc-11e8-824f-0242ac160002",
+    "targetLabel": "7.NS.A.1",
+    "rootLcId": "63c4ca02-f441-59d8-af9b-681477d17f16",
+    "depth": 1,
+    "dataSource": "heuristic",
+    "rootState": null,
+    "diagnostics": [
+     {
+      "lcId": "63c4ca02-f441-59d8-af9b-681477d17f16",
+      "skill": "Interpret quotients of fractions",
+      "prompt": "Quick check — Interpret quotients of fractions: solve one short problem on this and show each step."
+     },
+     {
+      "lcId": "b944d614-941f-58cc-86f8-11385278df12",
+      "skill": "Extend number lines and the coordinate grid to include negative numbers",
+      "prompt": "Quick check — Extend number lines and the coordinate grid to include negative numbers: explain in one or two sentences how you would start, then give the answer."
+     },
+     {
+      "lcId": "58c3fbf4-1e36-588b-bd08-87921589162f",
+      "skill": "Find and position integers and other rational numbers on a coordinate plane",
+      "prompt": "Quick check — Find and position integers and other rational numbers on a coordinate plane: spot the mistake in a worked example and fix it."
+     }
+    ]
+   },
+   {
+    "kind": "diagnose",
+    "suggestion": "Kiểm tra nhanh nền tảng: 6.NS.A.1, 5.NF.B.4 trước khi tiếp 7.NS.A.2.c",
+    "rootStandardId": null,
+    "rootLabel": null,
+    "checkLabels": [
+     "6.NS.A.1",
+     "5.NF.B.4"
+    ],
+    "targetStandardId": "6ba227ec-d7cc-11e8-824f-0242ac160002",
+    "targetLabel": "7.NS.A.2.c",
+    "rootLcId": "63c4ca02-f441-59d8-af9b-681477d17f16",
+    "depth": 1,
+    "dataSource": "real",
+    "rootState": null,
+    "diagnostics": [
+     {
+      "lcId": "63c4ca02-f441-59d8-af9b-681477d17f16",
+      "skill": "Interpret quotients of fractions",
+      "prompt": "Quick check — Interpret quotients of fractions: solve one short problem on this and show each step."
+     },
+     {
+      "lcId": "4aeee2dd-3e67-5d7e-b843-39650a018660",
+      "skill": "Multiply a fraction or whole number by a fraction",
+      "prompt": "Quick check — Multiply a fraction or whole number by a fraction: explain in one or two sentences how you would start, then give the answer."
+     },
+     {
+      "lcId": "b15981ec-6234-523c-999c-93ce61149102",
+      "skill": "Solve word problems involving the division of fractions by fractions by using equations to represent the problem",
+      "prompt": "Quick check — Solve word problems involving the division of fractions by fractions by using equations to represent the problem: spot the mistake in a worked example and fix it."
+     }
+    ]
+   }
+  ],
+  "coachIntro": "Here is what your Grade 7 results show, and the order that makes the next skills easier.",
+  "gradeBand": "6-8"
+ },
+ "coverage": {
+  "grade": "7",
+  "jurisdiction": "Multi-State",
+  "overallPct": 29,
+  "standardsTouched": [
+   {
+    "code": "7.NS.A.2.c",
+    "jurisdiction": "Washington, D.C.",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "7.NCC.8",
+    "jurisdiction": "Arkansas",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "7.NS.2.c",
+    "jurisdiction": "Mississippi",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "7.NS.A.2.d",
+    "jurisdiction": "Delaware",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "7.NS.A.2.d",
+    "jurisdiction": "New Mexico",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "7.NS.2.d",
+    "jurisdiction": "Utah",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "7.NS.A.3",
+    "jurisdiction": "South Dakota",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "7.NS.B.3",
+    "jurisdiction": "Wyoming",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "NC.7.EE.3.a",
+    "jurisdiction": "North Carolina",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "7.NS.A.2.d",
+    "jurisdiction": "Tennessee",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "7.NS.A.2.d",
+    "jurisdiction": "Colorado",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "7.NR.1.10",
+    "jurisdiction": "Georgia",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "7.NS.1",
+    "jurisdiction": "Kansas",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "7.NS.A.1.a",
+    "jurisdiction": "Missouri",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "CCSS.Math.Content.7.NS.A.1",
+    "jurisdiction": "Hawaii",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "7.G.3",
+    "jurisdiction": "Kansas",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   },
+   {
+    "code": "7.G.A.3",
+    "jurisdiction": "California",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   },
+   {
+    "code": "7.G.A.3",
+    "jurisdiction": "Washington, D.C.",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   },
+   {
+    "code": "CC.2.1.7.E.1",
+    "jurisdiction": "Pennsylvania",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   },
+   {
+    "code": "CCSS.Math.Content.7.NS.A.2c",
+    "jurisdiction": "Hawaii",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   }
+  ],
+  "domainCoverage": [
+   {
+    "domain": "NCC",
+    "hit": 0,
+    "total": 1,
+    "pct": 0
+   },
+   {
+    "domain": "EE",
+    "hit": 0,
+    "total": 1,
+    "pct": 0
+   },
+   {
+    "domain": "NR",
+    "hit": 0,
+    "total": 1,
+    "pct": 0
+   },
+   {
+    "domain": "NS",
+    "hit": 1,
+    "total": 12,
+    "pct": 8
+   },
+   {
+    "domain": "MATH",
+    "hit": 1,
+    "total": 2,
+    "pct": 50
+   },
+   {
+    "domain": "G",
+    "hit": 3,
+    "total": 3,
+    "pct": 100
+   },
+   {
+    "domain": "E",
+    "hit": 1,
+    "total": 1,
+    "pct": 100
+   }
+  ],
+  "holes": [
+   {
+    "label": "Apply properties of operations as strategies to divide rational numbers",
+    "detail": "1/3 correct on diagnostic"
+   },
+   {
+    "label": "Convert a rational number to a decimal using long division to solve real world problems",
+    "detail": "2/3 correct on diagnostic"
+   },
+   {
+    "label": "Add rational numbers to solve mathematical problems",
+    "detail": "0/3 correct on diagnostic"
+   },
+   {
+    "label": "Convert a rational number to a decimal using long division to solve mathematical problems",
+    "detail": "2/3 correct on diagnostic"
+   },
+   {
+    "label": "Add rational numbers",
+    "detail": "1/3 correct on diagnostic"
+   }
+  ]
+ },
+ "mastery": {
+  "mode": "session",
+  "store": "session",
+  "persisted": false,
+  "sessionId": "demo-7",
+  "heatmap": [
+   {
+    "standardId": "6b9e4885-d7cc-11e8-824f-0242ac160002",
+    "code": "7.G.A.3",
+    "description": "Describe the two-dimensional figures that result from slicing three-dimensional figures, as in plane sections of right rectangular prisms and right rectangular pyramids.",
+    "summary": {
+     "alpha": 4,
+     "beta": 1,
+     "n": 3,
+     "mean": 0.8,
+     "lower80": 0.6687,
+     "correct": 3,
+     "wrong": 0,
+     "state": "mastered"
+    },
+    "cells": [
+     {
+      "lcId": "feecfb2f-8f31-5225-a204-9c659b3df3e9",
+      "description": "Describe and identify the two-dimensional figures that result from slicing a right rectangular prism or pyramid by a plane perpendicular to the base or a plane parallel to the base",
+      "summary": {
+       "alpha": 4,
+       "beta": 1,
+       "n": 3,
+       "mean": 0.8,
+       "lower80": 0.6687,
+       "correct": 3,
+       "wrong": 0,
+       "state": "mastered"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6b9c3725-d7cc-11e8-824f-0242ac160002",
+    "code": "7.NS.A.1",
+    "description": "Apply and extend previous understandings of addition and subtraction to add and subtract rational numbers; represent addition and subtraction on a horizontal or vertical number line diagram.",
+    "summary": {
+     "alpha": 2,
+     "beta": 3,
+     "n": 3,
+     "mean": 0.4,
+     "lower80": 0.2123,
+     "correct": 1,
+     "wrong": 2,
+     "state": "gap"
+    },
+    "cells": [
+     {
+      "lcId": "f10e97bc-a271-5f0b-85f5-a267043949e1",
+      "description": "Add rational numbers",
+      "summary": {
+       "alpha": 2,
+       "beta": 3,
+       "n": 3,
+       "mean": 0.4,
+       "lower80": 0.2123,
+       "correct": 1,
+       "wrong": 2,
+       "state": "gap"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6ba227ec-d7cc-11e8-824f-0242ac160002",
+    "code": "7.NS.A.2.c",
+    "description": "Apply properties of operations as strategies to multiply and divide rational numbers.",
+    "summary": {
+     "alpha": 5,
+     "beta": 3,
+     "n": 6,
+     "mean": 0.625,
+     "lower80": 0.4832,
+     "correct": 4,
+     "wrong": 2,
+     "state": "learning"
+    },
+    "cells": [
+     {
+      "lcId": "c48c1cff-df43-5290-8c24-3a7166311e44",
+      "description": "Apply properties of operations as strategies to divide rational numbers",
+      "summary": {
+       "alpha": 2,
+       "beta": 3,
+       "n": 3,
+       "mean": 0.4,
+       "lower80": 0.2123,
+       "correct": 1,
+       "wrong": 2,
+       "state": "gap"
+      }
+     },
+     {
+      "lcId": "54a463dd-df6b-5ace-afb5-b3b179799e8e",
+      "description": "Apply properties of operations as strategies to multiply rational numbers",
+      "summary": {
+       "alpha": 4,
+       "beta": 1,
+       "n": 3,
+       "mean": 0.8,
+       "lower80": 0.6687,
+       "correct": 3,
+       "wrong": 0,
+       "state": "mastered"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6ba2703e-d7cc-11e8-824f-0242ac160002",
+    "code": "7.NS.A.2.d",
+    "description": "Convert a rational number to a decimal using long division; know that the decimal form of a rational number terminates in 0s or eventually repeats.",
+    "summary": {
+     "alpha": 5,
+     "beta": 3,
+     "n": 6,
+     "mean": 0.625,
+     "lower80": 0.4832,
+     "correct": 4,
+     "wrong": 2,
+     "state": "learning"
+    },
+    "cells": [
+     {
+      "lcId": "2ab6ac49-716f-507d-bce0-a9696013c6b2",
+      "description": "Convert a rational number to a decimal using long division to solve mathematical problems",
+      "summary": {
+       "alpha": 3,
+       "beta": 2,
+       "n": 3,
+       "mean": 0.6,
+       "lower80": 0.4175,
+       "correct": 2,
+       "wrong": 1,
+       "state": "learning"
+      }
+     },
+     {
+      "lcId": "ffd9dc15-b8f1-527e-a374-a6c04d8f6bd7",
+      "description": "Convert a rational number to a decimal using long division to solve real world problems",
+      "summary": {
+       "alpha": 3,
+       "beta": 2,
+       "n": 3,
+       "mean": 0.6,
+       "lower80": 0.4175,
+       "correct": 2,
+       "wrong": 1,
+       "state": "learning"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6b9e4aa8-d7cc-11e8-824f-0242ac160002",
+    "code": "7.NS.A.3",
+    "description": "Solve real-world and mathematical problems involving the four operations with rational numbers.",
+    "summary": {
+     "alpha": 1,
+     "beta": 4,
+     "n": 3,
+     "mean": 0.2,
+     "lower80": 0.0543,
+     "correct": 0,
+     "wrong": 3,
+     "state": "gap"
+    },
+    "cells": [
+     {
+      "lcId": "2f8040bb-70fe-5a05-9538-59afb5a6b7f4",
+      "description": "Add rational numbers to solve mathematical problems",
+      "summary": {
+       "alpha": 1,
+       "beta": 4,
+       "n": 3,
+       "mean": 0.2,
+       "lower80": 0.0543,
+       "correct": 0,
+       "wrong": 3,
+       "state": "gap"
+      }
+     }
+    ]
+   }
+  ],
+  "rootGaps": [
+   {
+    "kind": "diagnose",
+    "target": {
+     "standardId": "6b9c3725-d7cc-11e8-824f-0242ac160002",
+     "label": "7.NS.A.1",
+     "description": "Apply and extend previous understandings of addition and subtraction to add and subtract rational numbers; represent addition and subtraction on a horizontal or vertical number line diagram.",
+     "viaLcId": "f10e97bc-a271-5f0b-85f5-a267043949e1"
+    },
+    "root": null,
+    "checkPrereqs": [
+     {
+      "standardId": "6b9c26ca-d7cc-11e8-824f-0242ac160002",
+      "label": "6.NS.A.1",
+      "source": "heuristic"
+     },
+     {
+      "standardId": "6b9ff611-d7cc-11e8-824f-0242ac160002",
+      "label": "6.NS.C.6",
+      "source": "heuristic"
+     },
+     {
+      "standardId": "6ba2181f-d7cc-11e8-824f-0242ac160002",
+      "label": "6.NS.C.6.c",
+      "source": "heuristic"
+     }
+    ],
+    "depth": 1,
+    "path": [
+     {
+      "standardId": "6b9c3725-d7cc-11e8-824f-0242ac160002",
+      "label": "7.NS.A.1"
+     }
+    ],
+    "pathSources": [],
+    "dataSource": "heuristic",
+    "suggestion": "Kiểm tra nhanh nền tảng: 6.NS.A.1, 6.NS.C.6, 6.NS.C.6.c trước khi tiếp 7.NS.A.1",
+    "diagnostics": [
+     {
+      "lcId": "63c4ca02-f441-59d8-af9b-681477d17f16",
+      "skill": "Interpret quotients of fractions",
+      "prompt": "Quick check — Interpret quotients of fractions: solve one short problem on this and show each step.",
+      "kind": "template"
+     },
+     {
+      "lcId": "b944d614-941f-58cc-86f8-11385278df12",
+      "skill": "Extend number lines and the coordinate grid to include negative numbers",
+      "prompt": "Quick check — Extend number lines and the coordinate grid to include negative numbers: explain in one or two sentences how you would start, then give the answer.",
+      "kind": "template"
+     },
+     {
+      "lcId": "58c3fbf4-1e36-588b-bd08-87921589162f",
+      "skill": "Find and position integers and other rational numbers on a coordinate plane",
+      "prompt": "Quick check — Find and position integers and other rational numbers on a coordinate plane: spot the mistake in a worked example and fix it.",
+      "kind": "template"
+     }
+    ]
+   },
+   {
+    "kind": "diagnose",
+    "target": {
+     "standardId": "6ba227ec-d7cc-11e8-824f-0242ac160002",
+     "label": "7.NS.A.2.c",
+     "description": "Apply properties of operations as strategies to multiply and divide rational numbers.",
+     "viaLcId": "c48c1cff-df43-5290-8c24-3a7166311e44"
+    },
+    "root": null,
+    "checkPrereqs": [
+     {
+      "standardId": "6b9c26ca-d7cc-11e8-824f-0242ac160002",
+      "label": "6.NS.A.1",
+      "source": "buildsTowards"
+     },
+     {
+      "standardId": "6b9edad5-d7cc-11e8-824f-0242ac160002",
+      "label": "5.NF.B.4",
+      "source": "buildsTowards"
+     }
+    ],
+    "depth": 1,
+    "path": [
+     {
+      "standardId": "6ba227ec-d7cc-11e8-824f-0242ac160002",
+      "label": "7.NS.A.2.c"
+     }
+    ],
+    "pathSources": [],
+    "dataSource": "real",
+    "suggestion": "Kiểm tra nhanh nền tảng: 6.NS.A.1, 5.NF.B.4 trước khi tiếp 7.NS.A.2.c",
+    "diagnostics": [
+     {
+      "lcId": "63c4ca02-f441-59d8-af9b-681477d17f16",
+      "skill": "Interpret quotients of fractions",
+      "prompt": "Quick check — Interpret quotients of fractions: solve one short problem on this and show each step.",
+      "kind": "template"
+     },
+     {
+      "lcId": "4aeee2dd-3e67-5d7e-b843-39650a018660",
+      "skill": "Multiply a fraction or whole number by a fraction",
+      "prompt": "Quick check — Multiply a fraction or whole number by a fraction: explain in one or two sentences how you would start, then give the answer.",
+      "kind": "template"
+     },
+     {
+      "lcId": "b15981ec-6234-523c-999c-93ce61149102",
+      "skill": "Solve word problems involving the division of fractions by fractions by using equations to represent the problem",
+      "prompt": "Quick check — Solve word problems involving the division of fractions by fractions by using equations to represent the problem: spot the mistake in a worked example and fix it.",
+      "kind": "template"
+     }
+    ]
+   },
+   {
+    "kind": "diagnose",
+    "target": {
+     "standardId": "6b9e4aa8-d7cc-11e8-824f-0242ac160002",
+     "label": "7.NS.A.3",
+     "description": "Solve real-world and mathematical problems involving the four operations with rational numbers.",
+     "viaLcId": "2f8040bb-70fe-5a05-9538-59afb5a6b7f4"
+    },
+    "root": null,
+    "checkPrereqs": [
+     {
+      "standardId": "6b9e3fc3-d7cc-11e8-824f-0242ac160002",
+      "label": "6.NS.B.3",
+      "source": "buildsTowards"
+     },
+     {
+      "standardId": "6ba26d02-d7cc-11e8-824f-0242ac160002",
+      "label": "7.NS.A.1.d",
+      "source": "buildsTowards"
+     }
+    ],
+    "depth": 1,
+    "path": [
+     {
+      "standardId": "6b9e4aa8-d7cc-11e8-824f-0242ac160002",
+      "label": "7.NS.A.3"
+     }
+    ],
+    "pathSources": [],
+    "dataSource": "real",
+    "suggestion": "Kiểm tra nhanh nền tảng: 6.NS.B.3, 7.NS.A.1.d trước khi tiếp 7.NS.A.3",
+    "diagnostics": [
+     {
+      "lcId": "e14eddf0-cf6b-5692-ab30-81f5995f4754",
+      "skill": "Fluently multiply multi-digit decimals using the standard algorithm",
+      "prompt": "Quick check — Fluently multiply multi-digit decimals using the standard algorithm: solve one short problem on this and show each step.",
+      "kind": "template"
+     },
+     {
+      "lcId": "7aa5ed91-3ba3-5eff-93af-77123a99843d",
+      "skill": "Use properties of operations to subtract rational numbers",
+      "prompt": "Quick check — Use properties of operations to subtract rational numbers: explain in one or two sentences how you would start, then give the answer.",
+      "kind": "template"
+     },
+     {
+      "lcId": "3b40f296-3bd8-5986-b5a4-52cb04f8c7eb",
+      "skill": "Fluently divide multi-digit decimals using the standard algorithm",
+      "prompt": "Quick check — Fluently divide multi-digit decimals using the standard algorithm: spot the mistake in a worked example and fix it.",
+      "kind": "template"
+     }
+    ]
+   }
+  ],
+  "lcCount": 7,
+  "thresholds": {
+   "masteredMinMean": 0.7,
+   "masteredMinN": 3,
+   "gapMaxMean": 0.5,
+   "gapMinN": 2,
+   "insufficientBelowN": 2
+  },
+  "prereqData": {
+   "source": "Learning Commons Knowledge Graph: buildsTowards (Student Achievement Partners, CC0) + hasStandardAlignment (Learning Commons, CC BY 4.0)",
+   "edgeCount": 757,
+   "alignmentCount": 25883,
+   "heuristicFallback": "HEURISTIC when no KG path exists: same jurisdiction + domain, one grade lower"
+  }
+ },
+ "journey": {
+  "currentGrade": "7",
+  "percent": 57,
+  "gaps": [
+   {
+    "skill": "Kiểm tra nhanh nền tảng: 6.NS.A.1, 6.NS.C.6, 6.NS.C.6.c trước khi tiếp 7.NS.A.1",
+    "priority": "high"
+   },
+   {
+    "skill": "Kiểm tra nhanh nền tảng: 6.NS.A.1, 5.NF.B.4 trước khi tiếp 7.NS.A.2.c",
+    "priority": "high"
+   },
+   {
+    "skill": "Apply properties of operations as strategies to divide rational numbers",
+    "priority": "high"
+   },
+   {
+    "skill": "Convert a rational number to a decimal using long division to solve mathematical problems",
+    "priority": "high"
+   },
+   {
+    "skill": "Convert a rational number to a decimal using long division to solve real world problems",
+    "priority": "medium"
+   },
+   {
+    "skill": "Add rational numbers to solve mathematical problems",
+    "priority": "medium"
+   }
+  ],
+  "strengths": [
+   "Describe and identify the two-dimensional figures that result from slicing a right rectangular prism or pyramid by a plane perpendicular to the base or a plane parallel to the base",
+   "Apply properties of operations as strategies to multiply rational numbers"
+  ],
+  "motivation": "Close today’s gaps to unlock stronger moves in the grades ahead — your path runs from Kindergarten foundations all the way through grade 12.",
+  "nodes": [
+   {
+    "grade": "K",
+    "standardCount": 1453,
+    "domains": [
+     {
+      "id": "CC",
+      "label": "Counting & cardinality",
+      "count": 333
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 191
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 191
+     },
+     {
+      "id": "K",
+      "label": "K",
+      "count": 180
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 102
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 95
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "1",
+    "standardCount": 1548,
+    "domains": [
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 374
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 330
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 166
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 117
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 98
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 46
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "2",
+    "standardCount": 1622,
+    "domains": [
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 418
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 351
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 172
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 109
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 107
+     },
+     {
+      "id": "NS",
+      "label": "Number system",
+      "count": 43
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "3",
+    "standardCount": 1963,
+    "domains": [
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 474
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 360
+     },
+     {
+      "id": "NF",
+      "label": "Fractions",
+      "count": 332
+     },
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 142
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 109
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 75
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "4",
+    "standardCount": 2080,
+    "domains": [
+     {
+      "id": "NF",
+      "label": "Fractions",
+      "count": 521
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 323
+     },
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 253
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 238
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 107
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 101
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "5",
+    "standardCount": 2098,
+    "domains": [
+     {
+      "id": "NF",
+      "label": "Fractions",
+      "count": 525
+     },
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 356
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 338
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 147
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 145
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 97
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "6",
+    "standardCount": 2590,
+    "domains": [
+     {
+      "id": "NS",
+      "label": "Number system",
+      "count": 579
+     },
+     {
+      "id": "EE",
+      "label": "Expressions & equations",
+      "count": 428
+     },
+     {
+      "id": "SP",
+      "label": "Statistics & probability",
+      "count": 338
+     },
+     {
+      "id": "RP",
+      "label": "Ratios & proportions",
+      "count": 258
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 146
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 100
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "7",
+    "standardCount": 2597,
+    "domains": [
+     {
+      "id": "SP",
+      "label": "Statistics & probability",
+      "count": 462
+     },
+     {
+      "id": "NS",
+      "label": "Number system",
+      "count": 405
+     },
+     {
+      "id": "RP",
+      "label": "Ratios & proportions",
+      "count": 257
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 235
+     },
+     {
+      "id": "EE",
+      "label": "Expressions & equations",
+      "count": 217
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 103
+     }
+    ],
+    "phase": "now",
+    "isCurrent": true
+   },
+   {
+    "grade": "8",
+    "standardCount": 2483,
+    "domains": [
+     {
+      "id": "EE",
+      "label": "Expressions & equations",
+      "count": 453
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 410
+     },
+     {
+      "id": "F",
+      "label": "Functions",
+      "count": 224
+     },
+     {
+      "id": "SP",
+      "label": "Statistics & probability",
+      "count": 157
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 106
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 105
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   },
+   {
+    "grade": "9",
+    "standardCount": 9575,
+    "domains": [
+     {
+      "id": "A",
+      "label": "A",
+      "count": 2025
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 1506
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 1059
+     },
+     {
+      "id": "HS",
+      "label": "HS",
+      "count": 273
+     },
+     {
+      "id": "D",
+      "label": "D",
+      "count": 242
+     },
+     {
+      "id": "MATH",
+      "label": "MATH",
+      "count": 192
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   },
+   {
+    "grade": "10",
+    "standardCount": 9558,
+    "domains": [
+     {
+      "id": "A",
+      "label": "A",
+      "count": 2025
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 1506
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 1059
+     },
+     {
+      "id": "HS",
+      "label": "HS",
+      "count": 273
+     },
+     {
+      "id": "D",
+      "label": "D",
+      "count": 242
+     },
+     {
+      "id": "MATH",
+      "label": "MATH",
+      "count": 192
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   },
+   {
+    "grade": "11",
+    "standardCount": 9593,
+    "domains": [
+     {
+      "id": "A",
+      "label": "A",
+      "count": 2025
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 1506
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 1056
+     },
+     {
+      "id": "HS",
+      "label": "HS",
+      "count": 273
+     },
+     {
+      "id": "D",
+      "label": "D",
+      "count": 242
+     },
+     {
+      "id": "MATH",
+      "label": "MATH",
+      "count": 192
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   },
+   {
+    "grade": "12",
+    "standardCount": 9551,
+    "domains": [
+     {
+      "id": "A",
+      "label": "A",
+      "count": 2025
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 1506
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 1056
+     },
+     {
+      "id": "HS",
+      "label": "HS",
+      "count": 273
+     },
+     {
+      "id": "D",
+      "label": "D",
+      "count": 242
+     },
+     {
+      "id": "MATH",
+      "label": "MATH",
+      "count": 192
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   }
+  ]
+ },
+ "practice": {
+  "feecfb2f-8f31-5225-a204-9c659b3df3e9": [
+   {
+    "id": "p1",
+    "question": "A pyramid with a square base is sliced by a plane parallel to its base. What is the cut face?",
+    "type": "multiple_choice",
+    "options": [
+     "A) Triangle",
+     "B) Square",
+     "C) Circle",
+     "D) Pentagon"
+    ],
+    "correct_answer": "B) Square",
+    "target_component_id": "feecfb2f-8f31-5225-a204-9c659b3df3e9",
+    "explanation": "A cut parallel to the base has the same shape as the base, only smaller."
+   }
+  ],
+  "54a463dd-df6b-5ace-afb5-b3b179799e8e": [
+   {
+    "id": "p1",
+    "question": "Using properties of operations, what is (-2/3) x 9 x (-1/6)?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 1",
+     "B) -1",
+     "C) 3",
+     "D) -3"
+    ],
+    "correct_answer": "A) 1",
+    "target_component_id": "54a463dd-df6b-5ace-afb5-b3b179799e8e",
+    "explanation": "(-2/3) x 9 = -6, and -6 x (-1/6) = 1."
+   }
+  ],
+  "c48c1cff-df43-5290-8c24-3a7166311e44": [
+   {
+    "id": "p1",
+    "question": "What is 6 / (-3/4)?",
+    "type": "multiple_choice",
+    "options": [
+     "A) -8",
+     "B) -4.5",
+     "C) 8",
+     "D) -2"
+    ],
+    "correct_answer": "A) -8",
+    "target_component_id": "c48c1cff-df43-5290-8c24-3a7166311e44",
+    "explanation": "Dividing by -3/4 is multiplying by -4/3: 6 x (-4/3) = -8."
+   }
+  ],
+  "ffd9dc15-b8f1-527e-a374-a6c04d8f6bd7": [
+   {
+    "id": "p1",
+    "question": "A board is 3/16 of a meter long. Written as a decimal, how long is it?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 0.1875",
+     "B) 0.316",
+     "C) 1.875",
+     "D) 0.3"
+    ],
+    "correct_answer": "A) 0.1875",
+    "target_component_id": "ffd9dc15-b8f1-527e-a374-a6c04d8f6bd7",
+    "explanation": "Long division: 3 / 16 = 0.1875."
+   }
+  ],
+  "2f8040bb-70fe-5a05-9538-59afb5a6b7f4": [
+   {
+    "id": "p1",
+    "question": "What is 2 3/4 + (-5 1/2)?",
+    "type": "multiple_choice",
+    "options": [
+     "A) -2 3/4",
+     "B) -8 1/4",
+     "C) -3 1/4",
+     "D) 2 3/4"
+    ],
+    "correct_answer": "A) -2 3/4",
+    "target_component_id": "2f8040bb-70fe-5a05-9538-59afb5a6b7f4",
+    "explanation": "2.75 + (-5.5) = -2.75."
+   }
+  ],
+  "2ab6ac49-716f-507d-bce0-a9696013c6b2": [
+   {
+    "id": "p1",
+    "question": "Use long division to write 5/6 as a decimal.",
+    "type": "multiple_choice",
+    "options": [
+     "A) 0.56",
+     "B) 0.8",
+     "C) 0.833... (the 3 repeats)",
+     "D) 0.65"
+    ],
+    "correct_answer": "C) 0.833... (the 3 repeats)",
+    "target_component_id": "2ab6ac49-716f-507d-bce0-a9696013c6b2",
+    "explanation": "5 / 6 = 0.8333..., the 3 repeats forever."
+   }
+  ],
+  "f10e97bc-a271-5f0b-85f5-a267043949e1": [
+   {
+    "id": "p1",
+    "question": "What is -1.2 + (-0.35)?",
+    "type": "multiple_choice",
+    "options": [
+     "A) -0.85",
+     "B) -1.55",
+     "C) -1.47",
+     "D) 1.55"
+    ],
+    "correct_answer": "B) -1.55",
+    "target_component_id": "f10e97bc-a271-5f0b-85f5-a267043949e1",
+    "explanation": "Same signs: add the sizes, 1.2 + 0.35 = 1.55, and keep the negative sign."
+   }
+  ]
+ }
+}

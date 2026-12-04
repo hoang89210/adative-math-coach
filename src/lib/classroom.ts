@@ -4,6 +4,7 @@ import { analyzeRootGaps } from "@/lib/data/prereq-graph";
 import { loadLearnerById } from "@/lib/learners";
 import { verifyLearnerToken } from "@/lib/learner-token";
 import { isValidLearnerId, loadLcMastery } from "@/lib/lc-mastery-store";
+import { verifyClassroomSchema } from "@/lib/classroom-schema";
 import { buildClassExport, tallySharedGaps, type SharedGap } from "@/lib/classroom-plan";
 
 export type ClassAssignment = {
@@ -50,38 +51,18 @@ const memory = {
   assignments: [] as MemoryAssignment[],
 };
 
-let ensured = false;
+let schemaReady = false;
 
+/**
+ * Classroom tables are created by supabase/migrations/004 and granted to the
+ * runtime role by 005. The app never runs DDL: it only verifies (read-only,
+ * once per isolate) that the tables exist and are usable, and otherwise
+ * fails with a clear 503 (ClassroomSchemaError) instead of a raw pg error.
+ */
 async function ensureTables() {
-  if (!dbEnabled() || ensured) return;
-  await dbQuery(`create table if not exists amc_classes (
-    id uuid primary key,
-    join_code text not null unique,
-    teacher_code text not null unique,
-    name text not null,
-    grade_band text,
-    jurisdiction text,
-    focus_component_id text,
-    focus_skill text,
-    focus_lesson text,
-    created_at timestamptz not null default now()
-  )`);
-  await dbQuery(`create table if not exists amc_class_learners (
-    class_id uuid not null references amc_classes(id) on delete cascade,
-    learner_id uuid not null,
-    public_code text not null,
-    joined_at timestamptz not null default now(),
-    primary key (class_id, learner_id)
-  )`);
-  await dbQuery(`create table if not exists amc_class_assignments (
-    id uuid primary key,
-    class_id uuid not null references amc_classes(id) on delete cascade,
-    component_id text not null,
-    skill text not null,
-    note text,
-    created_at timestamptz not null default now()
-  )`);
-  ensured = true;
+  if (!dbEnabled() || schemaReady) return;
+  await verifyClassroomSchema((sql, params) => dbQuery(sql, params));
+  schemaReady = true;
 }
 
 function newJoinCode() {

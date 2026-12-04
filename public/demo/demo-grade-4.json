@@ -1,0 +1,1833 @@
+{
+ "schemaVersion": 1,
+ "grade": "4",
+ "label": "Grade 4 sample",
+ "jurisdiction": "Multi-State",
+ "test": {
+  "grade": "4",
+  "questions": [
+   {
+    "id": "q1",
+    "question": "What is 2 1/4 + 1 2/4?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 3 1/4",
+     "B) 3 3/4",
+     "C) 3 1/2",
+     "D) 4 3/4"
+    ],
+    "correct_answer": "B) 3 3/4",
+    "target_component_id": "32a33b2c-cdd1-58a7-a6f9-ce0b7c066d50",
+    "explanation": "2 + 1 = 3 wholes and 1/4 + 2/4 = 3/4, so the sum is 3 3/4."
+   },
+   {
+    "id": "q2",
+    "question": "What is 3/10 + 24/100?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 27/100",
+     "B) 27/10",
+     "C) 54/100",
+     "D) 54/10"
+    ],
+    "correct_answer": "C) 54/100",
+    "target_component_id": "91c2912b-10ea-5d55-9cdd-f34ad00536d0",
+    "explanation": "3/10 = 30/100, and 30/100 + 24/100 = 54/100."
+   },
+   {
+    "id": "q3",
+    "question": "Which decimal is greater: 0.47 or 0.5?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 0.47",
+     "B) 0.5",
+     "C) They are equal",
+     "D) Cannot tell"
+    ],
+    "correct_answer": "B) 0.5",
+    "target_component_id": "f44fbaad-f4a6-543f-b5d1-280862baa2c3",
+    "explanation": "0.5 = 0.50, and 50 hundredths is more than 47 hundredths."
+   },
+   {
+    "id": "q4",
+    "question": "Which number is less: 7,308 or 7,380?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 7,308",
+     "B) 7,380",
+     "C) They are equal",
+     "D) Cannot tell"
+    ],
+    "correct_answer": "A) 7,308",
+    "target_component_id": "eca9bcd8-4f71-5150-9db3-50f9ac6bb0ff",
+    "explanation": "Both have 7 thousands and 3 hundreds; 0 tens is less than 8 tens."
+   },
+   {
+    "id": "q5",
+    "question": "3 meters is the same as how many centimeters?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 30",
+     "B) 300",
+     "C) 3,000",
+     "D) 0.03"
+    ],
+    "correct_answer": "B) 300",
+    "target_component_id": "da70f59c-db93-5dca-86e9-72134a429d4e",
+    "explanation": "1 meter = 100 centimeters, so 3 meters = 3 x 100 = 300 centimeters."
+   },
+   {
+    "id": "q6",
+    "question": "What is 36 x 10?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 306",
+     "B) 3,600",
+     "C) 360",
+     "D) 46"
+    ],
+    "correct_answer": "C) 360",
+    "target_component_id": "cb2cec73-30a5-5a8b-9af6-4bea19250f51",
+    "explanation": "Multiplying by 10 moves each digit one place to the left: 36 becomes 360."
+   },
+   {
+    "id": "q7",
+    "question": "Is 51 prime or composite?",
+    "type": "multiple_choice",
+    "options": [
+     "A) Prime",
+     "B) Composite",
+     "C) Neither",
+     "D) Both"
+    ],
+    "correct_answer": "B) Composite",
+    "target_component_id": "f548ce1a-ef91-5a91-9d5e-1cebf7fd201c",
+    "explanation": "51 = 3 x 17, so it has factors other than 1 and itself."
+   }
+  ],
+  "components": [
+   {
+    "id": "32a33b2c-cdd1-58a7-a6f9-ce0b7c066d50",
+    "description": "Add mixed numbers with like denominators (denominators limited to 2, 3, 4, 5, 6, 8, 10, 12, and 100)"
+   },
+   {
+    "id": "91c2912b-10ea-5d55-9cdd-f34ad00536d0",
+    "description": "Add two fractions with respective denominators 10 and 100"
+   },
+   {
+    "id": "f44fbaad-f4a6-543f-b5d1-280862baa2c3",
+    "description": "Compare two decimals to the hundredths place"
+   },
+   {
+    "id": "eca9bcd8-4f71-5150-9db3-50f9ac6bb0ff",
+    "description": "Compare two whole numbers up to 10,000"
+   },
+   {
+    "id": "da70f59c-db93-5dca-86e9-72134a429d4e",
+    "description": "Convert a measurement from a larger unit to a smaller unit within a system of measurement"
+   },
+   {
+    "id": "cb2cec73-30a5-5a8b-9af6-4bea19250f51",
+    "description": "Apply concepts of place value to recognize quotients and products in multiplication and division problems involving whole numbers and a factor of 10"
+   },
+   {
+    "id": "f548ce1a-ef91-5a91-9d5e-1cebf7fd201c",
+    "description": "Determine whether a whole number within 100 is prime or composite"
+   }
+  ]
+ },
+ "roadmap": {
+  "summary": "This Grade 4 check was 57%. 5 skill(s) need work. Follow the order below — earlier skills make the later ones easier.",
+  "priorities": [
+   {
+    "order": 1,
+    "componentId": "872ca956-55e3-5563-8e91-56052bdf75aa",
+    "skill": "Kiểm tra nhanh nền tảng: 3.MD.A.2, 3.OA.C.7 trước khi tiếp 4.MD.A.1",
+    "whyNow": "No answers yet on the skills right before 4.MD.A.1 (Learning Commons progression). A quick check tells us whether to review them first.",
+    "masteryLooksLike": "You answer the quick checks correctly without hints.",
+    "studyMoves": [
+     "Quick check — Measure masses of objects using kilograms: solve one short problem on this and show each step.",
+     "Quick check — Know from memory all products of two one-digit numbers: explain in one or two sentences how you would start, then give the answer.",
+     "Quick check — Estimate masses of objects using standard units: spot the mistake in a worked example and fix it."
+    ],
+    "dependsOn": [],
+    "priority": "high",
+    "standardCodes": [
+     "3.MD.A.2",
+     "3.OA.C.7"
+    ]
+   },
+   {
+    "order": 2,
+    "componentId": "67628647-4777-5f52-88c3-94f7876f3cd1",
+    "skill": "Kiểm tra nhanh nền tảng: 4.NF.A.2, 4.NF.C.6 trước khi tiếp 4.NF.C.7",
+    "whyNow": "No answers yet on the skills right before 4.NF.C.7 (Learning Commons progression). A quick check tells us whether to review them first.",
+    "masteryLooksLike": "You answer the quick checks correctly without hints.",
+    "studyMoves": [
+     "Quick check — Justify comparison of fractions with different numerators and different denominators (denominators limited to 2, 3, 4, 5, 6, 8, 10, 12, and 100): solve one short problem on this and show each step.",
+     "Quick check — Use decimal notation for fractions with a denominator of 100: explain in one or two sentences how you would start, then give the answer.",
+     "Quick check — Compare two fractions with different numerators and different denominators: spot the mistake in a worked example and fix it."
+    ],
+    "dependsOn": [],
+    "priority": "high",
+    "standardCodes": [
+     "4.NF.A.2",
+     "4.NF.C.6"
+    ]
+   },
+   {
+    "order": 3,
+    "componentId": "cb2cec73-30a5-5a8b-9af6-4bea19250f51",
+    "skill": "Apply concepts of place value to recognize quotients and products in multiplication and division problems involving whole numbers and a factor of 10",
+    "whyNow": "Start here. It is the first gap on your path.",
+    "masteryLooksLike": "You correctly solve problems about “Apply concepts of place value to recognize quotients and products in multiplication and division problems involving whole numbers and a factor of 10” and can say why the method works.",
+    "studyMoves": [
+     "Study one worked example and name each step.",
+     "Do 2 problems with a hint, then 1 without looking back.",
+     "Write one sentence about a mistake to avoid."
+    ],
+    "dependsOn": [],
+    "priority": "high",
+    "standardCodes": [
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "4.NBT.1",
+     "CCSS.Math.Content.4.NBT.A.1",
+     "4.NBT.A.1",
+     "MA.4.NSO.1.1",
+     "NY-4.NBT.1",
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "4.NR.1.2",
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "4.NBT.1",
+     "4.NBT.1",
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "4.NBT.1",
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "CC.2.1.4.B.1",
+     "4.NBT.A.1",
+     "M.4.6",
+     "M.4.NBT.A.1",
+     "4.NBT.A.1",
+     "4.NBT.A.1",
+     "NC.4.NBT.1",
+     "4.NBT.A.1",
+     "4.NBT.A.1"
+    ]
+   },
+   {
+    "order": 4,
+    "componentId": "da70f59c-db93-5dca-86e9-72134a429d4e",
+    "skill": "Convert a measurement from a larger unit to a smaller unit within a system of measurement",
+    "whyNow": "Next, rebuild “Convert a measurement from a larger unit to a smaller unit within a system of measurement” after the earlier foundation.",
+    "masteryLooksLike": "You correctly solve problems about “Convert a measurement from a larger unit to a smaller unit within a system of measurement” and can say why the method works.",
+    "studyMoves": [
+     "Study one worked example and name each step.",
+     "Do 2 problems with a hint, then 1 without looking back.",
+     "Write one sentence about a mistake to avoid."
+    ],
+    "dependsOn": [],
+    "priority": "high",
+    "standardCodes": [
+     "4.MD.1",
+     "4.MD.A.1",
+     "4.GM.11",
+     "4.MD.A.1",
+     "NY-4.MD.1",
+     "4.MD.A.1",
+     "4.MD.A.1",
+     "4.MD.I.1",
+     "M.4.MD.A.1",
+     "NC.4.MD.1",
+     "4.MD.A.1",
+     "4.MD.A.1",
+     "4.MD.A.1",
+     "M.4.19",
+     "4.MD.A.1",
+     "KY.4.MD.2.b",
+     "4.MD.A.1",
+     "4.MD.A.1",
+     "MA19.4.21a",
+     "4.M.A.1",
+     "4.MD.1",
+     "4.MD.A.1",
+     "4.MD.A.1",
+     "4.MD.A.1",
+     "4.MD.A.1.a",
+     "4.MD.A.1",
+     "4.MD.A.1",
+     "CCSS.Math.Content.4.MD.A.1",
+     "4.MD.A.1",
+     "4.MD.1",
+     "4.MGSR.2.5",
+     "4.MD.A.1",
+     "4.GM.C.6.a",
+     "4.MD.A.1",
+     "KY.4.MD.1.b",
+     "4.MD.A.1",
+     "4.GM.B.4",
+     "4.MD.1",
+     "4.MD.1",
+     "4.MD.A.1",
+     "4.GM.8",
+     "CC.2.4.4.A.1",
+     "4.MD.A.1",
+     "4.MD.A.1",
+     "111.6.b.8.B"
+    ]
+   },
+   {
+    "order": 5,
+    "componentId": "f44fbaad-f4a6-543f-b5d1-280862baa2c3",
+    "skill": "Compare two decimals to the hundredths place",
+    "whyNow": "Next, rebuild “Compare two decimals to the hundredths place” after the earlier foundation.",
+    "masteryLooksLike": "You correctly solve problems about “Compare two decimals to the hundredths place” and can say why the method works.",
+    "studyMoves": [
+     "Study one worked example and name each step.",
+     "Do 2 problems with a hint, then 1 without looking back.",
+     "Write one sentence about a mistake to avoid."
+    ],
+    "dependsOn": [],
+    "priority": "medium",
+    "standardCodes": [
+     "4.NF.H.7",
+     "4.NF.C.7",
+     "4.NF.C.12",
+     "4.NF.C.7",
+     "4.NF.C.7",
+     "NC.4.NF.7",
+     "4.NF.C.7",
+     "4.NF.7",
+     "4.NF.C.7",
+     "M.4.NF.C.7",
+     "4.NF.C.7",
+     "4.NF.C.7",
+     "4.NF.7",
+     "4.NF.C.7",
+     "4.NF.C.7",
+     "M.4.18",
+     "4.NO.NBT.2",
+     "111.6.b.2.F",
+     "4.NS.4e",
+     "4.NR.2.2",
+     "4.NF.C.7",
+     "CCSS.Math.Content.4.NF.C.7",
+     "4.NF.C.7",
+     "4.NF.7",
+     "4.NF.C.7",
+     "MA.4.NSO.1.5",
+     "KY.4.NF.7.a",
+     "4.NF.C.7",
+     "4.NF.C.7",
+     "4.NPV.6",
+     "4.NF.7",
+     "4.NF.C.7",
+     "4.NF.C.7",
+     "4.NF.C.7",
+     "4.NF.C.7",
+     "4.NF.C.7",
+     "4.NF.C.7",
+     "4.NF.C.7",
+     "4.NR.5.3",
+     "MA19.4.19",
+     "4.NF.C.7",
+     "4.NF.C.7",
+     "4.NF.C.7",
+     "4.NF.7",
+     "4.NF.C.7",
+     "NY-4.NF.7",
+     "CC.2.1.4.C.3",
+     "4.NF.C.7"
+    ]
+   },
+   {
+    "order": 6,
+    "componentId": "f548ce1a-ef91-5a91-9d5e-1cebf7fd201c",
+    "skill": "Determine whether a whole number within 100 is prime or composite",
+    "whyNow": "Next, rebuild “Determine whether a whole number within 100 is prime or composite” after the earlier foundation.",
+    "masteryLooksLike": "You correctly solve problems about “Determine whether a whole number within 100 is prime or composite” and can say why the method works.",
+    "studyMoves": [
+     "Study one worked example and name each step.",
+     "Do 2 problems with a hint, then 1 without looking back.",
+     "Write one sentence about a mistake to avoid."
+    ],
+    "dependsOn": [],
+    "priority": "medium",
+    "standardCodes": [
+     "4.OA.B.4",
+     "4.OA.B.4",
+     "4.OA.B.4",
+     "4.OA.B.4.a",
+     "4.OA.B.4.d",
+     "4.OA.4",
+     "4.OA.B.4",
+     "4.OA.B.4",
+     "MA19.4.4b",
+     "4.OA.B.4.c",
+     "4.OA.B.4",
+     "4.OA.B.4",
+     "4.OA.B.4",
+     "KY.4.OA.4.a",
+     "4.OA.B.4",
+     "4.OA.4",
+     "4.OA.B.4",
+     "KY.4.OA.4.d",
+     "CC.2.2.4.A.2",
+     "4.OA.B.4.D",
+     "4.CAR.1",
+     "4.OA.B.4.d",
+     "4.OA.B.4",
+     "4.OA.B.4",
+     "4.OA.B.4.b",
+     "4.OA.B.4",
+     "NY-4.OA.4",
+     "4.OA.B.4",
+     "4.PAR.3.3",
+     "4.OA.B.4",
+     "4.OA.4",
+     "4.OA.B.4",
+     "4.OA.B.4",
+     "M.4.4",
+     "CCSS.Math.Content.4.OA.B.4",
+     "4.OA.B.4",
+     "M.4.OA.B.4",
+     "4.OA.B.4",
+     "MA.4.AR.3.1",
+     "MA19.4.4",
+     "4.OA.4",
+     "4.OA.B.4",
+     "NC.4.OA.4.c",
+     "4.OA.B.4",
+     "4.PAR.3.4",
+     "4.OA.B.4",
+     "4.OA.B.4.A",
+     "4.RA.B.5",
+     "4.OA.4",
+     "4.OA.B.4"
+    ]
+   },
+   {
+    "order": 7,
+    "componentId": "eca9bcd8-4f71-5150-9db3-50f9ac6bb0ff",
+    "skill": "Compare two whole numbers up to 10,000",
+    "whyNow": "Next, rebuild “Compare two whole numbers up to 10,000” after the earlier foundation.",
+    "masteryLooksLike": "You correctly solve problems about “Compare two whole numbers up to 10,000” and can say why the method works.",
+    "studyMoves": [
+     "Study one worked example and name each step.",
+     "Do 2 problems with a hint, then 1 without looking back.",
+     "Write one sentence about a mistake to avoid."
+    ],
+    "dependsOn": [
+     "4.NBT.A.1"
+    ],
+    "priority": "later",
+    "standardCodes": [
+     "4.NBT.2",
+     "MA.4.NSO.1.2",
+     "CC.2.1.4.B.1",
+     "4.NBT.A.2",
+     "CCSS.Math.Content.4.NBT.A.2",
+     "4.N.1.1",
+     "4.NBT.2",
+     "4.NBT.D.2",
+     "4.NBT.A.2",
+     "4.NBT.A.2",
+     "4.NBT.A.2",
+     "4.NPV.2",
+     "4.NBT.A.2",
+     "4.N.1.2",
+     "4.NBT.A.2",
+     "4.NBT.A.2",
+     "4.NBT.2",
+     "4.NBT.A.2",
+     "M.4.7",
+     "MA19.4.8",
+     "4.NBT.A.2",
+     "MA19.4.7",
+     "4.NBT.A.2",
+     "KY.4.NBT.2.a",
+     "4.NBT.A.2",
+     "M.4.NBT.A.2",
+     "4.NBT.A.2",
+     "4.NBT.A.2",
+     "4.NBT.A.2",
+     "4.NBT.A.2",
+     "4.NBT.A.2",
+     "4.NBT.A.2",
+     "4.NBT.A.2",
+     "4.NBT.A.3",
+     "4.NBT.A.2",
+     "4.NO.CC.1",
+     "4.NBT.A.2",
+     "NY-4.NBT.2.a",
+     "4.NBT.2",
+     "4.NBT.2",
+     "4.NBT.A.2",
+     "4.NBT.A.2",
+     "4.NBT.A.2.a",
+     "4.NBT.A.2",
+     "4.NBT.A.2",
+     "4.NBT.A.2",
+     "4.NBT.A.2"
+    ]
+   }
+  ],
+  "strengthsToKeep": [
+   "Add mixed numbers with like denominators (denominators limited to 2, 3, 4, 5, 6, 8, 10, 12, and 100)",
+   "Add two fractions with respective denominators 10 and 100"
+  ],
+  "nextCheckpoint": "After the high-priority skills, retake a short check on those skills before moving on.",
+  "foundations": [
+   {
+    "kind": "diagnose",
+    "suggestion": "Kiểm tra nhanh nền tảng: 3.MD.A.2, 3.OA.C.7 trước khi tiếp 4.MD.A.1",
+    "rootStandardId": null,
+    "rootLabel": null,
+    "checkLabels": [
+     "3.MD.A.2",
+     "3.OA.C.7"
+    ],
+    "targetStandardId": "6b9c02b9-d7cc-11e8-824f-0242ac160002",
+    "targetLabel": "4.MD.A.1",
+    "rootLcId": "872ca956-55e3-5563-8e91-56052bdf75aa",
+    "depth": 1,
+    "dataSource": "real",
+    "rootState": null,
+    "diagnostics": [
+     {
+      "lcId": "872ca956-55e3-5563-8e91-56052bdf75aa",
+      "skill": "Measure masses of objects using kilograms",
+      "prompt": "Quick check — Measure masses of objects using kilograms: solve one short problem on this and show each step."
+     },
+     {
+      "lcId": "ee3360f2-c08d-5933-96c1-8fd9692b63b7",
+      "skill": "Know from memory all products of two one-digit numbers",
+      "prompt": "Quick check — Know from memory all products of two one-digit numbers: explain in one or two sentences how you would start, then give the answer."
+     },
+     {
+      "lcId": "a8d19cfc-4a1a-5c05-92e5-13de4bd14501",
+      "skill": "Estimate masses of objects using standard units",
+      "prompt": "Quick check — Estimate masses of objects using standard units: spot the mistake in a worked example and fix it."
+     }
+    ]
+   },
+   {
+    "kind": "diagnose",
+    "suggestion": "Kiểm tra nhanh nền tảng: 4.NF.A.2, 4.NF.C.6 trước khi tiếp 4.NF.C.7",
+    "rootStandardId": null,
+    "rootLabel": null,
+    "checkLabels": [
+     "4.NF.A.2",
+     "4.NF.C.6"
+    ],
+    "targetStandardId": "6ba04da6-d7cc-11e8-824f-0242ac160002",
+    "targetLabel": "4.NF.C.7",
+    "rootLcId": "67628647-4777-5f52-88c3-94f7876f3cd1",
+    "depth": 1,
+    "dataSource": "real",
+    "rootState": null,
+    "diagnostics": [
+     {
+      "lcId": "67628647-4777-5f52-88c3-94f7876f3cd1",
+      "skill": "Justify comparison of fractions with different numerators and different denominators (denominators limited to 2, 3, 4, 5, 6, 8, 10, 12, and 100)",
+      "prompt": "Quick check — Justify comparison of fractions with different numerators and different denominators (denominators limited to 2, 3, 4, 5, 6, 8, 10, 12, and 100): solve one short problem on this and show each step."
+     },
+     {
+      "lcId": "269378e0-048c-57e6-a480-8762f609a8be",
+      "skill": "Use decimal notation for fractions with a denominator of 100",
+      "prompt": "Quick check — Use decimal notation for fractions with a denominator of 100: explain in one or two sentences how you would start, then give the answer."
+     },
+     {
+      "lcId": "82d042d0-dd1d-50d8-bea6-43361589d5a6",
+      "skill": "Compare two fractions with different numerators and different denominators",
+      "prompt": "Quick check — Compare two fractions with different numerators and different denominators: spot the mistake in a worked example and fix it."
+     }
+    ]
+   }
+  ],
+  "coachIntro": "You finished the Grade 4 check. Here is a clear order for what to practice next.",
+  "gradeBand": "3-5"
+ },
+ "coverage": {
+  "grade": "4",
+  "jurisdiction": "Multi-State",
+  "overallPct": 29,
+  "standardsTouched": [
+   {
+    "code": "4.NF.H.7",
+    "jurisdiction": "Wyoming",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "4.NF.C.7",
+    "jurisdiction": "New Hampshire",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "4.NF.C.12",
+    "jurisdiction": "Missouri",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "4.NBT.2",
+    "jurisdiction": "Ohio",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "MA.4.NSO.1.2",
+    "jurisdiction": "Florida",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "CC.2.1.4.B.1",
+    "jurisdiction": "Pennsylvania",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "4.MD.1",
+    "jurisdiction": "Alaska",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "4.MD.A.1",
+    "jurisdiction": "Louisiana",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "4.GM.11",
+    "jurisdiction": "Arkansas",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "4.NBT.A.1",
+    "jurisdiction": "Rhode Island",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "4.NBT.A.1",
+    "jurisdiction": "Washington, D.C.",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "4.NBT.1",
+    "jurisdiction": "Utah",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "4.OA.B.4",
+    "jurisdiction": "Delaware",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "4.OA.B.4",
+    "jurisdiction": "Washington",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "4.OA.B.4",
+    "jurisdiction": "Montana",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "4.NF.B.3.c",
+    "jurisdiction": "Colorado",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   },
+   {
+    "code": "4.NF.B.3.c",
+    "jurisdiction": "Montana",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   },
+   {
+    "code": "4.NF.B.3c",
+    "jurisdiction": "Maine",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   },
+   {
+    "code": "4.NF.C.5",
+    "jurisdiction": "Washington, D.C.",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   },
+   {
+    "code": "4.NF.C.5",
+    "jurisdiction": "Maine",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   }
+  ],
+  "domainCoverage": [
+   {
+    "domain": "NBT",
+    "hit": 0,
+    "total": 4,
+    "pct": 0
+   },
+   {
+    "domain": "NSO",
+    "hit": 0,
+    "total": 1,
+    "pct": 0
+   },
+   {
+    "domain": "B",
+    "hit": 0,
+    "total": 1,
+    "pct": 0
+   },
+   {
+    "domain": "MD",
+    "hit": 0,
+    "total": 2,
+    "pct": 0
+   },
+   {
+    "domain": "GM",
+    "hit": 0,
+    "total": 1,
+    "pct": 0
+   },
+   {
+    "domain": "OA",
+    "hit": 0,
+    "total": 3,
+    "pct": 0
+   },
+   {
+    "domain": "NF",
+    "hit": 6,
+    "total": 9,
+    "pct": 67
+   }
+  ],
+  "holes": [
+   {
+    "label": "Compare two decimals to the hundredths place",
+    "detail": "1/3 correct on diagnostic"
+   },
+   {
+    "label": "Compare two whole numbers up to 10,000",
+    "detail": "2/3 correct on diagnostic"
+   },
+   {
+    "label": "Convert a measurement from a larger unit to a smaller unit within a system of measurement",
+    "detail": "0/3 correct on diagnostic"
+   },
+   {
+    "label": "Apply concepts of place value to recognize quotients and products in multiplication and division problems involving whole numbers and a factor of 10",
+    "detail": "2/3 correct on diagnostic"
+   },
+   {
+    "label": "Determine whether a whole number within 100 is prime or composite",
+    "detail": "1/3 correct on diagnostic"
+   }
+  ]
+ },
+ "mastery": {
+  "mode": "session",
+  "store": "session",
+  "persisted": false,
+  "sessionId": "demo-4",
+  "heatmap": [
+   {
+    "standardId": "6b9c02b9-d7cc-11e8-824f-0242ac160002",
+    "code": "4.MD.A.1",
+    "description": "Know relative sizes of measurement units within one system of units including km, m, cm; kg, g; lb, oz.; l, ml; hr, min, sec. Within a single system of measurement, express measurements in a larger unit in terms of a smaller unit. Record measurement equivalents in a two column table. *For example, know that 1 ft is 12 times as long as 1 in. Express the length of a 4 ft snake as 48 in. Generate a conversion table for feet and inches listing the number pairs (1, 12), (2, 24), (3, 36), …*",
+    "summary": {
+     "alpha": 1,
+     "beta": 4,
+     "n": 3,
+     "mean": 0.2,
+     "lower80": 0.0543,
+     "correct": 0,
+     "wrong": 3,
+     "state": "gap"
+    },
+    "cells": [
+     {
+      "lcId": "da70f59c-db93-5dca-86e9-72134a429d4e",
+      "description": "Convert a measurement from a larger unit to a smaller unit within a system of measurement",
+      "summary": {
+       "alpha": 1,
+       "beta": 4,
+       "n": 3,
+       "mean": 0.2,
+       "lower80": 0.0543,
+       "correct": 0,
+       "wrong": 3,
+       "state": "gap"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6b9c0660-d7cc-11e8-824f-0242ac160002",
+    "code": "4.NBT.A.1",
+    "description": "Recognize that in a multi-digit whole number, a digit in one place represents ten times what it represents in the place to its right. *For example, recognize that 700 ÷ 70 = 10 by applying concepts of place value and division.*",
+    "summary": {
+     "alpha": 3,
+     "beta": 2,
+     "n": 3,
+     "mean": 0.6,
+     "lower80": 0.4175,
+     "correct": 2,
+     "wrong": 1,
+     "state": "learning"
+    },
+    "cells": [
+     {
+      "lcId": "cb2cec73-30a5-5a8b-9af6-4bea19250f51",
+      "description": "Apply concepts of place value to recognize quotients and products in multiplication and division problems involving whole numbers and a factor of 10",
+      "summary": {
+       "alpha": 3,
+       "beta": 2,
+       "n": 3,
+       "mean": 0.6,
+       "lower80": 0.4175,
+       "correct": 2,
+       "wrong": 1,
+       "state": "learning"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6b9d4b33-d7cc-11e8-824f-0242ac160002",
+    "code": "4.NBT.A.2",
+    "description": "Read and write multi-digit whole numbers using base-ten numerals, number names, and expanded form. Compare two multi-digit numbers based on meanings of the digits in each place, using >, =, and < symbols to record the results of comparisons.",
+    "summary": {
+     "alpha": 3,
+     "beta": 2,
+     "n": 3,
+     "mean": 0.6,
+     "lower80": 0.4175,
+     "correct": 2,
+     "wrong": 1,
+     "state": "learning"
+    },
+    "cells": [
+     {
+      "lcId": "eca9bcd8-4f71-5150-9db3-50f9ac6bb0ff",
+      "description": "Compare two whole numbers up to 10,000",
+      "summary": {
+       "alpha": 3,
+       "beta": 2,
+       "n": 3,
+       "mean": 0.6,
+       "lower80": 0.4175,
+       "correct": 2,
+       "wrong": 1,
+       "state": "learning"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6ba208b6-d7cc-11e8-824f-0242ac160002",
+    "code": "4.NF.B.3.c",
+    "description": "Add and subtract mixed numbers with like denominators, e.g., by replacing each mixed number with an equivalent fraction, and/or by using properties of operations and the relationship between addition and subtraction.",
+    "summary": {
+     "alpha": 4,
+     "beta": 1,
+     "n": 3,
+     "mean": 0.8,
+     "lower80": 0.6687,
+     "correct": 3,
+     "wrong": 0,
+     "state": "mastered"
+    },
+    "cells": [
+     {
+      "lcId": "32a33b2c-cdd1-58a7-a6f9-ce0b7c066d50",
+      "description": "Add mixed numbers with like denominators (denominators limited to 2, 3, 4, 5, 6, 8, 10, 12, and 100)",
+      "summary": {
+       "alpha": 4,
+       "beta": 1,
+       "n": 3,
+       "mean": 0.8,
+       "lower80": 0.6687,
+       "correct": 3,
+       "wrong": 0,
+       "state": "mastered"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6b9f6583-d7cc-11e8-824f-0242ac160002",
+    "code": "4.NF.C.5",
+    "description": "Express a fraction with denominator 10 as an equivalent fraction with denominator 100, and use this technique to add two fractions with respective denominators 10 and 100.",
+    "summary": {
+     "alpha": 4,
+     "beta": 1,
+     "n": 3,
+     "mean": 0.8,
+     "lower80": 0.6687,
+     "correct": 3,
+     "wrong": 0,
+     "state": "mastered"
+    },
+    "cells": [
+     {
+      "lcId": "91c2912b-10ea-5d55-9cdd-f34ad00536d0",
+      "description": "Add two fractions with respective denominators 10 and 100",
+      "summary": {
+       "alpha": 4,
+       "beta": 1,
+       "n": 3,
+       "mean": 0.8,
+       "lower80": 0.6687,
+       "correct": 3,
+       "wrong": 0,
+       "state": "mastered"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6ba04da6-d7cc-11e8-824f-0242ac160002",
+    "code": "4.NF.C.7",
+    "description": "Compare two decimals to hundredths by reasoning about their size. Recognize that comparisons are valid only when the two decimals refer to the same whole. Record the results of comparisons with the symbols >, =, or <, and justify the conclusions, e.g., by using a visual model.",
+    "summary": {
+     "alpha": 2,
+     "beta": 3,
+     "n": 3,
+     "mean": 0.4,
+     "lower80": 0.2123,
+     "correct": 1,
+     "wrong": 2,
+     "state": "gap"
+    },
+    "cells": [
+     {
+      "lcId": "f44fbaad-f4a6-543f-b5d1-280862baa2c3",
+      "description": "Compare two decimals to the hundredths place",
+      "summary": {
+       "alpha": 2,
+       "beta": 3,
+       "n": 3,
+       "mean": 0.4,
+       "lower80": 0.2123,
+       "correct": 1,
+       "wrong": 2,
+       "state": "gap"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6b9ed00e-d7cc-11e8-824f-0242ac160002",
+    "code": "4.OA.B.4",
+    "description": "Find all factor pairs for a whole number in the range 1—100. Recognize that a whole number is a multiple of each of its factors. Determine whether a given whole number in the range 1—100 is a multiple of a given one-digit number. Determine whether a given whole number in the range 1—100 is prime or composite.",
+    "summary": {
+     "alpha": 2,
+     "beta": 3,
+     "n": 3,
+     "mean": 0.4,
+     "lower80": 0.2123,
+     "correct": 1,
+     "wrong": 2,
+     "state": "gap"
+    },
+    "cells": [
+     {
+      "lcId": "f548ce1a-ef91-5a91-9d5e-1cebf7fd201c",
+      "description": "Determine whether a whole number within 100 is prime or composite",
+      "summary": {
+       "alpha": 2,
+       "beta": 3,
+       "n": 3,
+       "mean": 0.4,
+       "lower80": 0.2123,
+       "correct": 1,
+       "wrong": 2,
+       "state": "gap"
+      }
+     }
+    ]
+   }
+  ],
+  "rootGaps": [
+   {
+    "kind": "diagnose",
+    "target": {
+     "standardId": "6b9c02b9-d7cc-11e8-824f-0242ac160002",
+     "label": "4.MD.A.1",
+     "description": "Know relative sizes of measurement units within one system of units including km, m, cm; kg, g; lb, oz.; l, ml; hr, min, sec. Within a single system of measurement, express measurements in a larger unit in terms of a smaller unit. Record measurement equivalents in a two column table. *For example, know that 1 ft is 12 times as long as 1 in. Express the length of a 4 ft snake as 48 in. Generate a conversion table for feet and inches listing the number pairs (1, 12), (2, 24), (3, 36), …*",
+     "viaLcId": "da70f59c-db93-5dca-86e9-72134a429d4e"
+    },
+    "root": null,
+    "checkPrereqs": [
+     {
+      "standardId": "6b9d3655-d7cc-11e8-824f-0242ac160002",
+      "label": "3.MD.A.2",
+      "source": "buildsTowards"
+     },
+     {
+      "standardId": "6ba0471b-d7cc-11e8-824f-0242ac160002",
+      "label": "3.OA.C.7",
+      "source": "buildsTowards"
+     }
+    ],
+    "depth": 1,
+    "path": [
+     {
+      "standardId": "6b9c02b9-d7cc-11e8-824f-0242ac160002",
+      "label": "4.MD.A.1"
+     }
+    ],
+    "pathSources": [],
+    "dataSource": "real",
+    "suggestion": "Kiểm tra nhanh nền tảng: 3.MD.A.2, 3.OA.C.7 trước khi tiếp 4.MD.A.1",
+    "diagnostics": [
+     {
+      "lcId": "872ca956-55e3-5563-8e91-56052bdf75aa",
+      "skill": "Measure masses of objects using kilograms",
+      "prompt": "Quick check — Measure masses of objects using kilograms: solve one short problem on this and show each step.",
+      "kind": "template"
+     },
+     {
+      "lcId": "ee3360f2-c08d-5933-96c1-8fd9692b63b7",
+      "skill": "Know from memory all products of two one-digit numbers",
+      "prompt": "Quick check — Know from memory all products of two one-digit numbers: explain in one or two sentences how you would start, then give the answer.",
+      "kind": "template"
+     },
+     {
+      "lcId": "a8d19cfc-4a1a-5c05-92e5-13de4bd14501",
+      "skill": "Estimate masses of objects using standard units",
+      "prompt": "Quick check — Estimate masses of objects using standard units: spot the mistake in a worked example and fix it.",
+      "kind": "template"
+     }
+    ]
+   },
+   {
+    "kind": "diagnose",
+    "target": {
+     "standardId": "6ba04da6-d7cc-11e8-824f-0242ac160002",
+     "label": "4.NF.C.7",
+     "description": "Compare two decimals to hundredths by reasoning about their size. Recognize that comparisons are valid only when the two decimals refer to the same whole. Record the results of comparisons with the symbols >, =, or <, and justify the conclusions, e.g., by using a visual model.",
+     "viaLcId": "f44fbaad-f4a6-543f-b5d1-280862baa2c3"
+    },
+    "root": null,
+    "checkPrereqs": [
+     {
+      "standardId": "6b9d4e66-d7cc-11e8-824f-0242ac160002",
+      "label": "4.NF.A.2",
+      "source": "buildsTowards"
+     },
+     {
+      "standardId": "6b9fea01-d7cc-11e8-824f-0242ac160002",
+      "label": "4.NF.C.6",
+      "source": "buildsTowards"
+     }
+    ],
+    "depth": 1,
+    "path": [
+     {
+      "standardId": "6ba04da6-d7cc-11e8-824f-0242ac160002",
+      "label": "4.NF.C.7"
+     }
+    ],
+    "pathSources": [],
+    "dataSource": "real",
+    "suggestion": "Kiểm tra nhanh nền tảng: 4.NF.A.2, 4.NF.C.6 trước khi tiếp 4.NF.C.7",
+    "diagnostics": [
+     {
+      "lcId": "67628647-4777-5f52-88c3-94f7876f3cd1",
+      "skill": "Justify comparison of fractions with different numerators and different denominators (denominators limited to 2, 3, 4, 5, 6, 8, 10, 12, and 100)",
+      "prompt": "Quick check — Justify comparison of fractions with different numerators and different denominators (denominators limited to 2, 3, 4, 5, 6, 8, 10, 12, and 100): solve one short problem on this and show each step.",
+      "kind": "template"
+     },
+     {
+      "lcId": "269378e0-048c-57e6-a480-8762f609a8be",
+      "skill": "Use decimal notation for fractions with a denominator of 100",
+      "prompt": "Quick check — Use decimal notation for fractions with a denominator of 100: explain in one or two sentences how you would start, then give the answer.",
+      "kind": "template"
+     },
+     {
+      "lcId": "82d042d0-dd1d-50d8-bea6-43361589d5a6",
+      "skill": "Compare two fractions with different numerators and different denominators",
+      "prompt": "Quick check — Compare two fractions with different numerators and different denominators: spot the mistake in a worked example and fix it.",
+      "kind": "template"
+     }
+    ]
+   },
+   {
+    "kind": "diagnose",
+    "target": {
+     "standardId": "6b9ed00e-d7cc-11e8-824f-0242ac160002",
+     "label": "4.OA.B.4",
+     "description": "Find all factor pairs for a whole number in the range 1—100. Recognize that a whole number is a multiple of each of its factors. Determine whether a given whole number in the range 1—100 is a multiple of a given one-digit number. Determine whether a given whole number in the range 1—100 is prime or composite.",
+     "viaLcId": "f548ce1a-ef91-5a91-9d5e-1cebf7fd201c"
+    },
+    "root": null,
+    "checkPrereqs": [
+     {
+      "standardId": "6ba0471b-d7cc-11e8-824f-0242ac160002",
+      "label": "3.OA.C.7",
+      "source": "buildsTowards"
+     }
+    ],
+    "depth": 1,
+    "path": [
+     {
+      "standardId": "6b9ed00e-d7cc-11e8-824f-0242ac160002",
+      "label": "4.OA.B.4"
+     }
+    ],
+    "pathSources": [],
+    "dataSource": "real",
+    "suggestion": "Kiểm tra nhanh nền tảng: 3.OA.C.7 trước khi tiếp 4.OA.B.4",
+    "diagnostics": [
+     {
+      "lcId": "ee3360f2-c08d-5933-96c1-8fd9692b63b7",
+      "skill": "Know from memory all products of two one-digit numbers",
+      "prompt": "Quick check — Know from memory all products of two one-digit numbers: solve one short problem on this and show each step.",
+      "kind": "template"
+     },
+     {
+      "lcId": "5a0a81bb-41df-5f2b-be89-f9be39d9f4e3",
+      "skill": "Fluently divide within 100, using strategies such as the relationship between multiplication and division or properties of operations",
+      "prompt": "Quick check — Fluently divide within 100, using strategies such as the relationship between multiplication and division or properties of operations: explain in one or two sentences how you would start, then give the answer.",
+      "kind": "template"
+     },
+     {
+      "lcId": "dd8b4c11-c205-5c97-aa27-464fbcd85a9a",
+      "skill": "Fluently multiply within 100, using strategies such as the relationship between multiplication and division or properties of operations",
+      "prompt": "Quick check — Fluently multiply within 100, using strategies such as the relationship between multiplication and division or properties of operations: spot the mistake in a worked example and fix it.",
+      "kind": "template"
+     }
+    ]
+   }
+  ],
+  "lcCount": 7,
+  "thresholds": {
+   "masteredMinMean": 0.7,
+   "masteredMinN": 3,
+   "gapMaxMean": 0.5,
+   "gapMinN": 2,
+   "insufficientBelowN": 2
+  },
+  "prereqData": {
+   "source": "Learning Commons Knowledge Graph: buildsTowards (Student Achievement Partners, CC0) + hasStandardAlignment (Learning Commons, CC BY 4.0)",
+   "edgeCount": 757,
+   "alignmentCount": 25883,
+   "heuristicFallback": "HEURISTIC when no KG path exists: same jurisdiction + domain, one grade lower"
+  }
+ },
+ "journey": {
+  "currentGrade": "4",
+  "percent": 57,
+  "gaps": [
+   {
+    "skill": "Kiểm tra nhanh nền tảng: 3.MD.A.2, 3.OA.C.7 trước khi tiếp 4.MD.A.1",
+    "priority": "high"
+   },
+   {
+    "skill": "Kiểm tra nhanh nền tảng: 4.NF.A.2, 4.NF.C.6 trước khi tiếp 4.NF.C.7",
+    "priority": "high"
+   },
+   {
+    "skill": "Apply concepts of place value to recognize quotients and products in multiplication and division problems involving whole numbers and a factor of 10",
+    "priority": "high"
+   },
+   {
+    "skill": "Convert a measurement from a larger unit to a smaller unit within a system of measurement",
+    "priority": "high"
+   },
+   {
+    "skill": "Compare two decimals to the hundredths place",
+    "priority": "medium"
+   },
+   {
+    "skill": "Determine whether a whole number within 100 is prime or composite",
+    "priority": "medium"
+   }
+  ],
+  "strengths": [
+   "Add mixed numbers with like denominators (denominators limited to 2, 3, 4, 5, 6, 8, 10, 12, and 100)",
+   "Add two fractions with respective denominators 10 and 100"
+  ],
+  "motivation": "Close today’s gaps to unlock stronger moves in the grades ahead — your path runs from Kindergarten foundations all the way through grade 12.",
+  "nodes": [
+   {
+    "grade": "K",
+    "standardCount": 1453,
+    "domains": [
+     {
+      "id": "CC",
+      "label": "Counting & cardinality",
+      "count": 333
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 191
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 191
+     },
+     {
+      "id": "K",
+      "label": "K",
+      "count": 180
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 102
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 95
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "1",
+    "standardCount": 1548,
+    "domains": [
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 374
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 330
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 166
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 117
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 98
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 46
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "2",
+    "standardCount": 1622,
+    "domains": [
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 418
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 351
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 172
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 109
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 107
+     },
+     {
+      "id": "NS",
+      "label": "Number system",
+      "count": 43
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "3",
+    "standardCount": 1963,
+    "domains": [
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 474
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 360
+     },
+     {
+      "id": "NF",
+      "label": "Fractions",
+      "count": 332
+     },
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 142
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 109
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 75
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "4",
+    "standardCount": 2080,
+    "domains": [
+     {
+      "id": "NF",
+      "label": "Fractions",
+      "count": 521
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 323
+     },
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 253
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 238
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 107
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 101
+     }
+    ],
+    "phase": "now",
+    "isCurrent": true
+   },
+   {
+    "grade": "5",
+    "standardCount": 2098,
+    "domains": [
+     {
+      "id": "NF",
+      "label": "Fractions",
+      "count": 525
+     },
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 356
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 338
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 147
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 145
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 97
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   },
+   {
+    "grade": "6",
+    "standardCount": 2590,
+    "domains": [
+     {
+      "id": "NS",
+      "label": "Number system",
+      "count": 579
+     },
+     {
+      "id": "EE",
+      "label": "Expressions & equations",
+      "count": 428
+     },
+     {
+      "id": "SP",
+      "label": "Statistics & probability",
+      "count": 338
+     },
+     {
+      "id": "RP",
+      "label": "Ratios & proportions",
+      "count": 258
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 146
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 100
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   },
+   {
+    "grade": "7",
+    "standardCount": 2597,
+    "domains": [
+     {
+      "id": "SP",
+      "label": "Statistics & probability",
+      "count": 462
+     },
+     {
+      "id": "NS",
+      "label": "Number system",
+      "count": 405
+     },
+     {
+      "id": "RP",
+      "label": "Ratios & proportions",
+      "count": 257
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 235
+     },
+     {
+      "id": "EE",
+      "label": "Expressions & equations",
+      "count": 217
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 103
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   },
+   {
+    "grade": "8",
+    "standardCount": 2483,
+    "domains": [
+     {
+      "id": "EE",
+      "label": "Expressions & equations",
+      "count": 453
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 410
+     },
+     {
+      "id": "F",
+      "label": "Functions",
+      "count": 224
+     },
+     {
+      "id": "SP",
+      "label": "Statistics & probability",
+      "count": 157
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 106
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 105
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   },
+   {
+    "grade": "9",
+    "standardCount": 9575,
+    "domains": [
+     {
+      "id": "A",
+      "label": "A",
+      "count": 2025
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 1506
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 1059
+     },
+     {
+      "id": "HS",
+      "label": "HS",
+      "count": 273
+     },
+     {
+      "id": "D",
+      "label": "D",
+      "count": 242
+     },
+     {
+      "id": "MATH",
+      "label": "MATH",
+      "count": 192
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   },
+   {
+    "grade": "10",
+    "standardCount": 9558,
+    "domains": [
+     {
+      "id": "A",
+      "label": "A",
+      "count": 2025
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 1506
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 1059
+     },
+     {
+      "id": "HS",
+      "label": "HS",
+      "count": 273
+     },
+     {
+      "id": "D",
+      "label": "D",
+      "count": 242
+     },
+     {
+      "id": "MATH",
+      "label": "MATH",
+      "count": 192
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   },
+   {
+    "grade": "11",
+    "standardCount": 9593,
+    "domains": [
+     {
+      "id": "A",
+      "label": "A",
+      "count": 2025
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 1506
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 1056
+     },
+     {
+      "id": "HS",
+      "label": "HS",
+      "count": 273
+     },
+     {
+      "id": "D",
+      "label": "D",
+      "count": 242
+     },
+     {
+      "id": "MATH",
+      "label": "MATH",
+      "count": 192
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   },
+   {
+    "grade": "12",
+    "standardCount": 9551,
+    "domains": [
+     {
+      "id": "A",
+      "label": "A",
+      "count": 2025
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 1506
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 1056
+     },
+     {
+      "id": "HS",
+      "label": "HS",
+      "count": 273
+     },
+     {
+      "id": "D",
+      "label": "D",
+      "count": 242
+     },
+     {
+      "id": "MATH",
+      "label": "MATH",
+      "count": 192
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   }
+  ]
+ },
+ "practice": {
+  "32a33b2c-cdd1-58a7-a6f9-ce0b7c066d50": [
+   {
+    "id": "p1",
+    "question": "What is 3 2/5 + 1 1/5?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 4 3/5",
+     "B) 4 1/5",
+     "C) 3 3/5",
+     "D) 5 3/5"
+    ],
+    "correct_answer": "A) 4 3/5",
+    "target_component_id": "32a33b2c-cdd1-58a7-a6f9-ce0b7c066d50",
+    "explanation": "3 + 1 = 4 wholes and 2/5 + 1/5 = 3/5."
+   }
+  ],
+  "91c2912b-10ea-5d55-9cdd-f34ad00536d0": [
+   {
+    "id": "p1",
+    "question": "What is 7/10 + 5/100?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 75/100",
+     "B) 12/100",
+     "C) 12/110",
+     "D) 57/100"
+    ],
+    "correct_answer": "A) 75/100",
+    "target_component_id": "91c2912b-10ea-5d55-9cdd-f34ad00536d0",
+    "explanation": "7/10 = 70/100, and 70/100 + 5/100 = 75/100."
+   }
+  ],
+  "f44fbaad-f4a6-543f-b5d1-280862baa2c3": [
+   {
+    "id": "p1",
+    "question": "Which decimal is less: 0.38 or 0.4?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 0.38",
+     "B) 0.4",
+     "C) They are equal",
+     "D) Cannot tell"
+    ],
+    "correct_answer": "A) 0.38",
+    "target_component_id": "f44fbaad-f4a6-543f-b5d1-280862baa2c3",
+    "explanation": "0.4 = 0.40, and 38 hundredths is less than 40 hundredths."
+   }
+  ],
+  "eca9bcd8-4f71-5150-9db3-50f9ac6bb0ff": [
+   {
+    "id": "p1",
+    "question": "Which number is greater: 9,045 or 9,450?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 9,045",
+     "B) 9,450",
+     "C) They are equal",
+     "D) Cannot tell"
+    ],
+    "correct_answer": "B) 9,450",
+    "target_component_id": "eca9bcd8-4f71-5150-9db3-50f9ac6bb0ff",
+    "explanation": "Same thousands; 4 hundreds is more than 0 hundreds."
+   }
+  ],
+  "da70f59c-db93-5dca-86e9-72134a429d4e": [
+   {
+    "id": "p1",
+    "question": "5 kilograms is the same as how many grams?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 50",
+     "B) 500",
+     "C) 5,000",
+     "D) 0.005"
+    ],
+    "correct_answer": "C) 5,000",
+    "target_component_id": "da70f59c-db93-5dca-86e9-72134a429d4e",
+    "explanation": "1 kilogram = 1,000 grams, so 5 x 1,000 = 5,000."
+   }
+  ],
+  "cb2cec73-30a5-5a8b-9af6-4bea19250f51": [
+   {
+    "id": "p1",
+    "question": "What is 700 / 10?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 7",
+     "B) 70",
+     "C) 7,000",
+     "D) 710"
+    ],
+    "correct_answer": "B) 70",
+    "target_component_id": "cb2cec73-30a5-5a8b-9af6-4bea19250f51",
+    "explanation": "Dividing by 10 moves each digit one place to the right: 700 becomes 70."
+   }
+  ],
+  "f548ce1a-ef91-5a91-9d5e-1cebf7fd201c": [
+   {
+    "id": "p1",
+    "question": "Is 37 prime or composite?",
+    "type": "multiple_choice",
+    "options": [
+     "A) Prime",
+     "B) Composite",
+     "C) Neither",
+     "D) Both"
+    ],
+    "correct_answer": "A) Prime",
+    "target_component_id": "f548ce1a-ef91-5a91-9d5e-1cebf7fd201c",
+    "explanation": "37 is only divisible by 1 and 37."
+   }
+  ]
+ }
+}

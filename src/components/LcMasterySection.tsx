@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
+import { apiErrorMessage, apiFetch, appFetch } from "@/lib/client-api-key";
 import type { RootGapReport } from "@/lib/data/prereq-graph";
 import { getGradeBand, type GradeBandId } from "@/lib/grades";
 import type { HeatmapRow, MasteryState, MasterySummary } from "@/lib/lc-mastery";
@@ -187,7 +187,7 @@ export function LcMasterySection({
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch("/api/mastery", {
+        const res = await appFetch("/api/mastery", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: reqKey,
@@ -306,7 +306,7 @@ export function LcMasterySection({
     setBusy(true);
     setQuizNote(null);
     try {
-      const res = await fetch("/api/practice/record", {
+      const res = await appFetch("/api/practice/record", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -331,7 +331,9 @@ export function LcMasterySection({
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not save practice");
       setQuizNote(
-        json.recorded
+        json.demo
+          ? `You got ${json.correct}/${json.total}. Demo Mode — nothing is saved.`
+          : json.recorded
           ? `Saved ${json.correct}/${json.total}. The map will refresh.`
           : `You got ${json.correct}/${json.total}. Sign in to save this on your map.`,
       );

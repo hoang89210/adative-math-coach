@@ -7,6 +7,7 @@ import { isValidLearnerId, loadLcMastery, recordLcEvidence } from "@/lib/lc-mast
 import { loadLearnerById } from "@/lib/learners";
 import { hintsForWrongAnswers } from "@/lib/practice-misconceptions";
 import { type PracticeFollowUp, buildPracticeFollowUp } from "@/lib/practice-followup";
+import { evidenceWriteFailedResponse } from "@/lib/practice-evidence";
 import { logError } from "@/lib/log-safe";
 import { getCachedQuiz, isValidSessionRef, resolveSessionId } from "@/lib/mastery";
 import { getClientIp, consumeRequestRateLimit } from "@/lib/pin-rate-limit";
@@ -126,6 +127,7 @@ export async function POST(request: NextRequest) {
         recorded = true;
       } catch (err) {
         logError("practice evidence write failed", err);
+        return evidenceWriteFailedResponse(err, { correct, total: graded });
       }
       if (recorded && before) {
         try {

@@ -1,0 +1,1800 @@
+{
+ "schemaVersion": 1,
+ "grade": "10",
+ "label": "Grade 10 sample",
+ "jurisdiction": "Multi-State",
+ "test": {
+  "grade": "10",
+  "questions": [
+   {
+    "id": "q1",
+    "question": "Vector u = <3, 1> is placed end-to-end with v = <2, 4>. What is the resultant u + v?",
+    "type": "multiple_choice",
+    "options": [
+     "A) <1, -3>",
+     "B) <5, 5>",
+     "C) <6, 4>",
+     "D) <5, 3>"
+    ],
+    "correct_answer": "B) <5, 5>",
+    "target_component_id": "c53cbd6f-e69e-550d-834d-d5f4b168632d",
+    "explanation": "Place the tail of v at the head of u and add: <3+2, 1+4> = <5, 5>."
+   },
+   {
+    "id": "q2",
+    "question": "A game pays $10 with probability 0.2 and costs you $3 with probability 0.8. What is the expected value per play?",
+    "type": "multiple_choice",
+    "options": [
+     "A) +$2.00",
+     "B) -$0.40",
+     "C) +$0.40",
+     "D) -$2.00"
+    ],
+    "correct_answer": "B) -$0.40",
+    "target_component_id": "36ff134e-8504-550e-9bd9-84112921b8f9",
+    "explanation": "0.2 x 10 + 0.8 x (-3) = 2 - 2.4 = -0.40, so the game is a bad bet."
+   },
+   {
+    "id": "q3",
+    "question": "A 6 ft person casts a 4 ft shadow. At the same time a tree casts a 20 ft shadow. How tall is the tree?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 13.3 ft",
+     "B) 24 ft",
+     "C) 30 ft",
+     "D) 120 ft"
+    ],
+    "correct_answer": "C) 30 ft",
+    "target_component_id": "59f0c929-ef2c-509d-b35a-31ddb34d0017",
+    "explanation": "The triangles are similar: height/20 = 6/4, so height = 30 ft."
+   },
+   {
+    "id": "q4",
+    "question": "A gate frame is a parallelogram with one angle of 70 degrees. What is the adjacent angle?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 70 degrees",
+     "B) 90 degrees",
+     "C) 110 degrees",
+     "D) 290 degrees"
+    ],
+    "correct_answer": "C) 110 degrees",
+    "target_component_id": "ddd10025-16b1-5487-90ac-e8bebb231720",
+    "explanation": "Consecutive angles of a parallelogram are supplementary: 180 - 70 = 110."
+   },
+   {
+    "id": "q5",
+    "question": "Simplify x^-2 + 3x^-2.",
+    "type": "multiple_choice",
+    "options": [
+     "A) 4/x^2",
+     "B) 4/x^4",
+     "C) 3/x^2",
+     "D) 4x^2"
+    ],
+    "correct_answer": "A) 4/x^2",
+    "target_component_id": "72396681-c850-582f-8275-de4b62b9df92",
+    "explanation": "Like terms: 1x^-2 + 3x^-2 = 4x^-2 = 4/x^2."
+   },
+   {
+    "id": "q6",
+    "question": "Add: (2x^2y + 3xy) + (x^2y - 5xy).",
+    "type": "multiple_choice",
+    "options": [
+     "A) 3x^2y - 2xy",
+     "B) 3x^2y + 8xy",
+     "C) 2x^4y^2 - 2xy",
+     "D) 3x^2y - 8xy"
+    ],
+    "correct_answer": "A) 3x^2y - 2xy",
+    "target_component_id": "3156b1d3-ce94-5868-bcbf-38a64515bbd0",
+    "explanation": "Combine like terms: 2x^2y + x^2y = 3x^2y and 3xy - 5xy = -2xy."
+   },
+   {
+    "id": "q7",
+    "question": "What is <-2, 5> + <6, -1>?",
+    "type": "multiple_choice",
+    "options": [
+     "A) <4, 4>",
+     "B) <8, -6>",
+     "C) <-8, 6>",
+     "D) <4, 6>"
+    ],
+    "correct_answer": "A) <4, 4>",
+    "target_component_id": "44dc09a9-8b07-5eb8-bdb2-3b239e674a43",
+    "explanation": "Add component-wise: <-2+6, 5+(-1)> = <4, 4>."
+   }
+  ],
+  "components": [
+   {
+    "id": "c53cbd6f-e69e-550d-834d-d5f4b168632d",
+    "description": "Add vectors end-to-end"
+   },
+   {
+    "id": "36ff134e-8504-550e-9bd9-84112921b8f9",
+    "description": "Analyze and evaluate decisions in real world contexts using probability concepts"
+   },
+   {
+    "id": "59f0c929-ef2c-509d-b35a-31ddb34d0017",
+    "description": "Apply similarity theorems to solve real-world problems"
+   },
+   {
+    "id": "ddd10025-16b1-5487-90ac-e8bebb231720",
+    "description": "Apply theorems about parallelograms to solve real-world problems"
+   },
+   {
+    "id": "72396681-c850-582f-8275-de4b62b9df92",
+    "description": "Add rational expressions with integer exponents up to degree two"
+   },
+   {
+    "id": "3156b1d3-ce94-5868-bcbf-38a64515bbd0",
+    "description": "Add polynomials with two variables"
+   },
+   {
+    "id": "44dc09a9-8b07-5eb8-bdb2-3b239e674a43",
+    "description": "Add vectors component-wise"
+   }
+  ]
+ },
+ "roadmap": {
+  "summary": "Grade 10 diagnostic score: 57%. 5 component(s) are below the bar. The sequence is prerequisite-aware — close the earlier gap before spending time on later skills.",
+  "priorities": [
+   {
+    "order": 1,
+    "componentId": "46fa1581-c95a-556e-9573-d6b6a1924e4b",
+    "skill": "Kiểm tra nhanh nền tảng: 7.NS.A.2, HSA-SSE.A.2 trước khi tiếp HSA-APR.D.7",
+    "whyNow": "No evidence yet on the components immediately before HSA-APR.D.7 (Learning Commons progression). A short check decides whether those prerequisites need review.",
+    "masteryLooksLike": "Quick checks are correct without hints.",
+    "studyMoves": [
+     "Quick check — Multiply rational numbers: solve one short problem on this and show each step.",
+     "Quick check — Rewrite a quadratic polynomial expression using the distributive property: explain in one or two sentences how you would start, then give the answer.",
+     "Quick check — Divide rational numbers: spot the mistake in a worked example and fix it."
+    ],
+    "dependsOn": [],
+    "priority": "high",
+    "standardCodes": [
+     "7.NS.A.2",
+     "HSA-SSE.A.2"
+    ]
+   },
+   {
+    "order": 2,
+    "componentId": "6e2f329c-31b1-5e5a-a47c-a953a00d3b4a",
+    "skill": "Kiểm tra nhanh nền tảng: HSG-SRT.A.3, HSG-CO.B.8 trước khi tiếp HSG-SRT.B.5",
+    "whyNow": "No evidence yet on the components immediately before HSG-SRT.B.5 (Learning Commons progression). A short check decides whether those prerequisites need review.",
+    "masteryLooksLike": "Quick checks are correct without hints.",
+    "studyMoves": [
+     "Quick check — Use the properties of similarity transformations to develop the criteria for proving similar triangles (the angle-angle criterion): solve one short problem on this and show each step.",
+     "Quick check — Use the congruence criteria SAS to determine if two triangles are congruent, including using the hypotenuse-leg condition for right triangles: explain in one or two sentences how you would start, then give the answer.",
+     "Quick check — Use the properties of similarity transformations to develop the criteria for proving similar triangles: spot the mistake in a worked example and fix it."
+    ],
+    "dependsOn": [],
+    "priority": "high",
+    "standardCodes": [
+     "HSG-SRT.A.3",
+     "HSG-CO.B.8"
+    ]
+   },
+   {
+    "order": 3,
+    "componentId": "3156b1d3-ce94-5868-bcbf-38a64515bbd0",
+    "skill": "Add polynomials with two variables",
+    "whyNow": "Start here. It is the first component below the bar in the sequence.",
+    "masteryLooksLike": "You can solve “Add polynomials with two variables” items, justify each step, and catch the likely misconception.",
+    "studyMoves": [
+     "Work one example and state the reason for each algebraic or geometric step.",
+     "Do 2 problems with notes closed after the first, then 1 transfer problem.",
+     "Record the misconception that produced the miss and the check that catches it."
+    ],
+    "dependsOn": [],
+    "priority": "high",
+    "standardCodes": [
+     "HSA-APR.A.1",
+     "HSA-APR.A.1",
+     "A2.A-APR.A.1",
+     "HSA-APR.A.1",
+     "A-APR.1",
+     "A.APR.A.1",
+     "HSA-APR.A.1",
+     "HSA-APR.A.1",
+     "HSA.APR.A.1",
+     "A2.EO.3a",
+     "A-APR.1",
+     "HSA-APR.A.1",
+     "HSA-APR.A.1",
+     "HSA-APR.A.1",
+     "A1.A-APR.A.1",
+     "HSA-APR.A.1",
+     "HSA-APR.A.1",
+     "A.APR.C.1",
+     "A-APR.1",
+     "CCSS.Math.Content.HSA-APR.A.1",
+     "HSA-APR.A.1",
+     "HSA-APR.A.1",
+     "HSA-APR.A.1",
+     "A1.A-APR.A.1",
+     "HSA-APR.A.1",
+     "A.APR.1",
+     "HSA-APR.A.1",
+     "HSA-APR.A.1",
+     "HSA-APR.A.1"
+    ]
+   },
+   {
+    "order": 4,
+    "componentId": "72396681-c850-582f-8275-de4b62b9df92",
+    "skill": "Add rational expressions with integer exponents up to degree two",
+    "whyNow": "Next, rebuild “Add rational expressions with integer exponents up to degree two” after the prerequisite is stable.",
+    "masteryLooksLike": "You can solve “Add rational expressions with integer exponents up to degree two” items, justify each step, and catch the likely misconception.",
+    "studyMoves": [
+     "Work one example and state the reason for each algebraic or geometric step.",
+     "Do 2 problems with notes closed after the first, then 1 transfer problem.",
+     "Record the misconception that produced the miss and the check that catches it."
+    ],
+    "dependsOn": [
+     "HSA-APR.A.1"
+    ],
+    "priority": "high",
+    "standardCodes": [
+     "A.APR.F.7",
+     "(+)A.APR.7",
+     "HSA-APR.D.7",
+     "A-APR.7",
+     "HSA-APR.D.7",
+     "HSA-APR.D.7",
+     "M.9-12.A.APR.D.7",
+     "HSA-APR.D.7",
+     "MIII.A-APR.D.7",
+     "HSA-APR.D.7",
+     "HSA-APR.D.7",
+     "HSA-APR.D.7",
+     "HSA-APR.D.7",
+     "PC.A-APR.D.7",
+     "HSA-APR.D.7",
+     "(+)-A.APR.7",
+     "(+) HSA.APR.D.7",
+     "A-APR.7",
+     "A.APR.7",
+     "HSA-APR.D.7",
+     "HS.A-APR.D.7",
+     "A-APR.D.7",
+     "A2.EO.1a",
+     "HSA-APR.D.7",
+     "A.APR.7",
+     "HSA-APR.D.7",
+     "CC.2.2.HS.D.6",
+     "HSA-APR.D.7",
+     "AII.A-APR.D.7",
+     "MA.912.AR.1.9",
+     "A.APR.D.7",
+     "NC.M3.A-APR.7",
+     "CCSS.Math.Content.HSA-APR.D.7",
+     "A.APR.D.7",
+     "HSA-APR.D.7",
+     "111.40.c.7.F",
+     "HSA-APR.D.7",
+     "HSA-APR.D.7"
+    ]
+   },
+   {
+    "order": 5,
+    "componentId": "44dc09a9-8b07-5eb8-bdb2-3b239e674a43",
+    "skill": "Add vectors component-wise",
+    "whyNow": "Next, rebuild “Add vectors component-wise” after the prerequisite is stable.",
+    "masteryLooksLike": "You can solve “Add vectors component-wise” items, justify each step, and catch the likely misconception.",
+    "studyMoves": [
+     "Work one example and state the reason for each algebraic or geometric step.",
+     "Do 2 problems with notes closed after the first, then 1 transfer problem.",
+     "Record the misconception that produced the miss and the check that catches it."
+    ],
+    "dependsOn": [],
+    "priority": "medium",
+    "standardCodes": [
+     "HSN-VM.B.4",
+     "HSN-VM.B.4",
+     "N-VM.4.a",
+     "N-VM.4.a",
+     "N.VM.4.a",
+     "N.VM.B.4.a",
+     "HSN-VM.B.4.a",
+     "CCSS.Math.Content.HSN-VM.B.4",
+     "(+)N.VM.4",
+     "N-VM.4",
+     "HSN-VM.B.4.a",
+     "(+)-N.VM.4",
+     "HSN-VM.B.4",
+     "M.4HSTP.8",
+     "N.VM.4.a",
+     "HSN-VM.B.4",
+     "N.VM.4",
+     "HSN-VM.B.4.a",
+     "HSN-VM.B.4",
+     "KY.HS.N.13.a (+)",
+     "N-VM.B.4",
+     "HSN-VM.B.4.a",
+     "HSN-VM.B.4",
+     "HSN-VM.B.4",
+     "HSN-VM.B.4",
+     "PC.VM.5",
+     "N.VM.B.4",
+     "HSN-VM.B.4.a",
+     "N.VM.B.4",
+     "M.9-12.N.VM.B.4",
+     "AT.VM.4",
+     "HS.N-VM.B.4",
+     "HSN-VM.B.4",
+     "N.VM.H.4.A",
+     "N.VM.4",
+     "HSN-VM.B.4.a",
+     "HSN-VM.B.4.a",
+     "HSN-VM.B.4.a",
+     "PC.N-VM.B.4.a",
+     "(+) HSN.VM.B4a",
+     "HS.N-VM.B.4.a",
+     "HSN-VM.B.4",
+     "N.VM.B.4a",
+     "(+) HSN.VM.B.4",
+     "N-VM.4",
+     "HSN-VM.B.4.a",
+     "HSN-VM.B.4.a",
+     "HSN-VM.B.4",
+     "HSN-VM.B.4.a",
+     "HSN-VM.B.4.a",
+     "HSN-VM.B.4",
+     "HSN-VM.B.4.a",
+     "CCSS.Math.Content.HSN-VM.B.4a",
+     "HSN-VM.B.4",
+     "PC.AGR.6.3",
+     "N.VM.4.a",
+     "N-VM.B.4.a",
+     "PC.AGR.6.3",
+     "HSN-VM.B.4.a",
+     "N.VM.4.a",
+     "HSN-VM.B.4.a",
+     "HSN-VM.B.4",
+     "HSN-VM.B.4"
+    ]
+   },
+   {
+    "order": 6,
+    "componentId": "59f0c929-ef2c-509d-b35a-31ddb34d0017",
+    "skill": "Apply similarity theorems to solve real-world problems",
+    "whyNow": "Next, rebuild “Apply similarity theorems to solve real-world problems” after the prerequisite is stable.",
+    "masteryLooksLike": "You can solve “Apply similarity theorems to solve real-world problems” items, justify each step, and catch the likely misconception.",
+    "studyMoves": [
+     "Work one example and state the reason for each algebraic or geometric step.",
+     "Do 2 problems with notes closed after the first, then 1 transfer problem.",
+     "Record the misconception that produced the miss and the check that catches it."
+    ],
+    "dependsOn": [],
+    "priority": "medium",
+    "standardCodes": [
+     "HSG-SRT.B.5",
+     "G-SRT.5",
+     "GEO.G-SRT.B.5",
+     "HSG-SRT.B.5",
+     "GEO-G.SRT.5.a",
+     "HSG-SRT.B.5",
+     "HSG.SRT.B.5",
+     "G.G.SRT.B.3",
+     "GM.G-SRT.B.5",
+     "HSG-SRT.B.5",
+     "G.SRT.B.5",
+     "M.GHS.13",
+     "HSG-SRT.B.5",
+     "M.9-12.G.SRT.B.5",
+     "HSG-SRT.B.5",
+     "HSG.SRT.B.5",
+     "NC.M3.G-CO.14",
+     "HSG-SRT.B.5",
+     "G.SRT.6",
+     "111.41.c.8.A",
+     "HSG-SRT.B.5",
+     "G.SRT.B.4",
+     "HSG-SRT.B.5",
+     "HSG-SRT.B.5",
+     "G.G-SRT.B.5",
+     "HSG-SRT.B.5",
+     "MA19.GDA.35",
+     "MII.G-SRT.B.5",
+     "HSG-SRT.B.5",
+     "G-SRT.5",
+     "G.SRT.B.5",
+     "HSG-SRT.B.5",
+     "HSG-SRT.B.5",
+     "G.SRT.F.5",
+     "KY.HS.G.11.c",
+     "HS.G-SRT.B.5",
+     "M2.G.SRT.B.3",
+     "G.SRT.5",
+     "HSG-SRT.B.5",
+     "G-SRT.B.5",
+     "MA.912.GR.1.6",
+     "CCSS.Math.Content.HSG-SRT.B.5",
+     "CC.2.3.HS.A.6",
+     "G.SC.2",
+     "HS.GM.B.5",
+     "MA19.GDA.34",
+     "HSG-SRT.B.5",
+     "HSG-SRT.B.5",
+     "G.SRT.5",
+     "G.TR.3e",
+     "GEO-G.SRT.5.b"
+    ]
+   },
+   {
+    "order": 7,
+    "componentId": "ddd10025-16b1-5487-90ac-e8bebb231720",
+    "skill": "Apply theorems about parallelograms to solve real-world problems",
+    "whyNow": "Next, rebuild “Apply theorems about parallelograms to solve real-world problems” after the prerequisite is stable.",
+    "masteryLooksLike": "You can solve “Apply theorems about parallelograms to solve real-world problems” items, justify each step, and catch the likely misconception.",
+    "studyMoves": [
+     "Work one example and state the reason for each algebraic or geometric step.",
+     "Do 2 problems with notes closed after the first, then 1 transfer problem.",
+     "Record the misconception that produced the miss and the check that catches it."
+    ],
+    "dependsOn": [],
+    "priority": "later",
+    "standardCodes": [
+     "MA19.GDA.31c",
+     "M.9-12.G.CO.C.11",
+     "CCSS.Math.Content.HSG-CO.C.11",
+     "G.G-CO.C.11",
+     "HS.G-CO.C.11",
+     "NC.M3.G-CO.11.a",
+     "HSG-CO.C.11",
+     "G.CO.C.12",
+     "HSG-CO.C.11",
+     "HSG-CO.C.11",
+     "HSG.CO.C.11",
+     "9-10.GM.11",
+     "HSG-CO.C.11",
+     "G-CO.C.11.a",
+     "G-CO.11",
+     "GEO.G-CO.C.11.a",
+     "G.G-CO.C.11",
+     "G-CO.11",
+     "HSG-CO.C.11",
+     "GM.G-CO.C.11",
+     "HSG-CO.C.11",
+     "MII.G-CO.C.11.a",
+     "HSG-CO.C.11",
+     "G-CO.11",
+     "GS.MGSR.5.3",
+     "HSG-CO.C.11",
+     "G.G.CO.C.10",
+     "HSG-CO.C.11",
+     "MA.912.GR.1.4",
+     "HSG-CO.C.11",
+     "HSG-CO.C.11",
+     "HSG-CO.C.11",
+     "G.CO.10",
+     "GEO-G.CO.11",
+     "HSG-CO.C.11",
+     "G.CO.C.11",
+     "M2.G.CO.C.9",
+     "G.CO.C.10",
+     "G-CO.11",
+     "HSG-CO.C.11",
+     "G-CO.C.11",
+     "KY.HS.G.6",
+     "HSG-CO.C.11",
+     "M.GHS.15",
+     "HSG.CO.C.11",
+     "KY.HS.G.7.b (+)",
+     "G.CO.11",
+     "G.CO.C.11",
+     "HSG-CO.C.11",
+     "CC.2.3.HS.A.3",
+     "G.CO.11",
+     "HSG-CO.C.11"
+    ]
+   }
+  ],
+  "strengthsToKeep": [
+   "Add vectors end-to-end",
+   "Analyze and evaluate decisions in real world contexts using probability concepts"
+  ],
+  "nextCheckpoint": "After the high-priority components, reassess those skills before moving to the next representation.",
+  "foundations": [
+   {
+    "kind": "diagnose",
+    "suggestion": "Kiểm tra nhanh nền tảng: 7.NS.A.2, HSA-SSE.A.2 trước khi tiếp HSA-APR.D.7",
+    "rootStandardId": null,
+    "rootLabel": null,
+    "checkLabels": [
+     "7.NS.A.2",
+     "HSA-SSE.A.2"
+    ],
+    "targetStandardId": "6ba06702-d7cc-11e8-824f-0242ac160002",
+    "targetLabel": "HSA-APR.D.7",
+    "rootLcId": "46fa1581-c95a-556e-9573-d6b6a1924e4b",
+    "depth": 1,
+    "dataSource": "real",
+    "rootState": null,
+    "diagnostics": [
+     {
+      "lcId": "46fa1581-c95a-556e-9573-d6b6a1924e4b",
+      "skill": "Multiply rational numbers",
+      "prompt": "Quick check — Multiply rational numbers: solve one short problem on this and show each step."
+     },
+     {
+      "lcId": "91324b6d-e7dd-5978-a5ab-b216f444d251",
+      "skill": "Rewrite a quadratic polynomial expression using the distributive property",
+      "prompt": "Quick check — Rewrite a quadratic polynomial expression using the distributive property: explain in one or two sentences how you would start, then give the answer."
+     },
+     {
+      "lcId": "63d02ae5-c33c-54ab-a908-4c95fac5a4e6",
+      "skill": "Divide rational numbers",
+      "prompt": "Quick check — Divide rational numbers: spot the mistake in a worked example and fix it."
+     }
+    ]
+   },
+   {
+    "kind": "diagnose",
+    "suggestion": "Kiểm tra nhanh nền tảng: HSG-SRT.A.3, HSG-CO.B.8 trước khi tiếp HSG-SRT.B.5",
+    "rootStandardId": null,
+    "rootLabel": null,
+    "checkLabels": [
+     "HSG-SRT.A.3",
+     "HSG-CO.B.8"
+    ],
+    "targetStandardId": "6b9fa609-d7cc-11e8-824f-0242ac160002",
+    "targetLabel": "HSG-SRT.B.5",
+    "rootLcId": "6e2f329c-31b1-5e5a-a47c-a953a00d3b4a",
+    "depth": 1,
+    "dataSource": "real",
+    "rootState": null,
+    "diagnostics": [
+     {
+      "lcId": "6e2f329c-31b1-5e5a-a47c-a953a00d3b4a",
+      "skill": "Use the properties of similarity transformations to develop the criteria for proving similar triangles (the angle-angle criterion)",
+      "prompt": "Quick check — Use the properties of similarity transformations to develop the criteria for proving similar triangles (the angle-angle criterion): solve one short problem on this and show each step."
+     },
+     {
+      "lcId": "649af40d-8e90-5af0-95ec-0a0a659b8d4e",
+      "skill": "Use the congruence criteria SAS to determine if two triangles are congruent, including using the hypotenuse-leg condition for right triangles",
+      "prompt": "Quick check — Use the congruence criteria SAS to determine if two triangles are congruent, including using the hypotenuse-leg condition for right triangles: explain in one or two sentences how you would start, then give the answer."
+     },
+     {
+      "lcId": "b716f398-9f80-5873-99a5-776d044f7987",
+      "skill": "Use the properties of similarity transformations to develop the criteria for proving similar triangles",
+      "prompt": "Quick check — Use the properties of similarity transformations to develop the criteria for proving similar triangles: spot the mistake in a worked example and fix it."
+     }
+    ]
+   }
+  ],
+  "coachIntro": "Your Grade 10 diagnostic points to a short, ordered plan. Start with the ideas that unlock the rest.",
+  "gradeBand": "9-12"
+ },
+ "coverage": {
+  "grade": "10",
+  "jurisdiction": "Multi-State",
+  "overallPct": 29,
+  "standardsTouched": [
+   {
+    "code": "HSG-SRT.B.5",
+    "jurisdiction": "Vermont",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "G-SRT.5",
+    "jurisdiction": "Mississippi",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "GEO.G-SRT.B.5",
+    "jurisdiction": "Massachusetts",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "MA19.GDA.31c",
+    "jurisdiction": "Alabama",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "M.9-12.G.CO.C.11",
+    "jurisdiction": "Wisconsin",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "CCSS.Math.Content.HSG-CO.C.11",
+    "jurisdiction": "Hawaii",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "A.APR.F.7",
+    "jurisdiction": "Wyoming",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "(+)A.APR.7",
+    "jurisdiction": "Ohio",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "HSA-APR.D.7",
+    "jurisdiction": "Michigan",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "HSA-APR.A.1",
+    "jurisdiction": "California",
+    "lcTotal": 2,
+    "lcHit": 0,
+    "lcMiss": 2,
+    "pct": 0
+   },
+   {
+    "code": "A2.A-APR.A.1",
+    "jurisdiction": "Iowa",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "HSN-VM.B.4",
+    "jurisdiction": "Illinois",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "HSN-VM.B.4",
+    "jurisdiction": "California",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "N-VM.4.a",
+    "jurisdiction": "Alaska",
+    "lcTotal": 1,
+    "lcHit": 0,
+    "lcMiss": 1,
+    "pct": 0
+   },
+   {
+    "code": "N.VM.B.4",
+    "jurisdiction": "New Jersey",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   },
+   {
+    "code": "N.VM.H.4.A",
+    "jurisdiction": "Wyoming",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   },
+   {
+    "code": "HSN-VM.B.4.a",
+    "jurisdiction": "Rhode Island",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   },
+   {
+    "code": "M.9-12.SP.SM.B.7",
+    "jurisdiction": "Wisconsin",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   },
+   {
+    "code": "HSS-MD.B.7",
+    "jurisdiction": "Michigan",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   },
+   {
+    "code": "A2.DS.A.6",
+    "jurisdiction": "Missouri",
+    "lcTotal": 1,
+    "lcHit": 1,
+    "lcMiss": 0,
+    "pct": 100
+   }
+  ],
+  "domainCoverage": [
+   {
+    "domain": "Other",
+    "hit": 0,
+    "total": 1,
+    "pct": 0
+   },
+   {
+    "domain": "GDA",
+    "hit": 0,
+    "total": 1,
+    "pct": 0
+   },
+   {
+    "domain": "G",
+    "hit": 0,
+    "total": 1,
+    "pct": 0
+   },
+   {
+    "domain": "MATH",
+    "hit": 0,
+    "total": 1,
+    "pct": 0
+   },
+   {
+    "domain": "APR",
+    "hit": 0,
+    "total": 2,
+    "pct": 0
+   },
+   {
+    "domain": "D",
+    "hit": 0,
+    "total": 1,
+    "pct": 0
+   },
+   {
+    "domain": "A",
+    "hit": 0,
+    "total": 4,
+    "pct": 0
+   },
+   {
+    "domain": "B",
+    "hit": 2,
+    "total": 6,
+    "pct": 33
+   },
+   {
+    "domain": "VM",
+    "hit": 2,
+    "total": 2,
+    "pct": 100
+   },
+   {
+    "domain": "SP",
+    "hit": 1,
+    "total": 1,
+    "pct": 100
+   },
+   {
+    "domain": "DS",
+    "hit": 1,
+    "total": 1,
+    "pct": 100
+   }
+  ],
+  "holes": [
+   {
+    "label": "Apply similarity theorems to solve real-world problems",
+    "detail": "1/3 correct on diagnostic"
+   },
+   {
+    "label": "Apply theorems about parallelograms to solve real-world problems",
+    "detail": "2/3 correct on diagnostic"
+   },
+   {
+    "label": "Add rational expressions with integer exponents up to degree two",
+    "detail": "0/3 correct on diagnostic"
+   },
+   {
+    "label": "Add polynomials with two variables",
+    "detail": "2/3 correct on diagnostic"
+   },
+   {
+    "label": "Add vectors component-wise",
+    "detail": "1/3 correct on diagnostic"
+   }
+  ]
+ },
+ "mastery": {
+  "mode": "session",
+  "store": "session",
+  "persisted": false,
+  "sessionId": "demo-10",
+  "heatmap": [
+   {
+    "standardId": "6b9c5182-d7cc-11e8-824f-0242ac160002",
+    "code": "HSA-APR.A.1",
+    "description": "Understand that polynomials form a system analogous to the integers, namely, they are closed under the operations of addition, subtraction, and multiplication; add, subtract, and multiply polynomials.",
+    "summary": {
+     "alpha": 3,
+     "beta": 2,
+     "n": 3,
+     "mean": 0.6,
+     "lower80": 0.4175,
+     "correct": 2,
+     "wrong": 1,
+     "state": "learning"
+    },
+    "cells": [
+     {
+      "lcId": "3156b1d3-ce94-5868-bcbf-38a64515bbd0",
+      "description": "Add polynomials with two variables",
+      "summary": {
+       "alpha": 3,
+       "beta": 2,
+       "n": 3,
+       "mean": 0.6,
+       "lower80": 0.4175,
+       "correct": 2,
+       "wrong": 1,
+       "state": "learning"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6ba06702-d7cc-11e8-824f-0242ac160002",
+    "code": "HSA-APR.D.7",
+    "description": "(+) Understand that rational expressions form a system analogous to the rational numbers, closed under addition, subtraction, multiplication, and division by a nonzero rational expression; add, subtract, multiply, and divide rational expressions.",
+    "summary": {
+     "alpha": 1,
+     "beta": 4,
+     "n": 3,
+     "mean": 0.2,
+     "lower80": 0.0543,
+     "correct": 0,
+     "wrong": 3,
+     "state": "gap"
+    },
+    "cells": [
+     {
+      "lcId": "72396681-c850-582f-8275-de4b62b9df92",
+      "description": "Add rational expressions with integer exponents up to degree two",
+      "summary": {
+       "alpha": 1,
+       "beta": 4,
+       "n": 3,
+       "mean": 0.2,
+       "lower80": 0.0543,
+       "correct": 0,
+       "wrong": 3,
+       "state": "gap"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6b9cb3ef-d7cc-11e8-824f-0242ac160002",
+    "code": "HSG-CO.C.11",
+    "description": "Prove theorems about parallelograms.",
+    "summary": {
+     "alpha": 3,
+     "beta": 2,
+     "n": 3,
+     "mean": 0.6,
+     "lower80": 0.4175,
+     "correct": 2,
+     "wrong": 1,
+     "state": "learning"
+    },
+    "cells": [
+     {
+      "lcId": "ddd10025-16b1-5487-90ac-e8bebb231720",
+      "description": "Apply theorems about parallelograms to solve real-world problems",
+      "summary": {
+       "alpha": 3,
+       "beta": 2,
+       "n": 3,
+       "mean": 0.6,
+       "lower80": 0.4175,
+       "correct": 2,
+       "wrong": 1,
+       "state": "learning"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6b9fa609-d7cc-11e8-824f-0242ac160002",
+    "code": "HSG-SRT.B.5",
+    "description": "Use congruence and similarity criteria for triangles to solve problems and to prove relationships in geometric figures.",
+    "summary": {
+     "alpha": 2,
+     "beta": 3,
+     "n": 3,
+     "mean": 0.4,
+     "lower80": 0.2123,
+     "correct": 1,
+     "wrong": 2,
+     "state": "gap"
+    },
+    "cells": [
+     {
+      "lcId": "59f0c929-ef2c-509d-b35a-31ddb34d0017",
+      "description": "Apply similarity theorems to solve real-world problems",
+      "summary": {
+       "alpha": 2,
+       "beta": 3,
+       "n": 3,
+       "mean": 0.4,
+       "lower80": 0.2123,
+       "correct": 1,
+       "wrong": 2,
+       "state": "gap"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6b9f1e55-d7cc-11e8-824f-0242ac160002",
+    "code": "HSN-VM.B.4",
+    "description": "(+) Add and subtract vectors.",
+    "summary": {
+     "alpha": 5,
+     "beta": 3,
+     "n": 6,
+     "mean": 0.625,
+     "lower80": 0.4832,
+     "correct": 4,
+     "wrong": 2,
+     "state": "learning"
+    },
+    "cells": [
+     {
+      "lcId": "44dc09a9-8b07-5eb8-bdb2-3b239e674a43",
+      "description": "Add vectors component-wise",
+      "summary": {
+       "alpha": 2,
+       "beta": 3,
+       "n": 3,
+       "mean": 0.4,
+       "lower80": 0.2123,
+       "correct": 1,
+       "wrong": 2,
+       "state": "gap"
+      }
+     },
+     {
+      "lcId": "c53cbd6f-e69e-550d-834d-d5f4b168632d",
+      "description": "Add vectors end-to-end",
+      "summary": {
+       "alpha": 4,
+       "beta": 1,
+       "n": 3,
+       "mean": 0.8,
+       "lower80": 0.6687,
+       "correct": 3,
+       "wrong": 0,
+       "state": "mastered"
+      }
+     }
+    ]
+   },
+   {
+    "standardId": "6ba08ab7-d7cc-11e8-824f-0242ac160002",
+    "code": "HSS-MD.B.7",
+    "description": "(+) Analyze decisions and strategies using probability concepts (e.g., product testing, medical testing, pulling a hockey goalie at the end of a game).",
+    "summary": {
+     "alpha": 4,
+     "beta": 1,
+     "n": 3,
+     "mean": 0.8,
+     "lower80": 0.6687,
+     "correct": 3,
+     "wrong": 0,
+     "state": "mastered"
+    },
+    "cells": [
+     {
+      "lcId": "36ff134e-8504-550e-9bd9-84112921b8f9",
+      "description": "Analyze and evaluate decisions in real world contexts using probability concepts",
+      "summary": {
+       "alpha": 4,
+       "beta": 1,
+       "n": 3,
+       "mean": 0.8,
+       "lower80": 0.6687,
+       "correct": 3,
+       "wrong": 0,
+       "state": "mastered"
+      }
+     }
+    ]
+   }
+  ],
+  "rootGaps": [
+   {
+    "kind": "diagnose",
+    "target": {
+     "standardId": "6ba06702-d7cc-11e8-824f-0242ac160002",
+     "label": "HSA-APR.D.7",
+     "description": "(+) Understand that rational expressions form a system analogous to the rational numbers, closed under addition, subtraction, multiplication, and division by a nonzero rational expression; add, subtract, multiply, and divide rational expressions.",
+     "viaLcId": "72396681-c850-582f-8275-de4b62b9df92"
+    },
+    "root": null,
+    "checkPrereqs": [
+     {
+      "standardId": "6b9d769c-d7cc-11e8-824f-0242ac160002",
+      "label": "7.NS.A.2",
+      "source": "buildsTowards"
+     },
+     {
+      "standardId": "6b9d9496-d7cc-11e8-824f-0242ac160002",
+      "label": "HSA-SSE.A.2",
+      "source": "buildsTowards"
+     }
+    ],
+    "depth": 1,
+    "path": [
+     {
+      "standardId": "6ba06702-d7cc-11e8-824f-0242ac160002",
+      "label": "HSA-APR.D.7"
+     }
+    ],
+    "pathSources": [],
+    "dataSource": "real",
+    "suggestion": "Kiểm tra nhanh nền tảng: 7.NS.A.2, HSA-SSE.A.2 trước khi tiếp HSA-APR.D.7",
+    "diagnostics": [
+     {
+      "lcId": "46fa1581-c95a-556e-9573-d6b6a1924e4b",
+      "skill": "Multiply rational numbers",
+      "prompt": "Quick check — Multiply rational numbers: solve one short problem on this and show each step.",
+      "kind": "template"
+     },
+     {
+      "lcId": "91324b6d-e7dd-5978-a5ab-b216f444d251",
+      "skill": "Rewrite a quadratic polynomial expression using the distributive property",
+      "prompt": "Quick check — Rewrite a quadratic polynomial expression using the distributive property: explain in one or two sentences how you would start, then give the answer.",
+      "kind": "template"
+     },
+     {
+      "lcId": "63d02ae5-c33c-54ab-a908-4c95fac5a4e6",
+      "skill": "Divide rational numbers",
+      "prompt": "Quick check — Divide rational numbers: spot the mistake in a worked example and fix it.",
+      "kind": "template"
+     }
+    ]
+   },
+   {
+    "kind": "diagnose",
+    "target": {
+     "standardId": "6b9fa609-d7cc-11e8-824f-0242ac160002",
+     "label": "HSG-SRT.B.5",
+     "description": "Use congruence and similarity criteria for triangles to solve problems and to prove relationships in geometric figures.",
+     "viaLcId": "59f0c929-ef2c-509d-b35a-31ddb34d0017"
+    },
+    "root": null,
+    "checkPrereqs": [
+     {
+      "standardId": "6b9e7866-d7cc-11e8-824f-0242ac160002",
+      "label": "HSG-SRT.A.3",
+      "source": "buildsTowards"
+     },
+     {
+      "standardId": "6ba0c2a8-d7cc-11e8-824f-0242ac160002",
+      "label": "HSG-CO.B.8",
+      "source": "buildsTowards"
+     }
+    ],
+    "depth": 1,
+    "path": [
+     {
+      "standardId": "6b9fa609-d7cc-11e8-824f-0242ac160002",
+      "label": "HSG-SRT.B.5"
+     }
+    ],
+    "pathSources": [],
+    "dataSource": "real",
+    "suggestion": "Kiểm tra nhanh nền tảng: HSG-SRT.A.3, HSG-CO.B.8 trước khi tiếp HSG-SRT.B.5",
+    "diagnostics": [
+     {
+      "lcId": "6e2f329c-31b1-5e5a-a47c-a953a00d3b4a",
+      "skill": "Use the properties of similarity transformations to develop the criteria for proving similar triangles (the angle-angle criterion)",
+      "prompt": "Quick check — Use the properties of similarity transformations to develop the criteria for proving similar triangles (the angle-angle criterion): solve one short problem on this and show each step.",
+      "kind": "template"
+     },
+     {
+      "lcId": "649af40d-8e90-5af0-95ec-0a0a659b8d4e",
+      "skill": "Use the congruence criteria SAS to determine if two triangles are congruent, including using the hypotenuse-leg condition for right triangles",
+      "prompt": "Quick check — Use the congruence criteria SAS to determine if two triangles are congruent, including using the hypotenuse-leg condition for right triangles: explain in one or two sentences how you would start, then give the answer.",
+      "kind": "template"
+     },
+     {
+      "lcId": "b716f398-9f80-5873-99a5-776d044f7987",
+      "skill": "Use the properties of similarity transformations to develop the criteria for proving similar triangles",
+      "prompt": "Quick check — Use the properties of similarity transformations to develop the criteria for proving similar triangles: spot the mistake in a worked example and fix it.",
+      "kind": "template"
+     }
+    ]
+   }
+  ],
+  "lcCount": 7,
+  "thresholds": {
+   "masteredMinMean": 0.7,
+   "masteredMinN": 3,
+   "gapMaxMean": 0.5,
+   "gapMinN": 2,
+   "insufficientBelowN": 2
+  },
+  "prereqData": {
+   "source": "Learning Commons Knowledge Graph: buildsTowards (Student Achievement Partners, CC0) + hasStandardAlignment (Learning Commons, CC BY 4.0)",
+   "edgeCount": 757,
+   "alignmentCount": 25883,
+   "heuristicFallback": "HEURISTIC when no KG path exists: same jurisdiction + domain, one grade lower"
+  }
+ },
+ "journey": {
+  "currentGrade": "10",
+  "percent": 57,
+  "gaps": [
+   {
+    "skill": "Kiểm tra nhanh nền tảng: 7.NS.A.2, HSA-SSE.A.2 trước khi tiếp HSA-APR.D.7",
+    "priority": "high"
+   },
+   {
+    "skill": "Kiểm tra nhanh nền tảng: HSG-SRT.A.3, HSG-CO.B.8 trước khi tiếp HSG-SRT.B.5",
+    "priority": "high"
+   },
+   {
+    "skill": "Add polynomials with two variables",
+    "priority": "high"
+   },
+   {
+    "skill": "Add rational expressions with integer exponents up to degree two",
+    "priority": "high"
+   },
+   {
+    "skill": "Add vectors component-wise",
+    "priority": "medium"
+   },
+   {
+    "skill": "Apply similarity theorems to solve real-world problems",
+    "priority": "medium"
+   }
+  ],
+  "strengths": [
+   "Add vectors end-to-end",
+   "Analyze and evaluate decisions in real world contexts using probability concepts"
+  ],
+  "motivation": "Close today’s gaps to unlock stronger moves in the grades ahead — your path runs from Kindergarten foundations all the way through grade 12.",
+  "nodes": [
+   {
+    "grade": "K",
+    "standardCount": 1453,
+    "domains": [
+     {
+      "id": "CC",
+      "label": "Counting & cardinality",
+      "count": 333
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 191
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 191
+     },
+     {
+      "id": "K",
+      "label": "K",
+      "count": 180
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 102
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 95
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "1",
+    "standardCount": 1548,
+    "domains": [
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 374
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 330
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 166
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 117
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 98
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 46
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "2",
+    "standardCount": 1622,
+    "domains": [
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 418
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 351
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 172
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 109
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 107
+     },
+     {
+      "id": "NS",
+      "label": "Number system",
+      "count": 43
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "3",
+    "standardCount": 1963,
+    "domains": [
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 474
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 360
+     },
+     {
+      "id": "NF",
+      "label": "Fractions",
+      "count": 332
+     },
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 142
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 109
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 75
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "4",
+    "standardCount": 2080,
+    "domains": [
+     {
+      "id": "NF",
+      "label": "Fractions",
+      "count": 521
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 323
+     },
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 253
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 238
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 107
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 101
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "5",
+    "standardCount": 2098,
+    "domains": [
+     {
+      "id": "NF",
+      "label": "Fractions",
+      "count": 525
+     },
+     {
+      "id": "NBT",
+      "label": "Number & place value",
+      "count": 356
+     },
+     {
+      "id": "MD",
+      "label": "Measurement & data",
+      "count": 338
+     },
+     {
+      "id": "OA",
+      "label": "Operations & algebraic thinking",
+      "count": 147
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 145
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 97
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "6",
+    "standardCount": 2590,
+    "domains": [
+     {
+      "id": "NS",
+      "label": "Number system",
+      "count": 579
+     },
+     {
+      "id": "EE",
+      "label": "Expressions & equations",
+      "count": 428
+     },
+     {
+      "id": "SP",
+      "label": "Statistics & probability",
+      "count": 338
+     },
+     {
+      "id": "RP",
+      "label": "Ratios & proportions",
+      "count": 258
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 146
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 100
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "7",
+    "standardCount": 2597,
+    "domains": [
+     {
+      "id": "SP",
+      "label": "Statistics & probability",
+      "count": 462
+     },
+     {
+      "id": "NS",
+      "label": "Number system",
+      "count": 405
+     },
+     {
+      "id": "RP",
+      "label": "Ratios & proportions",
+      "count": 257
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 235
+     },
+     {
+      "id": "EE",
+      "label": "Expressions & equations",
+      "count": 217
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 103
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "8",
+    "standardCount": 2483,
+    "domains": [
+     {
+      "id": "EE",
+      "label": "Expressions & equations",
+      "count": 453
+     },
+     {
+      "id": "G",
+      "label": "Geometry",
+      "count": 410
+     },
+     {
+      "id": "F",
+      "label": "Functions",
+      "count": 224
+     },
+     {
+      "id": "SP",
+      "label": "Statistics & probability",
+      "count": 157
+     },
+     {
+      "id": "GM",
+      "label": "Geometry (extended)",
+      "count": 106
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 105
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "9",
+    "standardCount": 9575,
+    "domains": [
+     {
+      "id": "A",
+      "label": "A",
+      "count": 2025
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 1506
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 1059
+     },
+     {
+      "id": "HS",
+      "label": "HS",
+      "count": 273
+     },
+     {
+      "id": "D",
+      "label": "D",
+      "count": 242
+     },
+     {
+      "id": "MATH",
+      "label": "MATH",
+      "count": 192
+     }
+    ],
+    "phase": "past",
+    "isCurrent": false
+   },
+   {
+    "grade": "10",
+    "standardCount": 9558,
+    "domains": [
+     {
+      "id": "A",
+      "label": "A",
+      "count": 2025
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 1506
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 1059
+     },
+     {
+      "id": "HS",
+      "label": "HS",
+      "count": 273
+     },
+     {
+      "id": "D",
+      "label": "D",
+      "count": 242
+     },
+     {
+      "id": "MATH",
+      "label": "MATH",
+      "count": 192
+     }
+    ],
+    "phase": "now",
+    "isCurrent": true
+   },
+   {
+    "grade": "11",
+    "standardCount": 9593,
+    "domains": [
+     {
+      "id": "A",
+      "label": "A",
+      "count": 2025
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 1506
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 1056
+     },
+     {
+      "id": "HS",
+      "label": "HS",
+      "count": 273
+     },
+     {
+      "id": "D",
+      "label": "D",
+      "count": 242
+     },
+     {
+      "id": "MATH",
+      "label": "MATH",
+      "count": 192
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   },
+   {
+    "grade": "12",
+    "standardCount": 9551,
+    "domains": [
+     {
+      "id": "A",
+      "label": "A",
+      "count": 2025
+     },
+     {
+      "id": "B",
+      "label": "B",
+      "count": 1506
+     },
+     {
+      "id": "C",
+      "label": "C",
+      "count": 1056
+     },
+     {
+      "id": "HS",
+      "label": "HS",
+      "count": 273
+     },
+     {
+      "id": "D",
+      "label": "D",
+      "count": 242
+     },
+     {
+      "id": "MATH",
+      "label": "MATH",
+      "count": 192
+     }
+    ],
+    "phase": "future",
+    "isCurrent": false
+   }
+  ]
+ },
+ "practice": {
+  "c53cbd6f-e69e-550d-834d-d5f4b168632d": [
+   {
+    "id": "p1",
+    "question": "Vectors a = <1, -2> and b = <4, 3> are placed head-to-tail. What is a + b?",
+    "type": "multiple_choice",
+    "options": [
+     "A) <5, 1>",
+     "B) <3, -5>",
+     "C) <4, -6>",
+     "D) <5, -1>"
+    ],
+    "correct_answer": "A) <5, 1>",
+    "target_component_id": "c53cbd6f-e69e-550d-834d-d5f4b168632d",
+    "explanation": "<1+4, -2+3> = <5, 1>."
+   }
+  ],
+  "36ff134e-8504-550e-9bd9-84112921b8f9": [
+   {
+    "id": "p1",
+    "question": "A raffle ticket costs $2 and wins $50 with probability 0.03 (otherwise nothing). What is the expected net gain per ticket?",
+    "type": "multiple_choice",
+    "options": [
+     "A) +$1.50",
+     "B) -$0.50",
+     "C) -$2.00",
+     "D) +$0.50"
+    ],
+    "correct_answer": "B) -$0.50",
+    "target_component_id": "36ff134e-8504-550e-9bd9-84112921b8f9",
+    "explanation": "0.03 x 50 - 2 = 1.50 - 2 = -0.50."
+   }
+  ],
+  "59f0c929-ef2c-509d-b35a-31ddb34d0017": [
+   {
+    "id": "p1",
+    "question": "Two similar triangles have scale factor 2:3. A side of the small triangle is 8 cm. How long is the matching side of the large triangle?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 5.3 cm",
+     "B) 12 cm",
+     "C) 16 cm",
+     "D) 24 cm"
+    ],
+    "correct_answer": "B) 12 cm",
+    "target_component_id": "59f0c929-ef2c-509d-b35a-31ddb34d0017",
+    "explanation": "8 x 3/2 = 12 cm."
+   }
+  ],
+  "ddd10025-16b1-5487-90ac-e8bebb231720": [
+   {
+    "id": "p1",
+    "question": "The diagonals of a parallelogram intersect at P. If AP = 7 cm, how long is diagonal AC?",
+    "type": "multiple_choice",
+    "options": [
+     "A) 7 cm",
+     "B) 10.5 cm",
+     "C) 14 cm",
+     "D) 49 cm"
+    ],
+    "correct_answer": "C) 14 cm",
+    "target_component_id": "ddd10025-16b1-5487-90ac-e8bebb231720",
+    "explanation": "The diagonals of a parallelogram bisect each other, so AC = 2 x 7 = 14 cm."
+   }
+  ],
+  "72396681-c850-582f-8275-de4b62b9df92": [
+   {
+    "id": "p1",
+    "question": "Simplify 2x^-1 + 5x^-1.",
+    "type": "multiple_choice",
+    "options": [
+     "A) 7/x",
+     "B) 7/x^2",
+     "C) 10/x",
+     "D) 7x"
+    ],
+    "correct_answer": "A) 7/x",
+    "target_component_id": "72396681-c850-582f-8275-de4b62b9df92",
+    "explanation": "2x^-1 + 5x^-1 = 7x^-1 = 7/x."
+   }
+  ],
+  "3156b1d3-ce94-5868-bcbf-38a64515bbd0": [
+   {
+    "id": "p1",
+    "question": "Add: (3a^2b - 4ab) + (a^2b + 9ab).",
+    "type": "multiple_choice",
+    "options": [
+     "A) 4a^2b + 5ab",
+     "B) 4a^2b + 13ab",
+     "C) 3a^4b^2 + 5ab",
+     "D) 4a^2b - 5ab"
+    ],
+    "correct_answer": "A) 4a^2b + 5ab",
+    "target_component_id": "3156b1d3-ce94-5868-bcbf-38a64515bbd0",
+    "explanation": "3a^2b + a^2b = 4a^2b and -4ab + 9ab = 5ab."
+   }
+  ],
+  "44dc09a9-8b07-5eb8-bdb2-3b239e674a43": [
+   {
+    "id": "p1",
+    "question": "What is <7, -3> + <-2, 8>?",
+    "type": "multiple_choice",
+    "options": [
+     "A) <9, 5>",
+     "B) <5, 5>",
+     "C) <5, -11>",
+     "D) <-5, 5>"
+    ],
+    "correct_answer": "B) <5, 5>",
+    "target_component_id": "44dc09a9-8b07-5eb8-bdb2-3b239e674a43",
+    "explanation": "<7-2, -3+8> = <5, 5>."
+   }
+  ]
+ }
+}
