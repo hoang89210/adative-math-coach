@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, readJsonBody } from "@/lib/api-errors";
 
 export const maxDuration = 60;
-import { callLlmJson, hasLlmKey, withLlmRequestKey } from "@/lib/llm";
+import { callLlmJson, hasLlmKey, withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
 import { logError } from "@/lib/log-safe";
 
 import { cacheQuiz, loadMastery } from "@/lib/mastery";
@@ -45,7 +45,9 @@ export async function POST(request: NextRequest) {
       componentId?: string;
       mode?: string;
       skill?: string;
+      refresh?: boolean;
     };
+    setLlmCacheRefresh(body.refresh);
 
     const sessionId = String(body.sessionId ?? "").trim();
     const componentId = String(body.componentId ?? "").trim();
@@ -70,6 +72,7 @@ export async function POST(request: NextRequest) {
     if (hasLlmKey()) {
       try {
         const llm = await callLlmJson<LlmQuiz>({
+          cache: true,
           system: `You write a SHORT student-facing quick quiz for ONE math skill.
 Audience: the student. Friendly wording. US grade-appropriate.
 Return ONLY JSON:

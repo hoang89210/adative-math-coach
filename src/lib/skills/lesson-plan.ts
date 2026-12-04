@@ -102,6 +102,7 @@ export async function generateTeacherLesson(params: {
 
   try {
     const llm = await callLlmJson<LlmLesson>({
+      cache: true,
       system: `You write a SHORT teacher-ready math lesson outline for ONE skill.
 Pedagogy adapted from Learning Commons k12-lesson-plan-creation (math), simplified for web MVP:
 - One lesson block (not a multi-day unit)

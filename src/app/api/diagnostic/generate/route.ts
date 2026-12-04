@@ -10,7 +10,7 @@ import { listJurisdictions } from "@/lib/standards/catalog";
 import { logEvent } from "@/lib/events";
 import { logError } from "@/lib/log-safe";
 
-import { callLlmJson, hasLlmKey, withLlmRequestKey } from "@/lib/llm";
+import { callLlmJson, hasLlmKey, withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
 import {
   buildSystemPrompt,
   diagnosticUserContext,
@@ -50,7 +50,9 @@ export async function POST(request: NextRequest) {
     const body = (await readJsonBody(request)) as {
       grade?: string;
       jurisdiction?: string;
+      refresh?: boolean;
     };
+    setLlmCacheRefresh(body.refresh);
     const grade = String(body.grade ?? "").trim();
     if (!grade) {
       return NextResponse.json({ error: "grade is required" }, { status: 400 });
@@ -87,6 +89,7 @@ export async function POST(request: NextRequest) {
     if (hasLlmKey()) {
       try {
         const grok = await callLlmJson<GrokDiagnosticResponse>({
+          cache: true,
           system: buildSystemPrompt(grade, "diagnostic", { jurisdiction }),
           user: JSON.stringify({
             grade,

@@ -84,6 +84,7 @@ export async function generateCfuCheck(params: {
 
   try {
     const llm = await callLlmJson<LlmCfu>({
+      cache: true,
       system: `You create a Math Check for Understanding (CFU) for ONE learning component.
 Pedagogy adapted from Learning Commons k12-check-for-understanding (math):
 - 1 to 3 items only (prefer 2)

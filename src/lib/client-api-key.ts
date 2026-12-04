@@ -1,3 +1,5 @@
+import { handleDemoRequest, isDemoActive, loadDemoSet } from "./demo";
+
 const STORAGE_KEY = "amc_openai_api_key";
 const SERVER_MODE_KEY = "amc_use_server_test_key";
 
@@ -40,8 +42,26 @@ export function setUsingServerTestKey(on: boolean) {
   else localStorage.removeItem(SERVER_MODE_KEY);
 }
 
+/** Demo-aware fetch for non-LLM routes: plain fetch, or the demo router in Demo Mode. */
+export async function appFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  if (isDemoActive()) {
+    return handleDemoRequest(input, init, {
+      loadSet: (id) => loadDemoSet(id),
+      passthrough: (i, n) => fetch(i, n),
+    });
+  }
+  return fetch(input, init);
+}
+
 /**
- * fetch wrapper: attaches x-openai-api-key from localStorage, or
+ * fetch wrapper. In Demo Mode (`?demo=1`) every /api call is answered from
+ * the sample sets in public/demo/ — no network call to a generate/write route,
+ * no OpenAI key, nothing saved (see src/lib/demo.ts).
+ *
+ * Otherwise: attaches x-openai-api-key from localStorage, or
  * x-use-server-key when the user chose server test-key mode.
  * The server key itself is never sent to or stored on the client.
  */
@@ -49,6 +69,12 @@ export async function apiFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
+  if (isDemoActive()) {
+    return handleDemoRequest(input, init, {
+      loadSet: (id) => loadDemoSet(id),
+      passthrough: (i, n) => fetch(i, n),
+    });
+  }
   const headers = new Headers(init?.headers || {});
   if (isUsingServerTestKey()) {
     headers.set("x-use-server-key", "1");

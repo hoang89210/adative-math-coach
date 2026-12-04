@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, readJsonBody } from "@/lib/api-errors";
 
 export const maxDuration = 60;
-import { callLlmJson, hasLlmKey, withLlmRequestKey } from "@/lib/llm";
+import { callLlmJson, hasLlmKey, withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
 import { logError } from "@/lib/log-safe";
 
 import {
@@ -58,6 +58,7 @@ export async function POST(request: NextRequest) {
       componentId?: string;
       refresh?: boolean;
     };
+    setLlmCacheRefresh(body.refresh);
     const sessionId = String(body.sessionId ?? "").trim();
     const componentId = String(body.componentId ?? "").trim();
     if (!sessionId || !componentId) {
@@ -92,6 +93,7 @@ export async function POST(request: NextRequest) {
     if (hasLlmKey()) {
       try {
         const llm = await callLlmJson<LlmStudySheet>({
+          cache: true,
           system: `You write a SHORT student-facing math study sheet for one skill.
 Audience: the student (self-study), friendly and clear. US grade-appropriate.
 NOT a full lesson plan. NOT a long worksheet pack.
