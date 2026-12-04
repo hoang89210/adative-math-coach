@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "crypto";
-import { dbEnabled, dbQuery } from "@/lib/db/client";
+import { dbEnabled, dbQuery, isDbTimeoutError } from "@/lib/db/client";
+import { getStandardIndex } from "@/lib/data/learning-components";
 import { analyzeRootGaps } from "@/lib/data/prereq-graph";
 import { loadLearnerById } from "@/lib/learners";
 import { verifyLearnerToken } from "@/lib/learner-token";
@@ -203,7 +204,11 @@ async function assignmentsOf(classId: string): Promise<ClassAssignment[]> {
   if (!dbEnabled()) {
     return memory.assignments
       .filter((a) => a.class_id === classId)
-      .map(({ class_id: _id, ...rest }) => rest);
+      .map((a) => {
+        const rest: Record<string, unknown> = { ...a };
+        delete rest.class_id;
+        return rest as unknown as ClassAssignment;
+      });
   }
   const { rows } = await dbQuery<{
     id: string;
@@ -228,6 +233,15 @@ async function assignmentsOf(classId: string): Promise<ClassAssignment[]> {
   }));
 }
 
+/**
+ * A member whose row is merely unreadable is skipped (null), but a database
+ * outage must surface (→ 503) instead of silently rendering an empty roster.
+ */
+function rethrowIfDbDown(err: unknown): null {
+  if (isDbTimeoutError(err)) throw err;
+  return null;
+}
+
 export async function rosterForTeacher(teacherCode: string): Promise<ClassRoster | null> {
   const klass = await classByTeacher(teacherCode);
   if (!klass) return null;
@@ -236,10 +250,10 @@ export async function rosterForTeacher(teacherCode: string): Promise<ClassRoster
   const students = [];
   for (const member of members) {
     const learner = isValidLearnerId(member.learner_id)
-      ? await loadLearnerById(member.learner_id).catch(() => null)
+      ? await loadLearnerById(member.learner_id).catch(rethrowIfDbDown)
       : null;
     const loaded = isValidLearnerId(member.learner_id)
-      ? await loadLcMastery(member.learner_id).catch(() => null)
+      ? await loadLcMastery(member.learner_id).catch(rethrowIfDbDown)
       : null;
     const reports = loaded
       ? analyzeRootGaps({
@@ -293,6 +307,9 @@ export async function assignPractice(input: {
     createdAt: new Date().toISOString(),
   };
   if (!item.componentId || !item.skill) throw new Error("skill is required");
+  if (!getStandardIndex().components.has(item.componentId)) {
+    throw new Error("Unknown skill: componentId was not found in the catalog");
+  }
   if (!dbEnabled()) memory.assignments.push(item);
   else {
     await dbQuery(

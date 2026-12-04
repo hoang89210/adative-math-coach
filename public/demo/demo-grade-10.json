@@ -1796,5 +1796,73 @@
     "explanation": "<7-2, -3+8> = <5, 5>."
    }
   ]
+ },
+ "foundations": {
+  "46fa1581-c95a-556e-9573-d6b6a1924e4b": {
+   "description": "Multiply and divide rational numbers; recognise structure such as a difference of squares (quick check)",
+   "questions": [
+    {
+     "id": "f1",
+     "question": "What is (-3/4) ÷ (-3/8)?",
+     "type": "multiple_choice",
+     "options": [
+      "A) -2",
+      "B) 2",
+      "C) 1/2",
+      "D) -1/2"
+     ],
+     "correct_answer": "B) 2",
+     "target_component_id": "46fa1581-c95a-556e-9573-d6b6a1924e4b",
+     "explanation": "Dividing two negatives gives a positive: 3/4 × 8/3 = 2."
+    },
+    {
+     "id": "f2",
+     "question": "Which expression equals x² − 49?",
+     "type": "multiple_choice",
+     "options": [
+      "A) (x − 7)(x − 7)",
+      "B) (x − 7)(x + 7)",
+      "C) (x + 49)(x − 1)",
+      "D) x(x − 49)"
+     ],
+     "correct_answer": "B) (x − 7)(x + 7)",
+     "target_component_id": "46fa1581-c95a-556e-9573-d6b6a1924e4b",
+     "explanation": "A difference of squares factors as (x − 7)(x + 7)."
+    }
+   ]
+  },
+  "6e2f329c-31b1-5e5a-a47c-a953a00d3b4a": {
+   "description": "Similar triangles and triangle congruence criteria (quick check)",
+   "questions": [
+    {
+     "id": "f1",
+     "question": "Two triangles have two pairs of equal angles. What can you conclude?",
+     "type": "multiple_choice",
+     "options": [
+      "A) They are congruent",
+      "B) They are similar",
+      "C) Nothing",
+      "D) They have equal area"
+     ],
+     "correct_answer": "B) They are similar",
+     "target_component_id": "6e2f329c-31b1-5e5a-a47c-a953a00d3b4a",
+     "explanation": "Two equal angle pairs give AA similarity."
+    },
+    {
+     "id": "f2",
+     "question": "Which is NOT a valid triangle congruence criterion?",
+     "type": "multiple_choice",
+     "options": [
+      "A) SSS",
+      "B) SAS",
+      "C) ASA",
+      "D) AAA"
+     ],
+     "correct_answer": "D) AAA",
+     "target_component_id": "6e2f329c-31b1-5e5a-a47c-a953a00d3b4a",
+     "explanation": "AAA only guarantees similarity, not congruence."
+    }
+   ]
+  }
  }
 }

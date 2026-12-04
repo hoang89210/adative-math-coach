@@ -10,7 +10,7 @@ import { LcMasterySection } from "@/components/LcMasterySection";
 import { apiErrorMessage, apiFetch, appFetch } from "@/lib/client-api-key";
 import { useDemoMode } from "@/lib/use-demo";
 import { getCoachIntro } from "@/lib/prompts";
-import { LEARNER_NOT_SAVED_TEXT } from "@/lib/learner-not-saved";
+import { LEARNER_NOT_SAVED_TEXT, RESULT_NOT_SAVED_DB_TEXT } from "@/lib/learner-not-saved";
 import type {
   CoachPriority,
   GradeResult,
@@ -38,6 +38,8 @@ type ResultsPayload = {
   coverage?: CoverageSnap | null;
   /** grade route could not verify the learner sign-in -> not saved to the learner */
   learnerNotSaved?: boolean;
+  /** DB was down: score graded in the browser, nothing saved (no session). */
+  notSaved?: boolean;
 };
 
 type ActivePanel =
@@ -129,6 +131,7 @@ export default function ResultsPage() {
   }
 
   const { result, roadmap, sessionId, coverage } = data;
+  const unsaved = Boolean(data.notSaved);
   const shortCode = sessionId.replace(/-/g, "").slice(0, 8).toUpperCase();
   const teacherBase = `/teacher?session=${encodeURIComponent(sessionId)}`;
 
@@ -336,14 +339,15 @@ export default function ResultsPage() {
           {roadmap.coachIntro || getCoachIntro(result.grade)}
         </p>
         <p className="leading-relaxed text-zinc-600">{roadmap.summary}</p>
-        {data.learnerNotSaved && (
+        {(data.learnerNotSaved || unsaved) && (
           <p
             className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
             data-testid="learner-not-saved"
           >
-            {LEARNER_NOT_SAVED_TEXT}
+            {unsaved ? RESULT_NOT_SAVED_DB_TEXT : LEARNER_NOT_SAVED_TEXT}
           </p>
         )}
+        {!unsaved && (
         <div className="flex flex-wrap items-center gap-2 pt-2">
           <span className="rounded-lg bg-zinc-100 px-2.5 py-1 font-mono text-xs font-semibold text-zinc-800">
             Code {shortCode}
@@ -382,18 +386,21 @@ export default function ResultsPage() {
             Share with a teacher or helper
           </span>
         </div>
+        )}
       </div>
 
-      <LcMasterySection
-        request={{
-          sessionId: data.sessionId,
-          jurisdiction: result.jurisdiction,
-        }}
-        showHeatmap
-        showRootGaps
-        title="Where you are"
-        practice={{ sessionId: data.sessionId }}
-      />
+      {!unsaved && (
+        <LcMasterySection
+          request={{
+            sessionId: data.sessionId,
+            jurisdiction: result.jurisdiction,
+          }}
+          showHeatmap
+          showRootGaps
+          title="Where you are"
+          practice={{ sessionId: data.sessionId }}
+        />
+      )}
 
       {journeyOpen && (
         <section className="rounded-2xl border border-indigo-200 bg-gradient-to-b from-indigo-50 to-white p-6 shadow-sm">
@@ -573,6 +580,7 @@ export default function ResultsPage() {
         </ul>
       </section>
 
+      {!unsaved && (
       <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
         <div className="mb-1 flex items-baseline justify-between gap-3">
           <h2 className="text-lg font-semibold">Learning plan</h2>
@@ -720,6 +728,7 @@ export default function ResultsPage() {
           })}
         </ol>
       </section>
+      )}
 
       {panel?.kind === "quiz" && (
         <section className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-6">

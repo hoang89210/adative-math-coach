@@ -6,15 +6,16 @@ import type {
 import type {
   CfuCheck,
   DifferentiationPackage,
-  SessionArtifacts,
   TeacherLesson,
   TeacherPrepState,
 } from "./types/skills";
 import type { MasteryRecord } from "./mastery-types";
 import {
   storeLoad,
+  storePatchArtifact,
   storeResolveSessionId,
   storeSave,
+  storeSetRoadmap,
 } from "./session-store";
 
 export type { MasteryRecord };
@@ -28,21 +29,7 @@ export async function loadMastery(id: string): Promise<MasteryRecord | null> {
 }
 
 export async function updateMasteryRoadmap(id: string, roadmap: Roadmap) {
-  const existing = await loadMastery(id);
-  if (!existing) throw new Error(`Session not found: ${id}`);
-  existing.roadmap = roadmap;
-  return saveMastery(existing);
-}
-
-async function withArtifacts(
-  id: string,
-  mutator: (a: SessionArtifacts) => void,
-) {
-  const existing = await loadMastery(id);
-  if (!existing) throw new Error(`Session not found: ${id}`);
-  if (!existing.artifacts) existing.artifacts = {};
-  mutator(existing.artifacts);
-  return saveMastery(existing);
+  return storeSetRoadmap(id, roadmap);
 }
 
 export async function cacheStudySheet(
@@ -50,10 +37,7 @@ export async function cacheStudySheet(
   componentId: string,
   sheet: StudySheet,
 ) {
-  return withArtifacts(sessionId, (a) => {
-    if (!a.studySheets) a.studySheets = {};
-    a.studySheets[componentId] = sheet;
-  });
+  return storePatchArtifact(sessionId, "studySheets", componentId, sheet);
 }
 
 export async function getCachedStudySheet(
@@ -71,10 +55,7 @@ export async function cacheCfu(
   componentId: string,
   cfu: CfuCheck,
 ) {
-  return withArtifacts(sessionId, (a) => {
-    if (!a.cfus) a.cfus = {};
-    a.cfus[componentId] = cfu;
-  });
+  return storePatchArtifact(sessionId, "cfus", componentId, cfu);
 }
 
 export async function getCachedCfu(sessionId: string, componentId: string) {
@@ -86,10 +67,7 @@ export async function cacheDifferentiation(
   componentId: string,
   pack: DifferentiationPackage,
 ) {
-  return withArtifacts(sessionId, (a) => {
-    if (!a.differentiations) a.differentiations = {};
-    a.differentiations[componentId] = pack;
-  });
+  return storePatchArtifact(sessionId, "differentiations", componentId, pack);
 }
 
 export async function getCachedDifferentiation(
@@ -114,10 +92,7 @@ export async function cacheQuiz(
   componentId: string,
   payload: { description: string; questions: PracticeQuestion[] },
 ) {
-  return withArtifacts(sessionId, (a) => {
-    if (!a.quizzes) a.quizzes = {};
-    a.quizzes[componentId] = payload;
-  });
+  return storePatchArtifact(sessionId, "quizzes", componentId, payload);
 }
 
 export async function cacheTeacherLesson(
@@ -125,10 +100,7 @@ export async function cacheTeacherLesson(
   componentId: string,
   lesson: TeacherLesson,
 ) {
-  return withArtifacts(sessionId, (a) => {
-    if (!a.teacherLessons) a.teacherLessons = {};
-    a.teacherLessons[componentId] = lesson;
-  });
+  return storePatchArtifact(sessionId, "teacherLessons", componentId, lesson);
 }
 
 export async function getCachedTeacherLesson(
@@ -146,10 +118,7 @@ export async function cacheTeacherPrep(
   componentId: string,
   prep: TeacherPrepState,
 ) {
-  return withArtifacts(sessionId, (a) => {
-    if (!a.teacherPrep) a.teacherPrep = {};
-    a.teacherPrep[componentId] = prep;
-  });
+  return storePatchArtifact(sessionId, "teacherPrep", componentId, prep);
 }
 
 export async function getCachedTeacherPrep(

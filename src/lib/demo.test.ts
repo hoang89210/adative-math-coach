@@ -138,6 +138,89 @@ describe("sample data files", () => {
   }
 });
 
+describe("every roadmap step works in demo (QA BUG-3)", () => {
+  for (const id of DEMO_GRADE_IDS) {
+    test(`grade ${id}: unique steps; quiz, CFU, study sheet and leveled practice A/B/C all have content`, async () => {
+      networkCalls = [];
+      const sessionId = demoSessionId(id);
+      const road = await call("/api/roadmap", { sessionId });
+      const priorities = road.json.roadmap.priorities as Array<{
+        order: number;
+        componentId: string;
+        skill: string;
+      }>;
+      assert.ok(priorities.length >= 5);
+      const ids = priorities.map((p) => p.componentId);
+      assert.equal(new Set(ids).size, ids.length, "no duplicate component ids");
+
+      for (const p of priorities) {
+        const body = { sessionId, componentId: p.componentId };
+        const label = `step ${p.order} (${p.componentId})`;
+
+        const quiz = await call("/api/practice/generate", { ...body, mode: "quiz" });
+        assert.equal(quiz.res.status, 200, `quiz ${label}`);
+        const qs = quiz.json.questions as Array<{
+          id: string;
+          question: string;
+          options?: string[];
+          correct_answer: string;
+        }>;
+        assert.ok(qs.length >= 1, `quiz items ${label}`);
+        for (const q of qs) {
+          assert.ok(q.question && q.correct_answer, `quiz item filled ${label}`);
+          assert.ok(q.options?.includes(q.correct_answer), `answer in options ${label}`);
+        }
+        const rec = await call("/api/practice/record", {
+          ...body,
+          answers: qs.map((q) => ({ questionId: q.id, answer: q.correct_answer })),
+        });
+        assert.equal(rec.json.correct, qs.length, `quiz check ${label}`);
+        assert.equal(rec.json.recorded, false);
+
+        const sheet = await call("/api/study-sheet/generate", body);
+        assert.equal(sheet.res.status, 200, `study sheet ${label}`);
+        assert.ok(sheet.json.sheet.title && sheet.json.sheet.keyIdea);
+        assert.ok(sheet.json.sheet.workedExample.problem);
+
+        const cfu = await call("/api/cfu/generate", body);
+        assert.equal(cfu.res.status, 200, `cfu ${label}`);
+        const items = cfu.json.cfu.items as Array<{
+          id: string;
+          stem: string;
+          correct_answer: string;
+        }>;
+        assert.ok(items.length >= 1 && items.every((i) => i.stem));
+        const interp = await call("/api/cfu/interpret", {
+          ...body,
+          answers: items.map((i) => ({ itemId: i.id, answer: i.correct_answer })),
+        });
+        assert.equal(interp.res.status, 200, `cfu interpret ${label}`);
+        assert.ok(
+          (interp.json.interpretations as Array<{ isCorrect: boolean }>).every(
+            (x) => x.isCorrect,
+          ),
+        );
+
+        const diff = await call("/api/differentiate/generate", body);
+        assert.equal(diff.res.status, 200, `leveled practice ${label}`);
+        const tiers = diff.json.pack.tiers as Array<{
+          group: string;
+          title: string;
+          intro: string;
+          tasks: Array<{ prompt: string }>;
+        }>;
+        assert.deepEqual(tiers.map((t) => t.group), ["A", "B", "C"], label);
+        for (const t of tiers) {
+          assert.ok(t.title && t.intro && t.tasks.length >= 1, `${label} tier ${t.group}`);
+          assert.ok(t.tasks.every((x) => x.prompt));
+        }
+        assert.ok(diff.json.pack.sourceSheetTitle);
+      }
+      assert.deepEqual(networkCalls, []);
+    });
+  }
+});
+
 describe("demo flow: no key, no network, no DB", () => {
   for (const id of DEMO_GRADE_IDS) {
     test(`full flow for sample grade ${id}`, async () => {
@@ -232,8 +315,8 @@ describe("demo flow: no key, no network, no DB", () => {
       ["/api/learners", { action: "create", pin: "1234" }],
       ["/api/teacher/session", { sessionId: "demo-4" }],
       ["/api/classroom", { name: "x" }],
-      ["/api/differentiate/generate", { sessionId: "demo-4", componentId: "c" }],
-      ["/api/cfu/interpret", { sessionId: "demo-4", componentId: "c", answers: [] }],
+      ["/api/differentiate/generate", { sessionId: "real-session", componentId: "c" }],
+      ["/api/cfu/interpret", { sessionId: "real-session", componentId: "c", answers: [] }],
       ["/api/lab/evaluate/grade-level", { text: "x" }],
       ["/api/practice/record", { sessionId: "real-session-id", answers: [] }],
       ["/api/mastery", { sessionId: "4f00fb97-8512-4f5a-b0ca-473d34d1e167" }],

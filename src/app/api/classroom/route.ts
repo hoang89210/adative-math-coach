@@ -22,7 +22,7 @@ function fail(err: unknown) {
     return errorResponse(new HttpError(503, err.message));
   }
   const message = err instanceof Error ? err.message : "Classroom request failed";
-  if (/sign in|invalid learner|not found|too short|full|required/i.test(message)) {
+  if (/sign in|invalid learner|not found|too short|full|required|unknown skill/i.test(message)) {
     return errorResponse(new HttpError(400, message));
   }
   return errorResponse(err);

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { HttpError, errorResponse, readJsonBody } from "@/lib/api-errors";
 import { sanitizeDbError } from "@/lib/sanitize-error";
 import {
+  diagnosticSeed,
   pickComponentsForDiagnostic,
   selectLearningComponentsByGrade,
 } from "@/lib/data/learning-components";
@@ -74,7 +75,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const selected = pickComponentsForDiagnostic(all, 7, jurisdiction);
+    // Deterministic per grade + jurisdiction + week so the (cached) LLM
+    // prompt repeats; rotates weekly for variety.
+    const selected = pickComponentsForDiagnostic(
+      all,
+      7,
+      jurisdiction,
+      diagnosticSeed(grade, jurisdiction),
+    );
     const componentPayload = selected.map((c) => ({
       id: c.id,
       description: c.description,
@@ -90,6 +98,10 @@ export async function POST(request: NextRequest) {
       try {
         const grok = await callLlmJson<GrokDiagnosticResponse>({
           cache: true,
+          // never cache an answer we would throw away for the placeholder fallback
+          cacheIf: (r) =>
+            (r.questions ?? []).filter((q) => q.question && q.correct_answer)
+              .length >= 6,
           system: buildSystemPrompt(grade, "diagnostic", { jurisdiction }),
           user: JSON.stringify({
             grade,

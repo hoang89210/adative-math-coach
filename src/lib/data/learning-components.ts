@@ -142,10 +142,57 @@ export async function getComponentsByIds(
     .filter(Boolean) as LearningComponent[];
 }
 
+/** 32-bit FNV-1a, for seeding. */
+function hashSeed(seed: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/** mulberry32: small deterministic PRNG returning [0, 1). */
+function seededRandom(seed: string): () => number {
+  let a = hashSeed(seed);
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Stable seed for the diagnostic: same grade + jurisdiction in the same UTC
+ * ISO week => same skill selection (so the LLM prompt, and therefore the
+ * shared llm cache key, repeats). The selection rotates every week.
+ */
+export function diagnosticSeed(
+  grade: string,
+  jurisdiction: string | undefined,
+  now: Date = new Date(),
+): string {
+  // ISO week (UTC)
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = Date.UTC(d.getUTCFullYear(), 0, 1);
+  const week = Math.ceil(((d.getTime() - yearStart) / 86400000 + 1) / 7);
+  return `diag-v1|${grade}|${jurisdiction ?? ""}|${d.getUTCFullYear()}-W${week}`;
+}
+
+/**
+ * Pick the diagnostic skills. With `seed` the choice is deterministic (used
+ * by the route so identical requests share one cached LLM response); without
+ * it the pool is shuffled with Math.random (legacy behaviour).
+ */
 export function pickComponentsForDiagnostic(
   components: LearningComponent[],
   count = 7,
   jurisdiction?: string,
+  seed?: string,
 ): LearningComponent[] {
   if (components.length <= count) return [...components];
 
@@ -165,8 +212,9 @@ export function pickComponentsForDiagnostic(
 
   const top = scored.slice(0, Math.min(scored.length, count * 4));
   // shuffle top pool lightly
+  const rand = seed ? seededRandom(seed) : Math.random;
   for (let i = top.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     [top[i], top[j]] = [top[j], top[i]];
   }
   return top.slice(0, count).map((x) => x.c);

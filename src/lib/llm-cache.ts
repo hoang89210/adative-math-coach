@@ -120,6 +120,8 @@ export type GetCachedOrCallOptions = {
   refresh?: boolean;
   /** Force on/off; default = llmCacheEnabled(). */
   enabled?: boolean;
+  /** Only store responses that pass (e.g. skip unusable / empty answers). */
+  shouldStore?: (value: unknown) => boolean;
 };
 
 /**
@@ -165,7 +167,7 @@ export async function getCachedOrCall<T>(
 
   stats.misses += 1;
   const value = await call();
-  if (isPlainObject(value)) {
+  if (isPlainObject(value) && (opts.shouldStore?.(value) ?? true)) {
     try {
       const now = nowFn();
       await store.set(
