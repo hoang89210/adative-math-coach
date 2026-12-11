@@ -8,6 +8,7 @@ import { loadLearnerById } from "@/lib/learners";
 import { hintsForWrongAnswers } from "@/lib/practice-misconceptions";
 import { type PracticeFollowUp, buildPracticeFollowUp } from "@/lib/practice-followup";
 import { evidenceWriteFailedResponse } from "@/lib/practice-evidence";
+import { isPlaceholderQuiz } from "@/lib/practice-questions";
 import { logError } from "@/lib/log-safe";
 import { getCachedQuiz, isValidSessionRef, resolveSessionId } from "@/lib/mastery";
 import { getClientIp, consumeRequestRateLimit } from "@/lib/pin-rate-limit";
@@ -68,6 +69,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Generate the practice quiz first" },
         { status: 400 },
+      );
+    }
+
+    // C2: legacy cached placeholder quizzes (fabricated items) are never graded
+    // and never produce mastery evidence.
+    if (isPlaceholderQuiz(cached.questions)) {
+      return NextResponse.json(
+        { error: "This practice quiz is outdated. Generate a new one.", code: "QUIZ_PLACEHOLDER", retryable: true },
+        { status: 409 },
       );
     }
 
