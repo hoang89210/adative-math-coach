@@ -1011,12 +1011,14 @@ export default function ResultsPage() {
               {panel.sheet.encouragement}
             </p>
           </div>
-          <ScaffoldWalk
-            componentId={panel.componentId}
-            steps={withScaffoldSteps(panel.sheet).steps ?? []}
-            solution={panel.sheet.workedExample.solution}
-            demo={data.demo}
-          />
+          {(withScaffoldSteps(panel.sheet).steps?.length ?? 0) >= 2 && (
+            <ScaffoldWalk
+              componentId={panel.componentId}
+              steps={withScaffoldSteps(panel.sheet).steps ?? []}
+              solution={panel.sheet.workedExample.solution}
+              demo={data.demo}
+            />
+          )}
           <AskTutor sheet={panel.sheet} />
         </section>
       )}

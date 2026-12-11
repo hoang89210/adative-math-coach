@@ -28,10 +28,6 @@ function factorParts(text: string) {
   return parts.length >= 2 ? parts.sort() : null;
 }
 
-function looksLikeFactorProblem(problem: string) {
-  return /\bfactor\b/i.test(problem);
-}
-
 function bareNumber(value: string) {
   return /^\d+(?:\.\d+)?$/.test(value.trim());
 }
@@ -76,65 +72,28 @@ export function takeModelSteps(
   return safe ? steps : undefined;
 }
 
-function hintFor(expected: string) {
-  const hint = "Name only the first move. Do not copy the whole worked solution.";
-  if (hint.toLowerCase().includes(expected.toLowerCase())) {
-    return "Look at what the problem already gives you.";
-  }
-  return hint;
-}
-
-export function fallbackScaffoldSteps(sheet: Pick<StudySheet, "workedExample">): ScaffoldStep[] {
-  if (looksLikeFactorProblem(sheet.workedExample.problem)) {
-    const expected = sheet.workedExample.solution.trim();
-    return [
-      {
-        stepId: 1,
-        instruction: "Write the factored form. The order of the factors does not matter.",
-        hint: "Find two numbers that add to the middle coefficient and multiply to the constant. Do not stop after naming only one of them.",
-        expected,
-        delaySeconds: DELAY_SECONDS,
-        source: "fallback",
-      },
-      {
-        stepId: 2,
-        instruction: "Multiply the factors back together and write the expanded expression.",
-        hint: "The expanded form should match the original expression.",
-        expected: sheet.workedExample.problem.replace(/^factor the expression\s*/i, "").replace(/\.$/, "").trim(),
-        delaySeconds: DELAY_SECONDS,
-        source: "fallback",
-      },
-    ];
-  }
-  const second = firstCheckable(sheet.workedExample.solution);
-  return [
-    {
-      stepId: 1,
-      instruction: "Write the result of the operation. Do not copy a number just because it appears in the problem.",
-      hint: hintFor(second),
-      expected: second,
-      delaySeconds: DELAY_SECONDS,
-      source: "fallback",
-    },
-    {
-      stepId: 2,
-      instruction: "Do the first move only, then write that result.",
-      hint: hintFor(second),
-      expected: second,
-      delaySeconds: DELAY_SECONDS,
-      source: "fallback",
-    },
-  ];
-}
-
+/**
+ * N2: scaffold steps exist only when the model produced them and they pass the
+ * safety checks. There is NO heuristic fallback: an answer key derived from "the
+ * first number in the solution" graded correct students as wrong. No valid steps
+ * -> the sheet simply has no step-by-step section.
+ */
 export function withScaffoldSteps(sheet: StudySheet): StudySheet {
-  const rebuilt = fallbackScaffoldSteps(sheet);
-  if (!sheet.steps || sheet.steps.length < 2) return { ...sheet, steps: rebuilt };
-  const unsafeStep = sheet.steps.some((step) =>
-    strayNumberExpected(sheet.workedExample.problem, sheet.workedExample.solution, step.expected),
-  );
-  if (unsafeStep) return { ...sheet, steps: rebuilt };
-  return sheet;
+  const valid =
+    Array.isArray(sheet.steps) &&
+    sheet.steps.length >= 2 &&
+    sheet.steps.every(
+      (step) =>
+        step.source === "model" &&
+        step.instruction.trim() &&
+        step.expected.trim() &&
+        !step.hint.toLowerCase().includes(step.expected.toLowerCase()) &&
+        !strayNumberExpected(sheet.workedExample.problem, sheet.workedExample.solution, step.expected),
+    );
+  if (valid) return sheet;
+  const { steps, ...rest } = sheet;
+  void steps;
+  return rest;
 }
 
 /** "x = 6" -> "6"; "$1,200" -> "1200" (only a single leading variable is dropped). */
