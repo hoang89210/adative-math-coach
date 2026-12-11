@@ -1,24 +1,12 @@
 import { dbEnabled, dbQuery } from "@/lib/db/client";
+import { logError } from "@/lib/log-safe";
 import type { StepAttempt, StepResult } from "@/lib/scaffolding";
 
 type Row = StepAttempt & { componentId: string; learnerId: string; at: string };
 
+/** Fallback history when there is no DB (local dev). Bounded: oldest rows drop first. */
+export const SCAFFOLD_MEMORY_MAX = 500;
 const memory: Row[] = [];
-let ensured = false;
-
-async function ensureTable() {
-  if (!dbEnabled() || ensured) return;
-  await dbQuery(`create table if not exists amc_scaffold_attempts (
-    id bigserial primary key,
-    learner_id uuid not null,
-    component_id text not null,
-    step_id int not null,
-    result text not null,
-    used_hint boolean not null default false,
-    created_at timestamptz not null default now()
-  )`);
-  ensured = true;
-}
 
 export async function recordStepAttempt(input: {
   learnerId: string;
@@ -36,23 +24,23 @@ export async function recordStepAttempt(input: {
     at: new Date().toISOString(),
   };
   memory.push(row);
+  if (memory.length > SCAFFOLD_MEMORY_MAX) memory.splice(0, memory.length - SCAFFOLD_MEMORY_MAX);
   if (!dbEnabled()) return;
   try {
-    await ensureTable();
     await dbQuery(
       `insert into amc_scaffold_attempts (learner_id, component_id, step_id, result, used_hint)
        values ($1::uuid, $2, $3, $4, $5)`,
       [input.learnerId, input.componentId, input.stepId, input.result, input.usedHint],
     );
-  } catch {
-    // The step still finishes if the log cannot be saved.
+  } catch (err) {
+    // The step still finishes if the log cannot be saved, but the failure is visible in logs.
+    logError("scaffold: could not save step attempt", err);
   }
 }
 
 export async function loadStepAttempts(learnerId: string, componentId: string): Promise<StepAttempt[]> {
   if (dbEnabled()) {
     try {
-      await ensureTable();
       const { rows } = await dbQuery<{ step_id: number; result: StepResult; used_hint: boolean }>(
         `select step_id, result, used_hint
          from amc_scaffold_attempts
@@ -67,8 +55,8 @@ export async function loadStepAttempts(learnerId: string, componentId: string): 
           usedHint: r.used_hint,
         }));
       }
-    } catch {
-      // Fall through to memory.
+    } catch (err) {
+      logError("scaffold: could not load step history", err);
     }
   }
   return memory
