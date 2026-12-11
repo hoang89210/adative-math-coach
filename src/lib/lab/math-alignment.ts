@@ -1,3 +1,5 @@
+import { HttpError } from "@/lib/api-errors";
+import { LAB_NEEDS_KEY_TEXT } from "@/lib/lab/needs-key";
 import { callLlmJson, hasLlmKey } from "@/lib/llm";
 import type { MathAlignmentResult } from "./types";
 
@@ -27,19 +29,8 @@ export async function evaluateMathAlignmentLab(params: {
   }
 
   if (!hasLlmKey()) {
-    return {
-      evaluator: "math-standards-alignment",
-      mode: "lab-openai",
-      question,
-      statement_code: code,
-      jurisdiction,
-      case_identifier_uuid: null,
-      learning_components: [],
-      aligned_count: 0,
-      total_count: 0,
-      summary:
-        "OPENAI_API_KEY missing — cannot run Quality Lab math alignment. Add a key to evaluate.",
-    };
+    // M7: no key -> explicit error, never an "aligned 0/0" result.
+    throw new HttpError(401, LAB_NEEDS_KEY_TEXT);
   }
 
   const llm = await callLlmJson<LlmOut>({
