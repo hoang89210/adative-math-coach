@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { MathText } from "@/components/MathText";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ApiKeyPanel } from "@/components/ApiKeyPanel";
 import { DemoBanner } from "@/components/DemoBanner";
@@ -297,7 +298,7 @@ export default function Home() {
             {standardPreview.map((s) => (
               <li key={s.code + s.description}>
                 <span className="font-semibold text-zinc-800">{s.code}</span>{" "}
-                {s.description}
+                <MathText text={s.description} />
               </li>
             ))}
           </ul>
