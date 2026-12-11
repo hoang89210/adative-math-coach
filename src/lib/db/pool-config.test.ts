@@ -76,3 +76,11 @@ describe("buildPoolConfig", () => {
     assert.ok(out.ssl && typeof out.ssl === "object" && out.ssl.ca?.includes("BEGIN CERTIFICATE"));
   });
 });
+
+it("L3: remote TLS verifies the certificate only when DATABASE_CA_CERT is set", () => {
+  const url = "postgres://u:p@db.example.com:5432/app?sslmode=verify-full";
+  const unverified = buildPoolConfig(url, {});
+  assert.deepEqual(unverified.ssl, { rejectUnauthorized: false });
+  const verified = buildPoolConfig(url, { DATABASE_CA_CERT: "-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----" });
+  assert.equal((verified.ssl as { rejectUnauthorized: boolean }).rejectUnauthorized, true);
+});
