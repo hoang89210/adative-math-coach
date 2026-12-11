@@ -161,6 +161,18 @@ export default function TestPage() {
     <main className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-6 px-6 py-12">
       {(currentTest as { demo?: boolean }).demo && <DemoBanner />}
       <FlowStepper step="check" />
+      {(currentTest as { jurisdictionSupplemented?: boolean }).jurisdictionSupplemented && (
+        <p
+          role="status"
+          data-testid="jurisdiction-supplemented"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          Không đủ tiêu chuẩn riêng của {(currentTest as { jurisdiction?: string }).jurisdiction ?? "bang này"} cho lớp này,
+          nên một phần câu hỏi lấy từ bộ tiêu chuẩn chung / bang khác. Not enough{" "}
+          {(currentTest as { jurisdiction?: string }).jurisdiction ?? "state"}-specific standards for this grade, so some
+          questions come from the common or other states&apos; standards.
+        </p>
+      )}
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-sm text-zinc-500">
