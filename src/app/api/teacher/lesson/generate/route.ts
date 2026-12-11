@@ -14,7 +14,8 @@ import {
   resolvePriorityContext,
   resolveSkillLabel,
 } from "@/lib/session-skill";
-import { generateTeacherLesson } from "@/lib/skills/lesson-plan";
+import { LLM_CONTENT_FAILED_TEXT, llmFailureResponse } from "@/lib/llm-failure";
+import { LlmContentError, generateTeacherLesson } from "@/lib/skills/lesson-plan";
 
 export async function POST(request: NextRequest) {
   return withLlmRequestKey(request, async () => {
@@ -59,7 +60,9 @@ export async function POST(request: NextRequest) {
       ? [picked, ...(priority?.standardCodes ?? []).filter((c) => c !== picked)]
       : priority?.standardCodes;
 
-    const lesson = await generateTeacherLesson({
+    let lesson;
+    try {
+      lesson = await generateTeacherLesson({
       componentId,
       skill,
       grade: session.grade,
@@ -67,7 +70,11 @@ export async function POST(request: NextRequest) {
       masteryLooksLike: priority?.masteryLooksLike,
       standardCodes,
       sheet,
-    });
+      });
+    } catch (err) {
+      if (err instanceof LlmContentError) return llmFailureResponse(LLM_CONTENT_FAILED_TEXT, 502);
+      throw err;
+    }
 
     await cacheTeacherLesson(sessionId, componentId, lesson);
     return NextResponse.json({

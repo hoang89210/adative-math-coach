@@ -140,6 +140,8 @@ export function hasServerOpenAiKey() {
   return Boolean(process.env.OPENAI_API_KEY?.trim());
 }
 
+const LLM_TIMEOUT_MS = 25_000;
+
 export async function callLlmJson<T>(params: {
   system: string;
   user: string;
@@ -202,6 +204,8 @@ async function requestLlmJson<T>(
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify(body),
+    // bounded so a hung provider becomes a retryable 502, not a 60s platform timeout
+    signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
   });
 
   if (!res.ok) {

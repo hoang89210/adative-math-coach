@@ -30,6 +30,7 @@ export default function Home() {
   const [learnerPin, setLearnerPin] = useState("");
   const [learnerMsg, setLearnerMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [canRetry, setCanRetry] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -88,6 +89,7 @@ export default function Home() {
   async function startDiagnostic() {
     setLoading(true);
     setError(null);
+    setCanRetry(false);
     try {
       if (!demo && !getStoredOpenAiKey() && !isUsingServerTestKey()) {
         const cont = window.confirm(
@@ -104,7 +106,11 @@ export default function Home() {
         body: JSON.stringify({ grade, jurisdiction }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(apiErrorMessage(data, "Failed to generate test"));
+      if (!res.ok) {
+        // 502/503 from the generator: the AI failed (never placeholder questions).
+        setCanRetry(Boolean((data as { retryable?: boolean })?.retryable));
+        throw new Error(apiErrorMessage(data, "Failed to generate test"));
+      }
       sessionStorage.setItem("selectedJurisdiction", jurisdiction);
       sessionStorage.setItem(
         "diagnosticTest",
@@ -384,9 +390,22 @@ export default function Home() {
         </button>
 
         {error && (
-          <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </p>
+          <div
+            role="alert"
+            className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
+            <p>{error}</p>
+            {canRetry && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void startDiagnostic()}
+                className="mt-2 rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                Thử lại / Retry
+              </button>
+            )}
+          </div>
         )}
       </div>
     </main>

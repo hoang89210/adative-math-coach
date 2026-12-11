@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import type { NextRequest as NextRequestT } from "next/server";
+import { sealAnswerKey } from "./answer-key";
 
 /**
  * QA bug 2 regression without a database (local-fs + in-memory stores).
@@ -30,11 +31,19 @@ before(async () => {
   realLc = getStandardIndex().components.keys().next().value as string;
 });
 
+// C3: grading uses the server-held key, so grade requests get one sealed from their questions.
+const withKey = (url: string, body: unknown): unknown => {
+  const b = body as { grade?: string; questions?: unknown[]; answerKey?: string };
+  if (url.endsWith("/diagnostic/grade") && Array.isArray(b?.questions) && !b.answerKey) {
+    return { ...b, answerKey: sealAnswerKey(String(b.grade), b.questions as never) };
+  }
+  return body;
+};
 let ipSeq = 0;
 const post = (url: string, body: unknown, ip = `198.51.100.${++ipSeq}`) =>
   new NextRequest(`http://localhost${url}`, {
     method: "POST",
-    body: JSON.stringify(body),
+    body: JSON.stringify(withKey(url, body)),
     headers: { "content-type": "application/json", "x-real-ip": ip },
   });
 

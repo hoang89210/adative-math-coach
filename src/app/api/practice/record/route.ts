@@ -8,6 +8,7 @@ import { loadLearnerById } from "@/lib/learners";
 import { hintsForWrongAnswers } from "@/lib/practice-misconceptions";
 import { type PracticeFollowUp, buildPracticeFollowUp } from "@/lib/practice-followup";
 import { evidenceWriteFailedResponse } from "@/lib/practice-evidence";
+import { isPlaceholderQuiz } from "@/lib/practice-questions";
 import { logError } from "@/lib/log-safe";
 import { getCachedQuiz, isValidSessionRef, resolveSessionId } from "@/lib/mastery";
 import { getClientIp, consumeRequestRateLimit } from "@/lib/pin-rate-limit";
@@ -71,6 +72,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // C2: legacy cached placeholder quizzes (fabricated items) are never graded
+    // and never produce mastery evidence.
+    if (isPlaceholderQuiz(cached.questions)) {
+      return NextResponse.json(
+        { error: "This practice quiz is outdated. Generate a new one.", code: "QUIZ_PLACEHOLDER", retryable: true },
+        { status: 409 },
+      );
+    }
+
     const byId = new Map(cached.questions.map((q) => [q.id, q]));
     const gradedItems = answers.flatMap((row) => {
       const q = byId.get(String(row.questionId ?? ""));
@@ -80,6 +90,19 @@ export async function POST(request: NextRequest) {
     });
     if (gradedItems.length === 0) {
       return NextResponse.json({ error: "no matching questions" }, { status: 400 });
+    }
+    // H1: blank answers are not evidence; nothing answered -> reject.
+    const answeredIds = new Set(
+      answers
+        .filter((r) => String(r.answer ?? "").trim() !== "")
+        .map((r) => String(r.questionId ?? "")),
+    );
+    const evidenceItems = gradedItems.filter((item) => answeredIds.has(item.id));
+    if (evidenceItems.length === 0) {
+      return NextResponse.json(
+        { error: "No answers were submitted — answer at least one question.", code: "NO_ANSWERS" },
+        { status: 400 },
+      );
     }
     const correct = gradedItems.filter((item) => item.correct).length;
     const graded = gradedItems.length;
@@ -118,7 +141,7 @@ export async function POST(request: NextRequest) {
         await recordLcEvidence(
           learnerId,
           deltasFromObservations(
-            gradedItems.map((item) => ({
+            evidenceItems.map((item) => ({
               lcIds: [componentId],
               correct: item.correct,
             })),
@@ -136,7 +159,7 @@ export async function POST(request: NextRequest) {
             posteriorsBefore: before.posteriors,
             lastPracticedAt: before.updatedAt,
             lcId: componentId,
-            items: gradedItems,
+            items: evidenceItems,
             jurisdiction: learner?.jurisdiction,
             grade: learner?.currentGrade,
           });

@@ -177,6 +177,8 @@ export function LcMasterySection({
   const [quiz, setQuiz] = useState<PracticeQuestion[] | null>(null);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
   const [quizNote, setQuizNote] = useState<string | null>(null);
+  // AI failure (502/503 retryable): offer Retry; never placeholder items
+  const [retryPractice, setRetryPractice] = useState<{ id: string; skill: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<PracticeOutcome | null>(null);
   const reqKey = JSON.stringify(request);
@@ -263,6 +265,7 @@ export function LcMasterySection({
     setBusy(true);
     setQuiz(null);
     setQuizNote(null);
+    setRetryPractice(null);
     setQuizAnswers({});
     setOutcome(null);
     try {
@@ -277,7 +280,10 @@ export function LcMasterySection({
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(apiErrorMessage(json, "Practice failed"));
+      if (!res.ok) {
+        if (json?.retryable) setRetryPractice({ id: componentId, skill });
+        throw new Error(apiErrorMessage(json, "Practice failed"));
+      }
       setSelected({
         lcId: componentId,
         description: json.description || skill,
@@ -374,6 +380,16 @@ export function LcMasterySection({
       {quizNote && !quiz && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           {quizNote}
+          {retryPractice && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void startPractice(retryPractice.id, retryPractice.skill)}
+              className="ml-3 rounded-lg bg-amber-600 px-3 py-1 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-60"
+            >
+              Thử lại / Retry
+            </button>
+          )}
         </p>
       )}
       {quiz && selected && (

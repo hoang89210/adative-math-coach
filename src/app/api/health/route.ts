@@ -109,10 +109,7 @@ export async function GET() {
       onVercel: Boolean(process.env.VERCEL),
     },
     data: {
-      mathIndexPath,
       mathIndexExists,
-      nodesPath: NODES_PATH,
-      relationshipsPath: RELATIONSHIPS_PATH,
       nodesExists,
       relationshipsExists,
       sampleNodeType:
@@ -123,7 +120,8 @@ export async function GET() {
         sampleNode && typeof sampleNode === "object" && "labels" in sampleNode
           ? (sampleNode as { labels: string[] }).labels
           : null,
-      readError,
+      // M6: no filesystem paths or raw read errors in the public response
+      readOk: readError === null,
     },
   });
 }
