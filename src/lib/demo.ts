@@ -2,7 +2,7 @@ import type { MasteryApiResponse } from "@/components/LcMasterySection";
 import type {
   ComponentResult,
   DiagnosticQuestion,
-  DiagnosticTest,
+  DemoDiagnosticTest,
   GradeResult,
   PracticeQuestion,
   Roadmap,
@@ -70,7 +70,7 @@ export type DemoSet = {
   grade: DemoGradeId;
   label: string;
   jurisdiction: string;
-  test: DiagnosticTest;
+  test: DemoDiagnosticTest;
   /** Extra practice items per learning component (id -> questions). */
   practice: Record<string, PracticeQuestion[]>;
   /**

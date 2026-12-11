@@ -25,6 +25,7 @@ import {
   buildSystemPrompt,
   diagnosticUserContext,
 } from "@/lib/prompts";
+import { publicQuestion, sealAnswerKey } from "@/lib/answer-key";
 import type { DiagnosticQuestion, DiagnosticTest } from "@/lib/types/quiz";
 
 export const maxDuration = 60;
@@ -135,9 +136,11 @@ export async function POST(request: NextRequest) {
       return llmFailureResponse(LLM_QUESTIONS_FAILED_TEXT, 502);
     }
 
+    // C3: the answer key never leaves the server in clear text.
     const test: DiagnosticTest = {
       grade,
-      questions,
+      questions: questions.map(publicQuestion),
+      answerKey: sealAnswerKey(grade, questions),
       components: selected.map((c) => ({
         id: c.id,
         description: c.description,

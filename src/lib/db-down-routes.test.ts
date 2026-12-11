@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import type { NextRequest as NextRequestT } from "next/server";
+import { sealAnswerKey } from "./answer-key";
 
 /**
  * Route-level regression for QA bugs 2–5 with the DB REFUSING connections
@@ -41,12 +42,29 @@ after(async () => {
   }
 });
 
-const post = (url: string, body: string) =>
-  new NextRequest(`http://localhost${url}`, {
+// C3: grading uses the server-held key, so tests that post questions get one sealed for them.
+function withKey(url: string, body: string): string {
+  if (!url.endsWith("/diagnostic/grade")) return body;
+  try {
+    const b = JSON.parse(body);
+    if (Array.isArray(b.questions) && !b.answerKey) {
+      b.answerKey = sealAnswerKey(String(b.grade), b.questions);
+      return JSON.stringify(b);
+    }
+  } catch {
+    // malformed JSON stays malformed
+  }
+  return body;
+}
+
+const post = (url: string, rawBody: string) => {
+  const body = withKey(url, rawBody);
+  return new NextRequest(`http://localhost${url}`, {
     method: "POST",
     body,
     headers: { "content-type": "application/json" },
   });
+};
 
 const question = {
   id: "q0",

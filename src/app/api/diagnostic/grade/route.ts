@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { HttpError, errorResponse, readJsonBody } from "@/lib/api-errors";
 import { randomUUID } from "crypto";
+import { openAnswerKey, questionsFromKey } from "@/lib/answer-key";
 import { computeCoverage } from "@/lib/analytics/coverage";
 import {
   getComponentsByIds,
@@ -72,7 +73,31 @@ export async function POST(request: NextRequest) {
     const input = validateGradeBody(
       await readJsonBody(request, GRADE_MAX_BODY_BYTES),
     );
-    const { grade, questions, answers, components } = input;
+    const { grade: claimedGrade, answers, components } = input;
+    // C3: grade ONLY against the server-held key. correct_answer /
+    // target_component_id sent by the client are ignored entirely.
+    const key = openAnswerKey(input.answerKey);
+    if (!key.ok) {
+      return NextResponse.json(
+        {
+          error:
+            key.reason === "expired"
+              ? "Bài kiểm tra này đã hết hạn. Em hãy bắt đầu bài mới. This diagnostic has expired — please start a new one."
+              : "Không tìm thấy khóa chấm bài của bài kiểm tra này. Em hãy bắt đầu bài mới. This diagnostic is missing its server answer key — please start a new one.",
+          code: "ANSWER_KEY_INVALID",
+          reason: key.reason,
+        },
+        { status: 400 },
+      );
+    }
+    const grade = key.payload.grade;
+    if (claimedGrade !== grade) {
+      return NextResponse.json(
+        { error: "grade does not match this diagnostic", code: "ANSWER_KEY_INVALID", reason: "grade" },
+        { status: 400 },
+      );
+    }
+    const questions = questionsFromKey(key.payload);
     let jurisdiction = input.jurisdiction;
     if (jurisdiction) {
       const resolved = resolveJurisdiction(jurisdiction, listJurisdictions());

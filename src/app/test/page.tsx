@@ -6,7 +6,7 @@ import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
 import { gradeDemoAnswers } from "@/lib/demo";
 import { TEST_DB_DOWN_TEXT } from "@/lib/learner-not-saved";
-import type { DiagnosticTest, Roadmap } from "@/lib/types/quiz";
+import type { DiagnosticQuestion, DiagnosticTest, Roadmap } from "@/lib/types/quiz";
 
 function readTest(): DiagnosticTest | null {
   if (typeof window === "undefined") return null;
@@ -73,6 +73,7 @@ export default function TestPage() {
           undefined,
         learnerToken: sessionStorage.getItem("learnerToken") || undefined,
         questions: currentTest.questions,
+        answerKey: currentTest.answerKey,
         components: currentTest.components,
         answers: Object.entries(answers).map(([questionId, answer]) => ({
           questionId,
@@ -85,13 +86,22 @@ export default function TestPage() {
         body: JSON.stringify(payload),
       });
       if (res.status === 503) {
-        // Database unavailable: nothing can be saved, but the learner should
-        // still see their score. Grade in the browser (the questions carry
-        // their answers) and open /results with a "chưa lưu" notice.
+        // C3/M2: real diagnostics carry no answer key in the browser, so they
+        // cannot be graded offline. Ask the learner to retry instead.
+        const demoQuestions = currentTest.questions.filter(
+          (q): q is DiagnosticQuestion => typeof q.correct_answer === "string",
+        );
+        if (demoQuestions.length !== currentTest.questions.length) {
+          setError(TEST_DB_DOWN_TEXT);
+          setSubmitting(false);
+          return;
+        }
+        // Sample (demo) sets do carry their answers: grade in the browser and
+        // open /results with a "chưa lưu" notice.
         const result = gradeDemoAnswers(
           currentTest.grade,
           payload.jurisdiction,
-          currentTest.questions,
+          demoQuestions,
           currentTest.components,
           payload.answers,
         );
