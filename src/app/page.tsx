@@ -9,7 +9,7 @@ import { DemoBanner } from "@/components/DemoBanner";
 import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch, getStoredOpenAiKey, isUsingServerTestKey } from "@/lib/client-api-key";
 import { demoPackUrl, nearestDemoGrade } from "@/lib/demo";
-import { clearDemoFlag, readDemoFlag, setDemoFlag, shouldLeaveDemo, subscribeDemoFlag } from "@/lib/demo-flag";
+import { exitDemo, readDemoFlag, setDemoFlag, shouldLeaveDemo, subscribeDemoFlag } from "@/lib/demo-flag";
 import { rememberLearnerCode } from "@/lib/learner-code";
 import { GRADE_BANDS, GRADES_K12, gradeLabel } from "@/lib/grades";
 
@@ -65,7 +65,7 @@ export default function Home() {
   }
   useEffect(() => {
     if (pathname !== "/" || !shouldLeaveDemo(window.location.search)) return;
-    clearDemoFlag();
+    exitDemo();
   }, [pathname]);
 
   useEffect(() => {
@@ -154,7 +154,7 @@ export default function Home() {
     setLoading(true);
     setError(null);
     setCanRetry(false);
-    clearDemoFlag();
+    exitDemo();
     try {
       if (!getStoredOpenAiKey() && !isUsingServerTestKey()) {
         setError("A real diagnostic needs a key. Use Demo for a saved sample. This app will not invent questions.");

@@ -11,11 +11,11 @@ test("B-1r: home leaves demo unless the URL asks for it", () => {
   assert.equal(shouldLeaveDemo("?demo=1"), false);
 });
 
-test("B-1r: home page clears the demo flag when shown without ?demo=1 and resets loading on return", () => {
+test("B-1r: home page runs the demo exit reset when shown without ?demo=1 and resets loading on return", () => {
   const src = readFileSync("src/app/page.tsx", "utf8");
   const at = src.indexOf("shouldLeaveDemo(window.location.search)");
   assert.ok(at > 0);
-  assert.match(src.slice(at, at + 200), /clearDemoFlag\(\)/);
+  assert.match(src.slice(at, at + 200), /exitDemo\(\)/);
   // loading is reset during render when the route changes back to "/"
   assert.match(src, /if \(seenPath !== pathname\)/);
   assert.match(src, /if \(pathname === "\/"\) setLoading\(false\)/);
@@ -24,9 +24,9 @@ test("B-1r: home page clears the demo flag when shown without ?demo=1 and resets
   assert.doesNotMatch(src, /demoStarted/);
 });
 
-test("B-1r: 'Start another diagnostic' clears the demo flag after a demo", () => {
+test("B-1r: 'Start another diagnostic' runs the demo exit reset after a demo", () => {
   const src = readFileSync("src/app/results/page.tsx", "utf8");
   const at = src.indexOf("← Start another diagnostic");
   const link = src.slice(Math.max(0, at - 300), at);
-  assert.match(link, /if \(data\.demo\) clearDemoFlag\(\)/);
+  assert.match(link, /if \(data\.demo\) exitDemo\(\)/);
 });

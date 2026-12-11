@@ -17,6 +17,20 @@ export default function TestPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // B-2: /test can be restored from the router cache with the state of an earlier test (demo:
+  // last question, "Scoring…" stuck). Reset the per-test state whenever the stored test changes.
+  const testKey = test ? JSON.stringify(test) : null;
+  const [seenTestKey, setSeenTestKey] = useState(testKey);
+  if (seenTestKey !== testKey) {
+    setSeenTestKey(testKey);
+    if (testKey !== null) {
+      setAnswers({});
+      setIndex(0);
+      setSubmitting(false);
+      setError(null);
+    }
+  }
+
   // Redirect from an effect: calling router.replace during render hangs the page.
   useEffect(() => {
     if (missing) router.replace("/");

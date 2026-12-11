@@ -13,7 +13,7 @@ import { LcMasterySection } from "@/components/LcMasterySection";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
 import { useSessionJson } from "@/lib/use-session-json";
 import { demoStudySheet } from "@/lib/demo";
-import { clearDemoFlag } from "@/lib/demo-flag";
+import { exitDemo } from "@/lib/demo-flag";
 import { getCoachIntro } from "@/lib/prompts";
 import type { MasteryApiResponse } from "@/components/LcMasterySection";
 import type {
@@ -101,6 +101,26 @@ export default function ResultsPage() {
   // set when the generator answered 502/503 retryable (AI failure, never placeholder items)
   const [retryQuizFor, setRetryQuizFor] = useState<CoachPriority | null>(null);
   const [copied, setCopied] = useState(false);
+  // B-2: same router-cache issue as /test — drop panels/answers of an earlier result when the
+  // stored result changes.
+  const resultsKey = data ? data.sessionId + "|" + String(Boolean(data.demo)) : null;
+  const [seenResultsKey, setSeenResultsKey] = useState(resultsKey);
+  if (seenResultsKey !== resultsKey) {
+    setSeenResultsKey(resultsKey);
+    if (resultsKey !== null) {
+      setLoadingKey(null);
+      setPanel(null);
+      setQuizAnswers({});
+      setQuizChecked(false);
+      setQuizResults({});
+      setQuizChecking(false);
+      setCfuAnswers({});
+      setCfuInterp(null);
+      setError(null);
+      setRetryQuizFor(null);
+      setCopied(false);
+    }
+  }
   const [journeyOpen, setJourneyOpen] = useState(false);
   const [journeyLoading, setJourneyLoading] = useState(false);
   const [journey, setJourney] = useState<{
@@ -1209,7 +1229,7 @@ export default function ResultsPage() {
       <Link
         href="/"
         onClick={() => {
-          if (data.demo) clearDemoFlag();
+          if (data.demo) exitDemo();
         }}
         className="text-sm font-medium text-indigo-600 hover:underline"
       >
