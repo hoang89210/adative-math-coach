@@ -1,0 +1,121 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { gradeScaffoldAnswer, orderSteps, type StepAttempt } from "@/lib/scaffolding";
+import type { ScaffoldStep } from "@/lib/types/quiz";
+
+export function ScaffoldWalk({
+  componentId,
+  steps,
+  demo,
+  solution,
+}: {
+  componentId: string;
+  steps: ScaffoldStep[];
+  demo?: boolean;
+  solution?: string;
+}) {
+  const [ordered, setOrdered] = useState(steps);
+  const [index, setIndex] = useState(0);
+  const [answer, setAnswer] = useState("");
+  const [left, setLeft] = useState(steps[0]?.delaySeconds ?? 45);
+  const [hintOpen, setHintOpen] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [usedHint, setUsedHint] = useState(false);
+  const step = ordered[index];
+
+  useEffect(() => {
+    if (demo) return;
+    const learnerId = sessionStorage.getItem("learnerId");
+    const learnerToken = sessionStorage.getItem("learnerToken");
+    if (!learnerId || !learnerToken) return;
+    void fetch("/api/scaffolding/record", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "history", learnerId, learnerToken, componentId }),
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        const attempts = Array.isArray(json.attempts) ? (json.attempts as StepAttempt[]) : [];
+        setOrdered(orderSteps(steps, attempts));
+      })
+      .catch(() => {});
+  }, [componentId, demo, steps]);
+
+  useEffect(() => {
+    setLeft(step?.delaySeconds ?? 45);
+    setHintOpen(false);
+    setUsedHint(false);
+    setAnswer("");
+    setMessage(null);
+  }, [step?.stepId, step?.delaySeconds]);
+
+  useEffect(() => {
+    if (!step || hintOpen || left <= 0) return;
+    const timer = window.setTimeout(() => setLeft((n) => n - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [left, hintOpen, step]);
+
+  if (!step) return null;
+
+  async function record(result: "correct" | "wrong") {
+    if (demo) return;
+    const learnerId = sessionStorage.getItem("learnerId");
+    const learnerToken = sessionStorage.getItem("learnerToken");
+    if (!learnerId || !learnerToken) return;
+    await fetch("/api/scaffolding/record", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        learnerId,
+        learnerToken,
+        componentId,
+        stepId: step.stepId,
+        result,
+        usedHint,
+      }),
+    }).catch(() => {});
+  }
+
+  async function check() {
+    const ok = gradeScaffoldAnswer(step.expected, answer, solution);
+    setMessage(ok ? "Correct. Next step." : "Not yet. Stay on this step and try again.");
+    await record(ok ? "correct" : "wrong");
+    if (ok && index < ordered.length - 1) {
+      setIndex((n) => n + 1);
+    }
+  }
+
+  return (
+    <section className="mt-4 rounded-xl border border-zinc-200 bg-white p-4" data-testid="scaffold-walk">
+      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+        Step {index + 1} of {ordered.length}
+      </p>
+      <p className="mt-2 text-sm font-medium text-zinc-900">{step.instruction}</p>
+      <input
+        value={answer}
+        onChange={(e) => setAnswer(e.target.value)}
+        className="mt-3 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+        placeholder="Your answer"
+      />
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={() => void check()} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white">
+          Check
+        </button>
+        <button
+          type="button"
+          disabled={left > 0}
+          onClick={() => {
+            setHintOpen(true);
+            setUsedHint(true);
+          }}
+          className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+        >
+          {left > 0 ? `Hint in ${left}s` : "Show hint"}
+        </button>
+      </div>
+      {hintOpen && <p className="mt-3 text-sm text-zinc-700">{step.hint}</p>}
+      {message && <p className="mt-2 text-sm text-zinc-700">{message}</p>}
+    </section>
+  );
+}

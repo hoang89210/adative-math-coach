@@ -1,0 +1,175 @@
+{
+  "source": "saved-sample",
+  "sourceNote": "Hand-written sample for the no-key demo. Not a model result.",
+  "grade": "7",
+  "jurisdiction": "Multi-State",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "A recipe uses 2 cups of oats for every 3 cups of milk. How many cups of oats are needed for 9 cups of milk?",
+      "type": "multiple_choice",
+      "options": ["A) 4", "B) 6", "C) 8", "D) 12"],
+      "correct_answer": "B) 6",
+      "target_component_id": "demo-7-ratio",
+      "explanation": "9 is 3 times 3, so oats are 3 times 2, which is 6."
+    },
+    {
+      "id": "q2",
+      "question": "Solve 3x + 5 = 20.",
+      "type": "multiple_choice",
+      "options": ["A) x = 5", "B) x = 15", "C) x = 8", "D) x = 25"],
+      "correct_answer": "A) x = 5",
+      "target_component_id": "demo-7-equation",
+      "explanation": "Subtract 5, then divide by 3: 15 / 3 = 5."
+    },
+    {
+      "id": "q3",
+      "question": "What is −4 + 9?",
+      "type": "multiple_choice",
+      "options": ["A) −13", "B) −5", "C) 5", "D) 13"],
+      "correct_answer": "C) 5",
+      "target_component_id": "demo-7-integers",
+      "explanation": "Start at −4 and move 9 toward the positive side."
+    },
+    {
+      "id": "q4",
+      "question": "A shirt costs $40. It is discounted 25%. What is the sale price?",
+      "type": "multiple_choice",
+      "options": ["A) $10", "B) $15", "C) $30", "D) $35"],
+      "correct_answer": "C) $30",
+      "target_component_id": "demo-7-percent",
+      "explanation": "25% of 40 is 10, so the sale price is 30."
+    },
+    {
+      "id": "q5",
+      "question": "What is the unit rate if 6 notebooks cost $18?",
+      "type": "short_answer",
+      "correct_answer": "3",
+      "target_component_id": "demo-7-rate",
+      "explanation": "18 / 6 = 3 dollars per notebook."
+    },
+    {
+      "id": "q6",
+      "question": "Which expression means 4 less than twice a number n?",
+      "type": "multiple_choice",
+      "options": ["A) 4 − 2n", "B) 2n − 4", "C) 2(n − 4)", "D) n² − 4"],
+      "correct_answer": "B) 2n − 4",
+      "target_component_id": "demo-7-expression",
+      "explanation": "Twice n is 2n. Four less than that is 2n − 4."
+    }
+  ],
+  "components": [
+    { "id": "demo-7-ratio", "description": "Solve a ratio problem" },
+    { "id": "demo-7-equation", "description": "Solve a two-step equation" },
+    { "id": "demo-7-integers", "description": "Add integers" },
+    { "id": "demo-7-percent", "description": "Find a discounted price" },
+    { "id": "demo-7-rate", "description": "Find a unit rate" },
+    { "id": "demo-7-expression", "description": "Write a two-step expression" }
+  ],
+  "roadmap": {
+    "coachIntro": "Here is what your Grade 7 results show, and the order that makes the next skills easier.",
+    "gradeBand": "6-8",
+    "summary": "This saved sample shows a Grade 7 plan. A shaky ratio shows up again as a unit-rate error, so that comes first. The map is a sample, not an account record.",
+    "strengthsToKeep": ["Add integers"],
+    "nextCheckpoint": "Recheck ratio and unit rate with a short mixed set before opening a new topic.",
+    "priorities": [
+      {
+        "order": 1,
+        "componentId": "demo-7-ratio",
+        "skill": "Solve a ratio problem",
+        "whyNow": "Start here. A rate is a ratio with units, so this gap will show up again.",
+        "masteryLooksLike": "You can scale both parts of a ratio and name the factor.",
+        "studyMoves": ["Replay a worked example and justify each step.", "Note the error pattern you want to stop repeating."],
+        "dependsOn": [],
+        "priority": "high",
+        "standardCodes": ["7.RP.2"]
+      }
+    ]
+  },
+  "mastery": {
+    "mode": "session",
+    "store": "session",
+    "persisted": false,
+    "heatmap": [
+      {
+        "standardId": "demo-7-rp",
+        "code": "7.RP.2",
+        "description": "Recognize and represent proportional relationships",
+        "summary": { "alpha": 2, "beta": 3, "n": 3, "mean": 0.33, "lower80": 0.15, "correct": 1, "wrong": 2, "state": "gap" },
+        "cells": [
+          {
+            "lcId": "demo-7-ratio",
+            "description": "Solve a ratio problem",
+            "summary": { "alpha": 2, "beta": 3, "n": 3, "mean": 0.33, "lower80": 0.15, "correct": 1, "wrong": 2, "state": "gap" }
+          }
+        ]
+      },
+      {
+        "standardId": "demo-7-ee",
+        "code": "7.EE.4",
+        "description": "Solve two-step equations",
+        "summary": { "alpha": 3, "beta": 2, "n": 3, "mean": 0.67, "lower80": 0.4, "correct": 2, "wrong": 1, "state": "learning" },
+        "cells": [
+          {
+            "lcId": "demo-7-equation",
+            "description": "Solve a two-step equation",
+            "summary": { "alpha": 3, "beta": 2, "n": 3, "mean": 0.67, "lower80": 0.4, "correct": 2, "wrong": 1, "state": "learning" }
+          }
+        ]
+      }
+    ],
+    "rootGaps": [
+      {
+        "kind": "review",
+        "suggestion": "Rebuild ratio reasoning before unit rates.",
+        "target": { "standardId": "demo-7-rate", "label": "7.RP.1", "description": "Compute unit rates" },
+        "root": {
+          "standardId": "demo-7-rp",
+          "label": "7.RP.2",
+          "description": "Recognize proportional relationships",
+          "state": "gap",
+          "mean": 0.33,
+          "n": 3,
+          "lcId": "demo-7-ratio",
+          "lcDescription": "Solve a ratio problem"
+        },
+        "checkPrereqs": [],
+        "depth": 1,
+        "path": [
+          { "standardId": "demo-7-rp", "label": "7.RP.2" },
+          { "standardId": "demo-7-rate", "label": "7.RP.1" }
+        ],
+        "pathSources": ["real"],
+        "dataSource": "real",
+        "diagnostics": []
+      }
+    ],
+    "lcCount": 2,
+    "thresholds": {
+      "masteredMinMean": 0.7,
+      "masteredMinN": 3,
+      "gapMaxMean": 0.5,
+      "gapMinN": 2,
+      "insufficientBelowN": 2
+    },
+    "prereqData": {
+      "source": "saved-sample",
+      "edgeCount": 1,
+      "alignmentCount": 0,
+      "heuristicFallback": "not used in this sample"
+    }
+  },
+  "practice": {
+    "demo-7-ratio": [
+      {
+        "id": "p1",
+        "question": "The ratio of red to blue tiles is 2:5. There are 10 blue tiles. How many red tiles are there?",
+        "type": "multiple_choice",
+        "options": ["A) 4", "B) 5", "C) 7", "D) 20"],
+        "correct_answer": "A) 4",
+        "target_component_id": "demo-7-ratio",
+        "explanation": "5 × 2 = 10, so the red part is also doubled: 4."
+      }
+    ]
+  }
+}

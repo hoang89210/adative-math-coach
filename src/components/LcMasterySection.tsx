@@ -53,6 +53,12 @@ type Props = {
     learnerId?: string;
     learnerToken?: string;
   };
+  /** Skip the API and show this saved report. Used by no-key demo. */
+  snapshot?: MasteryApiResponse;
+  /** Parent copy is Vietnamese. Learner copy stays English. */
+  audience?: "learner" | "parent";
+  onToday?: () => void;
+  timeLabel?: string;
 };
 
 type SelectedCell = {
@@ -129,15 +135,19 @@ export function LcMasterySection({
   title = "Skill mastery map",
   aggregationNote,
   practice,
+  snapshot,
+  audience = "learner",
+  onToday,
+  timeLabel,
 }: Props) {
-  const [data, setData] = useState<MasteryApiResponse | null>(null);
-  const [fromSnapshot, setFromSnapshot] = useState(false);
+  const [data, setData] = useState<MasteryApiResponse | null>(snapshot ?? null);
+  const [fromSnapshot, setFromSnapshot] = useState(Boolean(snapshot));
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!snapshot);
   const [reload, setReload] = useState(0);
   const [domain, setDomain] = useState("all");
   const [band, setBand] = useState<"all" | GradeBandId>("all");
-  const [stateFilter, setStateFilter] = useState<"all" | MasteryState>("all");
+  const [stateFilter, setStateFilter] = useState<"active" | "all" | MasteryState>("active");
   const [selected, setSelected] = useState<SelectedCell | null>(null);
   const [quiz, setQuiz] = useState<PracticeQuestion[] | null>(null);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
@@ -146,6 +156,12 @@ export function LcMasterySection({
   const reqKey = JSON.stringify(request);
 
   useEffect(() => {
+    if (snapshot) {
+      setData(snapshot);
+      setFromSnapshot(true);
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     (async () => {
       setLoading(true);
@@ -191,7 +207,7 @@ export function LcMasterySection({
     return () => {
       cancelled = true;
     };
-  }, [reqKey, storageKey, reload]);
+  }, [reqKey, storageKey, reload, snapshot]);
 
   if (loading) {
     return (
@@ -218,7 +234,12 @@ export function LcMasterySection({
       const g = standardGrade(row.code);
       if (!g || getGradeBand(g) !== band) return false;
     }
-    if (stateFilter !== "all" && row.summary.state !== stateFilter) return false;
+    if (stateFilter === "active" && row.summary.state !== "gap" && row.summary.state !== "learning") {
+      return false;
+    }
+    if (stateFilter !== "all" && stateFilter !== "active" && row.summary.state !== stateFilter) {
+      return false;
+    }
     return true;
   });
 
@@ -309,11 +330,14 @@ export function LcMasterySection({
   return (
     <div className="space-y-4" data-testid="lc-mastery">
       {showRootGaps && (
-        <RootGapPanel
+        <DashboardPath
           reports={data.rootGaps}
+          audience={audience}
           busy={busy}
           canPractice={Boolean(practice?.sessionId)}
           onPractice={(componentId, skill) => void startPractice(componentId, skill)}
+          onToday={onToday}
+          timeLabel={timeLabel}
         />
       )}
       {quizNote && !quiz && (
@@ -347,13 +371,7 @@ export function LcMasterySection({
               {fromSnapshot ? " · browser snapshot" : ""}
             </span>
           </div>
-          <p className="mt-1 text-xs text-zinc-500">
-            Each square is a learning component, grouped by standard. Colour = mastery
-            (red → green); faded squares have fewer than {data.thresholds.insufficientBelowN} answers.
-            Hover for correct/wrong counts. Mastered: ≥{Math.round(data.thresholds.masteredMinMean * 100)}% with ≥
-            {data.thresholds.masteredMinN} answers · Gap: &lt;{Math.round(data.thresholds.gapMaxMean * 100)}% with ≥
-            {data.thresholds.gapMinN}, or every answer wrong.
-          </p>
+          <CountStrip rows={data.heatmap} audience={audience} />
           {data.mode === "learner" && aggregationNote && (
             <p
               className="mt-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs text-sky-900"
@@ -382,10 +400,19 @@ export function LcMasterySection({
                   options={["all", "K-2", "3-5", "6-8", "9-12"]}
                 />
                 <FilterSelect
-                  label="State"
+                  label={audience === "parent" ? "Trạng thái" : "State"}
                   value={stateFilter}
-                  onChange={(v) => setStateFilter(v as "all" | MasteryState)}
-                  options={["all", "gap", "learning", "mastered", "insufficient"]}
+                  onChange={(v) => setStateFilter(v as "active" | "all" | MasteryState)}
+                  options={
+                    audience === "parent"
+                      ? ["active", "gap", "learning", "mastered"]
+                      : ["active", "gap", "learning", "mastered", "all"]
+                  }
+                  labels={
+                    audience === "parent"
+                      ? { active: "Chỗ hổng và đang học", gap: "Chỗ hổng", learning: "Đang học", mastered: "Đã vững" }
+                      : { active: "Gaps and learning", gap: "Gap", learning: "Learning", mastered: "Mastered", all: "All" }
+                  }
                 />
               </div>
               {filtered.length === 0 ? (
@@ -475,7 +502,7 @@ export function MasteryHeatmap({
                       summary: c.summary,
                     })
                   }
-                  className={`h-8 w-8 rounded-md ${
+                  className={`h-9 w-9 rounded-md ${
                     selectedId === c.lcId ? "ring-2 ring-indigo-700 ring-offset-1" : ""
                   } ${faded ? "border border-dashed border-zinc-400" : "border border-white/40"}`}
                   style={{
@@ -638,11 +665,13 @@ function FilterSelect({
   label,
   value,
   options,
+  labels,
   onChange,
 }: {
   label: string;
   value: string;
   options: string[];
+  labels?: Record<string, string>;
   onChange: (value: string) => void;
 }) {
   return (
@@ -655,11 +684,136 @@ function FilterSelect({
       >
         {options.map((opt) => (
           <option key={opt} value={opt}>
-            {opt}
+            {labels?.[opt] ?? opt}
           </option>
         ))}
       </select>
     </label>
+  );
+}
+
+function CountStrip({
+  rows,
+  audience,
+}: {
+  rows: HeatmapRow[];
+  audience: "learner" | "parent";
+}) {
+  const counts = { gap: 0, learning: 0, mastered: 0 };
+  for (const row of rows) {
+    for (const cell of row.cells) {
+      if (cell.summary.state === "gap") counts.gap += 1;
+      if (cell.summary.state === "learning") counts.learning += 1;
+      if (cell.summary.state === "mastered") counts.mastered += 1;
+    }
+  }
+  const items =
+    audience === "parent"
+      ? [
+          ["Chỗ hổng", counts.gap, "bg-red-50 text-red-800"],
+          ["Đang học", counts.learning, "bg-zinc-100 text-zinc-700"],
+          ["Đã vững", counts.mastered, "bg-emerald-50 text-emerald-800"],
+        ]
+      : [
+          ["Gaps", counts.gap, "bg-red-50 text-red-800"],
+          ["Learning", counts.learning, "bg-zinc-100 text-zinc-700"],
+          ["Solid", counts.mastered, "bg-emerald-50 text-emerald-800"],
+        ];
+  return (
+    <div className="mt-3 grid grid-cols-3 gap-2">
+      {items.map(([label, n, tone]) => (
+        <div key={String(label)} className={`rounded-xl px-3 py-2 ${tone}`}>
+          <p className="text-lg font-semibold">{n}</p>
+          <p className="text-[11px]">{label}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DashboardPath({
+  reports,
+  audience,
+  busy,
+  canPractice,
+  onPractice,
+  onToday,
+  timeLabel,
+}: {
+  reports: RootGapReport[];
+  audience: "learner" | "parent";
+  busy?: boolean;
+  canPractice?: boolean;
+  onPractice?: (componentId: string, skill: string) => void;
+  onToday?: () => void;
+  timeLabel?: string;
+}) {
+  const [open, setOpen] = useState<number | null>(null);
+  const steps = reports.slice(0, 3);
+  if (!steps.length) return null;
+  const today = steps[0];
+  const parent = audience === "parent";
+  const todayId = today.root?.lcId || today.diagnostics[0]?.lcId;
+  const source =
+    today.dataSource === "real"
+      ? parent
+        ? "Theo bản đồ kiến thức"
+        : "Learning Commons path"
+      : parent
+        ? "Ước lượng, cùng chủ đề lớp dưới"
+        : "Estimated, same topic one grade lower";
+  return (
+    <section className="rounded-2xl border border-red-100 bg-white p-5 shadow-sm" data-testid="dashboard-path">
+      <p className="text-xs font-semibold uppercase tracking-wide text-red-700">
+        {parent ? "Hôm nay nên ôn" : "Start here"}
+      </p>
+      <h2 className="mt-1 text-xl font-semibold text-zinc-900">{today.suggestion}</h2>
+      <p className="mt-1 text-xs text-zinc-500">{source}</p>
+      {timeLabel && <p className="mt-1 text-sm text-zinc-700">{timeLabel}</p>}
+      <div className="mt-4 flex flex-col gap-2 md:flex-row md:items-stretch">
+        {steps.map((step, i) => (
+          <div key={`${step.target.standardId}-${i}`} className="flex flex-1 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setOpen(open === i ? null : i)}
+              className={`w-full rounded-xl border px-3 py-3 text-left ${
+                i === 0
+                  ? "border-red-200 bg-red-50"
+                  : "border-zinc-200 bg-zinc-50 text-zinc-500"
+              }`}
+            >
+              <p className="text-[11px] font-semibold">{i === 0 ? (parent ? "Hôm nay" : "Today") : `${i + 1}`}</p>
+              <p className="mt-1 text-sm font-medium text-zinc-900">{step.root?.label || step.target.label}</p>
+            </button>
+            {i < steps.length - 1 && <span className="hidden text-zinc-300 md:inline">→</span>}
+          </div>
+        ))}
+      </div>
+      {open !== null && steps[open] && (
+        <p className="mt-3 text-sm text-zinc-700">{steps[open].suggestion}</p>
+      )}
+      {parent ? (
+        <button
+          type="button"
+          onClick={onToday}
+          className="mt-4 rounded-lg bg-red-700 px-3 py-2 text-xs font-semibold text-white"
+        >
+          Tải bước này
+        </button>
+      ) : (
+        canPractice &&
+        todayId && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onPractice?.(todayId, today.root?.lcDescription || today.suggestion)}
+            className="mt-4 rounded-lg bg-red-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+          >
+            {busy ? "Preparing…" : "Practice this step"}
+          </button>
+        )
+      )}
+    </section>
   );
 }
 

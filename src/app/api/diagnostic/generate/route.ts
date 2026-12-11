@@ -30,20 +30,6 @@ type GrokDiagnosticResponse = {
   }>;
 };
 
-function fallbackQuestions(
-  grade: string,
-  components: Array<{ id: string; description: string }>,
-): DiagnosticQuestion[] {
-  return components.map((c, i) => ({
-    id: `q${i + 1}`,
-    question: `Grade ${grade}: Show understanding of — ${c.description}`,
-    type: "short_answer" as const,
-    correct_answer: "See explanation",
-    target_component_id: c.id,
-    explanation: `This item targets: ${c.description}`,
-  }));
-}
-
 export async function POST(request: NextRequest) {
   return withLlmRequestKey(request, async () => {
   try {
@@ -82,61 +68,60 @@ export async function POST(request: NextRequest) {
         .filter(Boolean),
     }));
 
+    if (!hasLlmKey()) {
+      return NextResponse.json(
+        { error: "A real diagnostic needs a model key. This app will not invent questions or answers." },
+        { status: 503 },
+      );
+    }
+
     let questions: DiagnosticQuestion[] = [];
-
-    if (hasLlmKey()) {
-      try {
-        const grok = await callLlmJson<GrokDiagnosticResponse>({
-          system: buildSystemPrompt(grade, "diagnostic", { jurisdiction }),
-          user: JSON.stringify({
-            grade,
-            jurisdiction,
-            ...diagnosticUserContext(grade),
-            learning_components: componentPayload,
-          }),
-        });
-
-        questions = (grok.questions ?? [])
-          .map((q, i) => {
-            const target =
-              q.target_component_id &&
-              selected.some((c) => c.id === q.target_component_id)
-                ? q.target_component_id
-                : selected[i % selected.length].id;
-            const type =
-              q.type === "short_answer" ? "short_answer" : "multiple_choice";
-            return {
-              id: `q${i + 1}`,
-              question: String(q.question ?? "").trim(),
-              type,
-              options:
-                type === "multiple_choice"
-                  ? (q.options ?? []).map(String).slice(0, 4)
-                  : undefined,
-              correct_answer: String(q.correct_answer ?? "").trim(),
-              target_component_id: target,
-              explanation: String(q.explanation ?? "").trim(),
-            } satisfies DiagnosticQuestion;
-          })
-          .filter((q) => q.question && q.correct_answer);
-      } catch (err) {
-        logError("Grok diagnostic failed, using fallback", err);
-        questions = fallbackQuestions(
+    try {
+      const grok = await callLlmJson<GrokDiagnosticResponse>({
+        system: buildSystemPrompt(grade, "diagnostic", { jurisdiction }),
+        user: JSON.stringify({
           grade,
-          selected.map((c) => ({ id: c.id, description: c.description })),
-        );
-      }
-    } else {
-      questions = fallbackQuestions(
-        grade,
-        selected.map((c) => ({ id: c.id, description: c.description })),
+          jurisdiction,
+          ...diagnosticUserContext(grade),
+          learning_components: componentPayload,
+        }),
+      });
+
+      questions = (grok.questions ?? [])
+        .map((q, i) => {
+          const target =
+            q.target_component_id &&
+            selected.some((c) => c.id === q.target_component_id)
+              ? q.target_component_id
+              : selected[i % selected.length].id;
+          const type =
+            q.type === "short_answer" ? "short_answer" : "multiple_choice";
+          return {
+            id: `q${i + 1}`,
+            question: String(q.question ?? "").trim(),
+            type,
+            options:
+              type === "multiple_choice"
+                ? (q.options ?? []).map(String).slice(0, 4)
+                : undefined,
+            correct_answer: String(q.correct_answer ?? "").trim(),
+            target_component_id: target,
+            explanation: String(q.explanation ?? "").trim(),
+          } satisfies DiagnosticQuestion;
+        })
+        .filter((q) => q.question && q.correct_answer);
+    } catch (err) {
+      logError("Diagnostic model failed", err);
+      return NextResponse.json(
+        { error: "The model did not return a diagnostic. No substitute questions were created." },
+        { status: 503 },
       );
     }
 
     if (questions.length < 6) {
-      questions = fallbackQuestions(
-        grade,
-        selected.map((c) => ({ id: c.id, description: c.description })),
+      return NextResponse.json(
+        { error: "The model did not return enough real questions. No substitute questions were created." },
+        { status: 503 },
       );
     }
 

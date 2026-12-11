@@ -4,6 +4,7 @@ import { connection, NextResponse } from "next/server";
 import { dbEnabled, getDatabaseUrl, sessionStoreKind } from "@/lib/db/client";
 import { NODES_PATH, RELATIONSHIPS_PATH } from "@/lib/data/paths";
 import { readJsonlFirstLine } from "@/lib/data/read-jsonl";
+import { llmCacheStats } from "@/lib/llm-cache";
 import { sanitizeDbError } from "@/lib/sanitize-error";
 import {
   isServerKeyFallbackEnabled,
@@ -92,6 +93,7 @@ export async function GET() {
     ...(dbError ? { dbError } : {}),
     serverTestKeyEnabled: isServerTestKeyEnabled(),
     serverKeyFallbackEnabled: isServerKeyFallbackEnabled(),
+    llmCache: llmCacheStats(),
     env: {
       hasOpenAiKey: Boolean(process.env.OPENAI_API_KEY?.trim()),
       hasXaiKey: Boolean(process.env.XAI_API_KEY?.trim()),

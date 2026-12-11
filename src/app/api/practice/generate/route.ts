@@ -22,21 +22,6 @@ type LlmQuiz = {
   }>;
 };
 
-function fallbackQuiz(
-  componentId: string,
-  description: string,
-  grade: string,
-): PracticeQuestion[] {
-  return [1, 2, 3].map((n) => ({
-    id: `p${n}`,
-    question: `Quick check ${n} (Grade ${grade}): Show you understand — ${description}`,
-    type: "short_answer" as const,
-    correct_answer: "See explanation",
-    target_component_id: componentId,
-    explanation: `This checks: ${description}`,
-  }));
-}
-
 export async function POST(request: NextRequest) {
   return withLlmRequestKey(request, async () => {
   try {
@@ -65,11 +50,16 @@ export async function POST(request: NextRequest) {
     const resolved = resolveSkillLabel(session, componentId);
     const description = resolved === componentId && hinted ? hinted : resolved;
     const priority = resolvePriorityContext(session, componentId);
-    let questions = fallbackQuiz(componentId, description, session.grade);
+    if (!hasLlmKey()) {
+      return NextResponse.json(
+        { error: "A real quiz needs a model key. This app will not invent questions or answers." },
+        { status: 503 },
+      );
+    }
 
-    if (hasLlmKey()) {
-      try {
-        const llm = await callLlmJson<LlmQuiz>({
+    let questions: PracticeQuestion[] = [];
+    try {
+      const llm = await callLlmJson<LlmQuiz>({
           system: `You write a SHORT student-facing quick quiz for ONE math skill.
 Audience: the student. Friendly wording. US grade-appropriate.
 Return ONLY JSON:
@@ -110,9 +100,18 @@ Rules:
           .filter((q) => q.question && q.correct_answer);
 
         if (parsed.length >= 3) questions = parsed.slice(0, 5);
-      } catch (err) {
-        logError("Quiz LLM failed, using fallback", err);
-      }
+    } catch (err) {
+      logError("Quiz model failed", err);
+      return NextResponse.json(
+        { error: "The model did not return a quiz. No substitute questions were created." },
+        { status: 503 },
+      );
+    }
+    if (questions.length < 3) {
+      return NextResponse.json(
+        { error: "The model did not return enough real questions. No substitute questions were created." },
+        { status: 503 },
+      );
     }
 
     await cacheQuiz(sessionId, componentId, { description, questions });

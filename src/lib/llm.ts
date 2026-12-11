@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { NextResponse } from "next/server";
+import { llmCacheKey, readLlmCache, writeLlmCache } from "./llm-cache";
 import { redactSecretString } from "./log-safe";
 import {
   isServerTestKeyEnabled,
@@ -137,9 +138,19 @@ export async function callLlmJson<T>(params: {
   const model =
     params.model ?? (baseUrl.includes("x.ai") ? "grok-3" : getModel());
 
+  const temperature = params.temperature ?? 0.4;
+  const key = llmCacheKey({
+    model,
+    system: params.system,
+    user: params.user,
+    temperature,
+  });
+  const cached = await readLlmCache<T>(key);
+  if (cached) return cached;
+
   const body = {
     model,
-    temperature: params.temperature ?? 0.4,
+    temperature,
     response_format: { type: "json_object" },
     messages: [
       { role: "system", content: params.system },
@@ -172,13 +183,16 @@ export async function callLlmJson<T>(params: {
     throw new Error("LLM API returned empty content");
   }
 
+  let parsed: T;
   try {
-    return JSON.parse(content) as T;
+    parsed = JSON.parse(content) as T;
   } catch {
     const match = content.match(/\{[\s\S]*\}/);
     if (!match) throw new Error("LLM response is not valid JSON");
-    return JSON.parse(match[0]) as T;
+    parsed = JSON.parse(match[0]) as T;
   }
+  await writeLlmCache(key, parsed);
+  return parsed;
 }
 
 /** @deprecated use callLlmJson */

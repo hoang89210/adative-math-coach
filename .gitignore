@@ -33,9 +33,17 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# local key spreadsheet — never deploy or commit
+API_KEY*.xlsx
+API_Key*.xlsx
+
 # local session / learner mastery store
 /data/sessions/
 /data/learners/
+
+# DeepTutor service runtime (separate process, not part of the Next app)
+/services/deeptutor/.venv/
+/services/deeptutor/runtime/
 
 
 # vercel

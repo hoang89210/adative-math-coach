@@ -1,0 +1,199 @@
+{
+  "source": "saved-sample",
+  "sourceNote": "Hand-written sample for the no-key demo. Not a model result.",
+  "grade": "4",
+  "jurisdiction": "Multi-State",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "A pizza is cut into 8 equal slices. You eat 3 slices. What fraction of the pizza is left?",
+      "type": "multiple_choice",
+      "options": ["A) 3/8", "B) 5/8", "C) 3/5", "D) 8/3"],
+      "correct_answer": "B) 5/8",
+      "target_component_id": "demo-4-fractions",
+      "explanation": "8 - 3 = 5 slices left, so 5/8 of the pizza remains."
+    },
+    {
+      "id": "q2",
+      "question": "Which fraction is greater: 1/2 or 3/8?",
+      "type": "multiple_choice",
+      "options": ["A) 1/2", "B) 3/8", "C) They are equal", "D) Cannot tell"],
+      "correct_answer": "A) 1/2",
+      "target_component_id": "demo-4-compare",
+      "explanation": "1/2 = 4/8, and 4/8 is greater than 3/8."
+    },
+    {
+      "id": "q3",
+      "question": "What is 24 × 3?",
+      "type": "multiple_choice",
+      "options": ["A) 62", "B) 72", "C) 27", "D) 48"],
+      "correct_answer": "B) 72",
+      "target_component_id": "demo-4-multiply",
+      "explanation": "20 × 3 = 60 and 4 × 3 = 12, so 72."
+    },
+    {
+      "id": "q4",
+      "question": "A rectangle is 6 cm long and 4 cm wide. What is its area?",
+      "type": "multiple_choice",
+      "options": ["A) 10 cm²", "B) 20 cm²", "C) 24 cm²", "D) 64 cm²"],
+      "correct_answer": "C) 24 cm²",
+      "target_component_id": "demo-4-area",
+      "explanation": "Area = length × width = 6 × 4 = 24."
+    },
+    {
+      "id": "q5",
+      "question": "What is 1,000 − 250?",
+      "type": "short_answer",
+      "correct_answer": "750",
+      "target_component_id": "demo-4-subtract",
+      "explanation": "1,000 − 250 = 750."
+    },
+    {
+      "id": "q6",
+      "question": "Which number is 10 times 36?",
+      "type": "multiple_choice",
+      "options": ["A) 46", "B) 360", "C) 306", "D) 3.6"],
+      "correct_answer": "B) 360",
+      "target_component_id": "demo-4-place",
+      "explanation": "Multiplying by 10 shifts 36 one place left: 360."
+    }
+  ],
+  "components": [
+    { "id": "demo-4-fractions", "description": "Find a fraction of a whole that is left" },
+    { "id": "demo-4-compare", "description": "Compare fractions with the same whole" },
+    { "id": "demo-4-multiply", "description": "Multiply a two-digit number by a one-digit number" },
+    { "id": "demo-4-area", "description": "Find the area of a rectangle" },
+    { "id": "demo-4-subtract", "description": "Subtract from 1,000" },
+    { "id": "demo-4-place", "description": "Multiply by 10 using place value" }
+  ],
+  "roadmap": {
+    "coachIntro": "You finished the Grade 4 check. Here is a clear order for what to practice next.",
+    "gradeBand": "3-5",
+    "summary": "This saved sample shows a Grade 4 plan. Fraction comparison comes before harder fraction work. The map below is a sample, not this attempt saved to an account.",
+    "strengthsToKeep": ["Multiply a two-digit number by a one-digit number"],
+    "nextCheckpoint": "After the fraction foundation feels steady, try one comparison problem without a hint.",
+    "priorities": [
+      {
+        "order": 1,
+        "componentId": "demo-4-fractions",
+        "skill": "Find a fraction of a whole that is left",
+        "whyNow": "Start here. Comparing fractions is shaky if the whole is unclear.",
+        "masteryLooksLike": "You can say how many equal parts are left and write that fraction.",
+        "studyMoves": ["Study one worked example and name each step.", "Do 2 problems with a hint, then 1 without looking back."],
+        "dependsOn": [],
+        "priority": "high",
+        "standardCodes": ["4.NF.1"]
+      },
+      {
+        "order": 2,
+        "componentId": "demo-4-compare",
+        "skill": "Compare fractions with the same whole",
+        "whyNow": "Next, rebuild comparison after the whole is clear.",
+        "masteryLooksLike": "You can explain why 1/2 is greater than 3/8.",
+        "studyMoves": ["Draw the same whole twice.", "Write one sentence about a mistake to avoid."],
+        "dependsOn": ["4.NF.1"],
+        "priority": "medium",
+        "standardCodes": ["4.NF.2"]
+      }
+    ]
+  },
+  "mastery": {
+    "mode": "session",
+    "store": "session",
+    "persisted": false,
+    "heatmap": [
+      {
+        "standardId": "demo-4-nf1",
+        "code": "4.NF.1",
+        "description": "Explain a fraction as equal parts of a whole",
+        "summary": { "alpha": 2, "beta": 3, "n": 3, "mean": 0.4, "lower80": 0.2, "correct": 1, "wrong": 2, "state": "gap" },
+        "cells": [
+          {
+            "lcId": "demo-4-fractions",
+            "description": "Find a fraction of a whole that is left",
+            "summary": { "alpha": 2, "beta": 3, "n": 3, "mean": 0.4, "lower80": 0.2, "correct": 1, "wrong": 2, "state": "gap" }
+          }
+        ]
+      },
+      {
+        "standardId": "demo-4-nf2",
+        "code": "4.NF.2",
+        "description": "Compare two fractions",
+        "summary": { "alpha": 2, "beta": 2, "n": 2, "mean": 0.5, "lower80": 0.25, "correct": 1, "wrong": 1, "state": "learning" },
+        "cells": [
+          {
+            "lcId": "demo-4-compare",
+            "description": "Compare fractions with the same whole",
+            "summary": { "alpha": 2, "beta": 2, "n": 2, "mean": 0.5, "lower80": 0.25, "correct": 1, "wrong": 1, "state": "learning" }
+          }
+        ]
+      },
+      {
+        "standardId": "demo-4-nbt",
+        "code": "4.NBT.5",
+        "description": "Multiply multi-digit numbers",
+        "summary": { "alpha": 4, "beta": 2, "n": 4, "mean": 0.8, "lower80": 0.55, "correct": 3, "wrong": 1, "state": "mastered" },
+        "cells": [
+          {
+            "lcId": "demo-4-multiply",
+            "description": "Multiply a two-digit number by a one-digit number",
+            "summary": { "alpha": 4, "beta": 2, "n": 4, "mean": 0.8, "lower80": 0.55, "correct": 3, "wrong": 1, "state": "mastered" }
+          }
+        ]
+      }
+    ],
+    "rootGaps": [
+      {
+        "kind": "review",
+        "suggestion": "Practice equal parts of a whole before comparing fractions.",
+        "target": { "standardId": "demo-4-nf2", "label": "4.NF.2", "description": "Compare two fractions" },
+        "root": {
+          "standardId": "demo-4-nf1",
+          "label": "4.NF.1",
+          "description": "Explain a fraction as equal parts of a whole",
+          "state": "gap",
+          "mean": 0.4,
+          "n": 3,
+          "lcId": "demo-4-fractions",
+          "lcDescription": "Find a fraction of a whole that is left"
+        },
+        "checkPrereqs": [],
+        "depth": 1,
+        "path": [
+          { "standardId": "demo-4-nf1", "label": "4.NF.1" },
+          { "standardId": "demo-4-nf2", "label": "4.NF.2" }
+        ],
+        "pathSources": ["real"],
+        "dataSource": "real",
+        "diagnostics": []
+      }
+    ],
+    "lcCount": 3,
+    "thresholds": {
+      "masteredMinMean": 0.7,
+      "masteredMinN": 3,
+      "gapMaxMean": 0.5,
+      "gapMinN": 2,
+      "insufficientBelowN": 2
+    },
+    "prereqData": {
+      "source": "saved-sample",
+      "edgeCount": 1,
+      "alignmentCount": 0,
+      "heuristicFallback": "not used in this sample"
+    }
+  },
+  "practice": {
+    "demo-4-fractions": [
+      {
+        "id": "p1",
+        "question": "A bar is split into 6 equal parts. You shade 2. What fraction is not shaded?",
+        "type": "multiple_choice",
+        "options": ["A) 2/6", "B) 4/6", "C) 6/2", "D) 2/4"],
+        "correct_answer": "B) 4/6",
+        "target_component_id": "demo-4-fractions",
+        "explanation": "4 of the 6 equal parts are not shaded."
+      }
+    ]
+  }
+}

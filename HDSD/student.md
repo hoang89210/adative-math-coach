@@ -4,6 +4,14 @@ App này là một gia sư toán. Nó không dạy cả cuốn sách một lúc.
 
 Giao diện đang dùng tiếng Anh. Tài liệu này giải thích bằng tiếng Việt.
 
+## Thử không cần key
+
+Bấm **Try Demo — no key** trên trang chủ, hoặc mở `/?demo=1`.
+
+Demo dùng mẫu đã lưu cho lớp 4, 7, hoặc 10. Không gọi AI, không tạo hồ sơ, không ghi điểm. Banner sẽ nói đây không phải kết quả model đang nghĩ mới. Lớp khác được đưa về mẫu gần nhất.
+
+Muốn đề do model viết thì cần key. Demo không dùng để kết luận đề AI tốt hay kém.
+
 ## Trước khi bắt đầu
 
 1. Mở trang chủ.

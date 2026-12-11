@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ApiKeyPanel } from "@/components/ApiKeyPanel";
+import { DemoBanner } from "@/components/DemoBanner";
 import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch, getStoredOpenAiKey, isUsingServerTestKey } from "@/lib/client-api-key";
+import { demoPackUrl, nearestDemoGrade } from "@/lib/demo";
+import { rememberLearnerCode } from "@/lib/learner-code";
 import { GRADE_BANDS, GRADES_K12, gradeLabel } from "@/lib/grades";
 
 export default function Home() {
@@ -25,10 +28,14 @@ export default function Home() {
   const [learnerMsg, setLearnerMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
 
   useEffect(() => {
     const saved = sessionStorage.getItem("selectedJurisdiction");
     if (saved) setJurisdiction(saved);
+    if (new URLSearchParams(window.location.search).get("demo") === "1") {
+      setDemoMode(true);
+    }
     void fetch("/api/standards/jurisdictions")
       .then((res) => res.json())
       .then((json) => {
@@ -81,18 +88,44 @@ export default function Home() {
     }
   }
 
-  async function startDiagnostic() {
+  async function startDemo() {
+    setDemoMode(true);
     setLoading(true);
     setError(null);
     try {
+      const packGrade = nearestDemoGrade(grade);
+      const res = await fetch(demoPackUrl(grade));
+      if (!res.ok) throw new Error("Demo sample is missing");
+      const pack = await res.json();
+      sessionStorage.setItem("demoMode", "1");
+      sessionStorage.setItem(
+        "diagnosticTest",
+        JSON.stringify({
+          ...pack,
+          demo: true,
+          snappedFrom: grade === packGrade ? undefined : grade,
+        }),
+      );
+      router.push("/test");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setLoading(false);
+    }
+  }
+
+  async function startDiagnostic() {
+    if (demoMode) {
+      await startDemo();
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    sessionStorage.removeItem("demoMode");
+    try {
       if (!getStoredOpenAiKey() && !isUsingServerTestKey()) {
-        const cont = window.confirm(
-          "No OpenAI key saved on this device. Continue anyway? (AI questions need a key — paste one in the yellow box above, or the server key if configured.)",
-        );
-        if (!cont) {
-          setLoading(false);
-          return;
-        }
+        setError("A real diagnostic needs a key. Use Demo for a saved sample. This app will not invent questions.");
+        setLoading(false);
+        return;
       }
       const res = await apiFetch("/api/diagnostic/generate", {
         method: "POST",
@@ -112,7 +145,7 @@ export default function Home() {
       );
       if (learnerId) sessionStorage.setItem("learnerId", learnerId);
       if (learnerToken) sessionStorage.setItem("learnerToken", learnerToken);
-      if (learnerCode) sessionStorage.setItem("learnerCode", learnerCode);
+      if (learnerCode) rememberLearnerCode(learnerCode);
       router.push("/test");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -145,6 +178,9 @@ export default function Home() {
             practice, journey map.
           </p>
           <p className="mt-4 text-xs text-zinc-500">Start below ↓</p>
+          <Link href="/parent" className="mt-2 inline-block text-sm font-semibold text-emerald-800">
+            Parent view →
+          </Link>
         </div>
         <Link
           href="/teacher"
@@ -180,6 +216,9 @@ export default function Home() {
       <ApiKeyPanel />
 
       <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+        {demoMode && (
+          <DemoBanner note="Grades other than 4, 7, and 10 use the nearest saved sample." />
+        )}
         <FlowStepper step="start" />
         <h2 className="mt-4 text-lg font-semibold text-zinc-900">
           Student · start diagnostic (K–12)
@@ -276,6 +315,7 @@ export default function Home() {
                   setLearnerId(j.learnerId);
                   setLearnerToken(j.learnerToken ?? null);
                   setLearnerCode(j.publicCode);
+                  rememberLearnerCode(j.publicCode);
                   setLearnerMsg(
                     `Save your code ${j.publicCode} and PIN — needed to continue later.`,
                   );
@@ -314,6 +354,7 @@ export default function Home() {
                   setLearnerId(j.learnerId);
                   setLearnerToken(j.learnerToken ?? null);
                   setLearnerCode(j.publicCode);
+                  rememberLearnerCode(j.publicCode);
                   setLearnerMsg(`Signed in as ${j.publicCode}`);
                 } catch (e) {
                   setLearnerMsg(e instanceof Error ? e.message : String(e));
@@ -357,8 +398,16 @@ export default function Home() {
         <button
           type="button"
           disabled={loading}
+          onClick={() => void startDemo()}
+          className="mt-6 w-full rounded-xl border border-amber-400 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950"
+        >
+          Try Demo — no key
+        </button>
+        <button
+          type="button"
+          disabled={loading}
           onClick={startDiagnostic}
-          className="mt-6 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-3 w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading
             ? `Generating ${gradeLabel(grade)} diagnostic…`

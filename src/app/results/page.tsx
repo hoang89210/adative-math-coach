@@ -2,12 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ApiKeyPanel } from "@/components/ApiKeyPanel";
+import { withScaffoldSteps } from "@/lib/scaffolding";
+import { AskTutor } from "@/components/AskTutor";
+import { DemoBanner } from "@/components/DemoBanner";
+import { ScaffoldWalk } from "@/components/ScaffoldWalk";
 import { FlowStepper } from "@/components/FlowStepper";
 import { LcMasterySection } from "@/components/LcMasterySection";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
+import { demoStudySheet } from "@/lib/demo";
 import { getCoachIntro } from "@/lib/prompts";
+import type { MasteryApiResponse } from "@/components/LcMasterySection";
 import type {
   CoachPriority,
   GradeResult,
@@ -35,6 +41,10 @@ type ResultsPayload = {
   coverage?: CoverageSnap | null;
   /** grade route could not verify the learner sign-in -> not saved to the learner */
   learnerNotSaved?: boolean;
+  demo?: boolean;
+  demoNote?: string;
+  mastery?: MasteryApiResponse;
+  demoPractice?: Record<string, PracticeQuestion[]>;
 };
 
 type ActivePanel =
@@ -112,6 +122,11 @@ export default function ResultsPage() {
     }>;
   } | null>(null);
 
+  useEffect(() => {
+    if (panel?.kind !== "sheet") return;
+    document.getElementById("study-sheet")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [panel]);
+
   if (missing) {
     router.replace("/");
   }
@@ -188,6 +203,22 @@ export default function ResultsPage() {
     setLoadingKey(key);
     resetTransient();
     setPanel(null);
+    if (data?.demo) {
+      const questions = data.demoPractice?.[p.componentId];
+      if (!questions?.length) {
+        setError("No saved sample practice for this skill.");
+        setLoadingKey(null);
+        return;
+      }
+      setPanel({
+        kind: "quiz",
+        componentId: p.componentId,
+        skill: p.skill,
+        questions,
+      });
+      setLoadingKey(null);
+      return;
+    }
     try {
       const res = await apiFetch("/api/practice/generate", {
         method: "POST",
@@ -219,6 +250,15 @@ export default function ResultsPage() {
     resetTransient();
     setPanel(null);
     try {
+      if (data?.demo) {
+        setPanel({
+          kind: "sheet",
+          componentId: p.componentId,
+          skill: p.skill,
+          sheet: withScaffoldSteps(demoStudySheet(p)),
+        });
+        return;
+      }
       const res = await apiFetch("/api/study-sheet/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -318,6 +358,7 @@ export default function ResultsPage() {
 
   return (
     <main className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-8 px-6 py-12">
+      {data.demo && <DemoBanner note={data.demoNote} />}
       <ApiKeyPanel compact />
       <FlowStepper step="plan" />
       <div className="space-y-2">
@@ -346,12 +387,16 @@ export default function ResultsPage() {
           <span className="rounded-lg bg-zinc-100 px-2.5 py-1 font-mono text-xs font-semibold text-zinc-800">
             Code {shortCode}
           </span>
+          {!data.demo && (
           <Link
             href="/progress"
             className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white"
           >
             Progress
           </Link>
+          )}
+          {!data.demo && (
+          <>
           <Link
             href={teacherBase}
             className="rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-semibold text-white"
@@ -375,18 +420,21 @@ export default function ResultsPage() {
           <span className="text-[11px] text-zinc-500">
             Share with a teacher or helper
           </span>
+          </>
+          )}
         </div>
       </div>
 
       <LcMasterySection
         request={{
-          sessionId: data.sessionId,
+          sessionId: data.demo ? undefined : data.sessionId,
           jurisdiction: result.jurisdiction,
         }}
+        snapshot={data.demo ? data.mastery : undefined}
         showHeatmap
         showRootGaps
         title="Where you are"
-        practice={{ sessionId: data.sessionId }}
+        practice={data.demo ? undefined : { sessionId: data.sessionId }}
       />
 
       {journeyOpen && (
@@ -662,6 +710,9 @@ export default function ResultsPage() {
                       ? "Making sheet…"
                       : "Study sheet"}
                   </button>
+                  <p className="w-full text-xs text-zinc-500">
+                    The study sheet opens on this page, below the plan. It does not open a new screen.
+                  </p>
                   <button
                     type="button"
                     disabled={!!loadingKey}
@@ -912,7 +963,7 @@ export default function ResultsPage() {
       )}
 
       {panel?.kind === "sheet" && (
-        <section className="rounded-2xl border border-violet-200 bg-violet-50/30 p-6">
+        <section id="study-sheet" className="rounded-2xl border border-violet-200 bg-violet-50/30 p-6">
           <h2 className="text-lg font-semibold text-zinc-900">
             {panel.sheet.title}
           </h2>
@@ -953,6 +1004,13 @@ export default function ResultsPage() {
               {panel.sheet.encouragement}
             </p>
           </div>
+          <ScaffoldWalk
+            componentId={panel.componentId}
+            steps={withScaffoldSteps(panel.sheet).steps ?? []}
+            solution={panel.sheet.workedExample.solution}
+            demo={data.demo}
+          />
+          <AskTutor sheet={panel.sheet} />
         </section>
       )}
 

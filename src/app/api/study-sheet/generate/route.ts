@@ -14,6 +14,7 @@ import {
   resolvePriorityContext,
   resolveSkillLabel,
 } from "@/lib/session-skill";
+import { SCAFFOLD_STEP_RULES, takeModelSteps, withScaffoldSteps } from "@/lib/scaffolding";
 import type { StudySheet } from "@/lib/types/quiz";
 
 type LlmStudySheet = {
@@ -24,6 +25,7 @@ type LlmStudySheet = {
   commonMistakes?: string[];
   tryOnYourOwnTips?: string[];
   encouragement?: string;
+  steps?: unknown;
 };
 
 function fallbackSheet(skill: string, grade: string): StudySheet {
@@ -80,7 +82,7 @@ export async function POST(request: NextRequest) {
           sessionId,
           componentId,
           skill,
-          sheet: cached,
+          sheet: withScaffoldSteps(cached),
           cached: true,
         });
       }
@@ -103,12 +105,16 @@ Return ONLY JSON:
   "workedExample": {"problem":"...","solution":"short step-by-step"},
   "commonMistakes": ["2-3 items"],
   "tryOnYourOwnTips": ["2-3 short tips, not a list of 20 problems"],
-  "encouragement": "1 short sentence"
+  "encouragement": "1 short sentence",
+  "steps": [
+    {"instruction":"what to do","hint":"a nudge that does not contain the answer","expected":"the result of that operation"}
+  ]
 }
 Rules:
 - No diagrams required
 - Keep solution steps short
-- Do not invent multi-day units or teacher scripts`,
+- Do not invent multi-day units or teacher scripts
+- ${SCAFFOLD_STEP_RULES}`,
           user: JSON.stringify({
             grade: session.grade,
             componentId,
@@ -140,6 +146,11 @@ Rules:
             .filter(Boolean)
             .slice(0, 4),
           encouragement: String(llm.encouragement ?? sheet.encouragement),
+          steps: takeModelSteps(
+            String(llm.workedExample?.problem ?? sheet.workedExample.problem),
+            String(llm.workedExample?.solution ?? sheet.workedExample.solution),
+            llm.steps,
+          ),
         };
 
         if (parsed.keyIdea && parsed.workedExample.problem) {
@@ -150,6 +161,7 @@ Rules:
       }
     }
 
+    sheet = withScaffoldSteps(sheet);
     await cacheStudySheet(sessionId, componentId, sheet);
     return NextResponse.json({
       sessionId,

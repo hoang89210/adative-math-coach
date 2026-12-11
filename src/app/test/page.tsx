@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { DemoBanner } from "@/components/DemoBanner";
 import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
+import { scoreDemoAnswers } from "@/lib/demo";
 import type { DiagnosticTest } from "@/lib/types/quiz";
 
 function readTest(): DiagnosticTest | null {
@@ -59,6 +61,37 @@ export default function TestPage() {
   async function submitAll() {
     setSubmitting(true);
     setError(null);
+    const demoTest = currentTest as DiagnosticTest & {
+      demo?: boolean;
+      roadmap?: unknown;
+      mastery?: unknown;
+      practice?: unknown;
+      snappedFrom?: string;
+      sourceNote?: string;
+    };
+    if (demoTest.demo) {
+      const scored = scoreDemoAnswers(
+        currentTest.questions,
+        Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer })),
+        currentTest.components,
+      );
+      sessionStorage.setItem(
+        "resultsPayload",
+        JSON.stringify({
+          demo: true,
+          sessionId: "demo",
+          result: { ...scored, grade: currentTest.grade },
+          roadmap: demoTest.roadmap,
+          mastery: demoTest.mastery,
+          demoPractice: demoTest.practice,
+          demoNote: demoTest.snappedFrom
+            ? `Showing the Grade ${currentTest.grade} sample because Grade ${demoTest.snappedFrom} has no saved pack.`
+            : undefined,
+        }),
+      );
+      router.push("/results");
+      return;
+    }
     try {
       const payload = {
         grade: currentTest.grade,
@@ -120,6 +153,7 @@ export default function TestPage() {
 
   return (
     <main className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-6 px-6 py-12">
+      {(currentTest as { demo?: boolean }).demo && <DemoBanner />}
       <FlowStepper step="check" />
       <div className="flex items-center justify-between gap-4">
         <div>

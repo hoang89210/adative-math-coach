@@ -119,6 +119,16 @@ export type PracticeQuestion = {
   explanation: string;
 };
 
+export type ScaffoldStep = {
+  stepId: number;
+  instruction: string;
+  /** Shown only after delaySeconds. Must not be the expected answer. */
+  hint: string;
+  expected: string;
+  delaySeconds: number;
+  source: "model" | "fallback";
+};
+
 export type StudySheet = {
   title: string;
   skillSummary: string;
@@ -130,4 +140,6 @@ export type StudySheet = {
   commonMistakes: string[];
   tryOnYourOwnTips: string[];
   encouragement: string;
+  /** Optional support layer. The sheet still stands without these. */
+  steps?: ScaffoldStep[];
 };

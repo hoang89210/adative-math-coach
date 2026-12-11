@@ -1,0 +1,175 @@
+{
+  "source": "saved-sample",
+  "sourceNote": "Hand-written sample for the no-key demo. Not a model result.",
+  "grade": "10",
+  "jurisdiction": "Multi-State",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "A linear function has f(2) = 7 and a slope of 3. What is f(5)?",
+      "type": "multiple_choice",
+      "options": ["A) 10", "B) 13", "C) 16", "D) 21"],
+      "correct_answer": "C) 16",
+      "target_component_id": "demo-10-linear",
+      "explanation": "From x = 2 to x = 5 is 3 steps. 3 × 3 = 9, and 7 + 9 = 16."
+    },
+    {
+      "id": "q2",
+      "question": "Which expression is equivalent to (x + 3)(x − 3)?",
+      "type": "multiple_choice",
+      "options": ["A) x² − 9", "B) x² + 9", "C) x² − 6x + 9", "D) x² + 6x − 9"],
+      "correct_answer": "A) x² − 9",
+      "target_component_id": "demo-10-factor",
+      "explanation": "This is a difference of squares: x² − 3²."
+    },
+    {
+      "id": "q3",
+      "question": "The graph of y = 2x + 1 is shifted up 4 units. What is the new equation?",
+      "type": "multiple_choice",
+      "options": ["A) y = 2x + 5", "B) y = 6x + 1", "C) y = 2x − 3", "D) y = 2(x + 4) + 1"],
+      "correct_answer": "A) y = 2x + 5",
+      "target_component_id": "demo-10-transform",
+      "explanation": "A vertical shift up 4 adds 4 to the output: 1 + 4 = 5."
+    },
+    {
+      "id": "q4",
+      "question": "A data set has values 2, 4, 4, 10. What is the mean?",
+      "type": "multiple_choice",
+      "options": ["A) 4", "B) 5", "C) 6", "D) 20"],
+      "correct_answer": "B) 5",
+      "target_component_id": "demo-10-stats",
+      "explanation": "(2 + 4 + 4 + 10) / 4 = 5."
+    },
+    {
+      "id": "q5",
+      "question": "Solve x² = 49. Give the positive solution.",
+      "type": "short_answer",
+      "correct_answer": "7",
+      "target_component_id": "demo-10-square",
+      "explanation": "The positive square root of 49 is 7."
+    },
+    {
+      "id": "q6",
+      "question": "If g(x) = x − 4 and g(a) = 6, what is a?",
+      "type": "multiple_choice",
+      "options": ["A) 2", "B) 6", "C) 10", "D) 24"],
+      "correct_answer": "C) 10",
+      "target_component_id": "demo-10-function",
+      "explanation": "a − 4 = 6, so a = 10."
+    }
+  ],
+  "components": [
+    { "id": "demo-10-linear", "description": "Use slope to evaluate a linear function" },
+    { "id": "demo-10-factor", "description": "Expand a difference of squares" },
+    { "id": "demo-10-transform", "description": "Shift a linear function vertically" },
+    { "id": "demo-10-stats", "description": "Find the mean of a small data set" },
+    { "id": "demo-10-square", "description": "Solve a simple square equation" },
+    { "id": "demo-10-function", "description": "Solve for an input of a function" }
+  ],
+  "roadmap": {
+    "coachIntro": "Your Grade 10 diagnostic points to a short, ordered plan. Start with the ideas that unlock the rest.",
+    "gradeBand": "9-12",
+    "summary": "This saved sample shows a Grade 10 plan. Slope and function notation come before transformations, because later items reuse that representation. The map is a sample, not an account record.",
+    "strengthsToKeep": ["Find the mean of a small data set"],
+    "nextCheckpoint": "Reassess slope and function notation before moving to a new representation.",
+    "priorities": [
+      {
+        "order": 1,
+        "componentId": "demo-10-linear",
+        "skill": "Use slope to evaluate a linear function",
+        "whyNow": "Start here. Later components reuse slope, so an early gap becomes a repeated miss.",
+        "masteryLooksLike": "You can move from a known point by the slope and state the reason for the step.",
+        "studyMoves": ["State the reason for each algebraic step.", "Record the misconception that produced the miss."],
+        "dependsOn": [],
+        "priority": "high",
+        "standardCodes": ["F-IF.6"]
+      }
+    ]
+  },
+  "mastery": {
+    "mode": "session",
+    "store": "session",
+    "persisted": false,
+    "heatmap": [
+      {
+        "standardId": "demo-10-if",
+        "code": "F-IF.6",
+        "description": "Calculate and interpret the average rate of change",
+        "summary": { "alpha": 2, "beta": 3, "n": 3, "mean": 0.4, "lower80": 0.2, "correct": 1, "wrong": 2, "state": "gap" },
+        "cells": [
+          {
+            "lcId": "demo-10-linear",
+            "description": "Use slope to evaluate a linear function",
+            "summary": { "alpha": 2, "beta": 3, "n": 3, "mean": 0.4, "lower80": 0.2, "correct": 1, "wrong": 2, "state": "gap" }
+          }
+        ]
+      },
+      {
+        "standardId": "demo-10-bf",
+        "code": "F-BF.3",
+        "description": "Identify the effect of a transformation",
+        "summary": { "alpha": 3, "beta": 2, "n": 3, "mean": 0.6, "lower80": 0.35, "correct": 2, "wrong": 1, "state": "learning" },
+        "cells": [
+          {
+            "lcId": "demo-10-transform",
+            "description": "Shift a linear function vertically",
+            "summary": { "alpha": 3, "beta": 2, "n": 3, "mean": 0.6, "lower80": 0.35, "correct": 2, "wrong": 1, "state": "learning" }
+          }
+        ]
+      }
+    ],
+    "rootGaps": [
+      {
+        "kind": "review",
+        "suggestion": "Secure slope before transformations that reuse it.",
+        "target": { "standardId": "demo-10-bf", "label": "F-BF.3", "description": "Identify the effect of a transformation" },
+        "root": {
+          "standardId": "demo-10-if",
+          "label": "F-IF.6",
+          "description": "Calculate and interpret rate of change",
+          "state": "gap",
+          "mean": 0.4,
+          "n": 3,
+          "lcId": "demo-10-linear",
+          "lcDescription": "Use slope to evaluate a linear function"
+        },
+        "checkPrereqs": [],
+        "depth": 1,
+        "path": [
+          { "standardId": "demo-10-if", "label": "F-IF.6" },
+          { "standardId": "demo-10-bf", "label": "F-BF.3" }
+        ],
+        "pathSources": ["real"],
+        "dataSource": "real",
+        "diagnostics": []
+      }
+    ],
+    "lcCount": 2,
+    "thresholds": {
+      "masteredMinMean": 0.7,
+      "masteredMinN": 3,
+      "gapMaxMean": 0.5,
+      "gapMinN": 2,
+      "insufficientBelowN": 2
+    },
+    "prereqData": {
+      "source": "saved-sample",
+      "edgeCount": 1,
+      "alignmentCount": 0,
+      "heuristicFallback": "not used in this sample"
+    }
+  },
+  "practice": {
+    "demo-10-linear": [
+      {
+        "id": "p1",
+        "question": "A linear function has f(1) = 4 and slope 2. What is f(4)?",
+        "type": "multiple_choice",
+        "options": ["A) 6", "B) 8", "C) 10", "D) 12"],
+        "correct_answer": "C) 10",
+        "target_component_id": "demo-10-linear",
+        "explanation": "Three steps of slope 2 add 6 to 4."
+      }
+    ]
+  }
+}

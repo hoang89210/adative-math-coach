@@ -16,6 +16,7 @@ import {
   resolvePriorityContext,
   resolveSkillLabel,
 } from "@/lib/session-skill";
+import { SCAFFOLD_STEP_RULES, takeModelSteps, withScaffoldSteps } from "@/lib/scaffolding";
 import { generateDifferentiation } from "@/lib/skills/differentiate";
 import type { StudySheet } from "@/lib/types/quiz";
 
@@ -27,6 +28,7 @@ type LlmStudySheet = {
   commonMistakes?: string[];
   tryOnYourOwnTips?: string[];
   encouragement?: string;
+  steps?: unknown;
 };
 
 async function ensureStudySheet(params: {
@@ -58,8 +60,9 @@ async function ensureStudySheet(params: {
     try {
       const llm = await callLlmJson<LlmStudySheet>({
         system: `Write a SHORT student math study sheet JSON for one skill.
-Fields: title, skillSummary, keyIdea, workedExample{problem,solution}, commonMistakes[], tryOnYourOwnTips[], encouragement.
-No full lesson plan.`,
+Fields: title, skillSummary, keyIdea, workedExample{problem,solution}, commonMistakes[], tryOnYourOwnTips[], encouragement, steps[{instruction,hint,expected}].
+No full lesson plan.
+${SCAFFOLD_STEP_RULES}`,
         user: JSON.stringify({
           grade: params.grade,
           skill: params.skill,
@@ -87,12 +90,18 @@ No full lesson plan.`,
           .map(String)
           .slice(0, 4),
         encouragement: String(llm.encouragement ?? sheet.encouragement),
+        steps: takeModelSteps(
+          String(llm.workedExample?.problem ?? sheet.workedExample.problem),
+          String(llm.workedExample?.solution ?? sheet.workedExample.solution),
+          llm.steps,
+        ),
       };
     } catch (err) {
       logError("Auto study sheet for diff failed", err);
     }
   }
 
+  sheet = withScaffoldSteps(sheet);
   await cacheStudySheet(params.sessionId, params.componentId, sheet);
   return sheet;
 }
