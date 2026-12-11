@@ -87,6 +87,8 @@ export async function GET() {
   const ok = Boolean(okContent && (okDb === true || (okDb === null && storeFallbackOk)));
 
   return NextResponse.json({
+    // Deploy commit (short SHA) so QA can tell which build answered; null outside Vercel. Not a secret.
+    commit: deployCommit(),
     ok,
     okContent,
     okDb,
@@ -124,4 +126,10 @@ export async function GET() {
       readOk: readError === null,
     },
   });
+}
+
+/** Short git SHA of the deployed commit (VERCEL_GIT_COMMIT_SHA), or null when not set. */
+export function deployCommit(): string | null {
+  const sha = process.env.VERCEL_GIT_COMMIT_SHA?.trim() ?? "";
+  return /^[0-9a-f]{7,40}$/i.test(sha) ? sha.slice(0, 7) : null;
 }
