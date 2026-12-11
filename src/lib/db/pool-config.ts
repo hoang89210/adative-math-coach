@@ -82,6 +82,10 @@ export function buildPoolConfig(
     };
   }
 
+  // L3 (documented): sslmode=verify-full / verify-ca / require / no-verify all end up here unless
+  // DATABASE_CA_CERT is set. With DATABASE_CA_CERT the certificate IS verified (see above).
+  // Without it, remote connections are encrypted but the server certificate is NOT verified:
+  // needed for the Supabase pooler chain. Set DATABASE_CA_CERT to turn verification on.
   // TODO: honor sslmode=verify-full / verify-ca with the platform CA store
   // when no DATABASE_CA_CERT is set. Until then, remote connections encrypt
   // but do not verify — required for the Supabase pooler cert chain.

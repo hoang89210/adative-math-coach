@@ -1,39 +1,40 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DemoBanner } from "@/components/DemoBanner";
 import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
+import { useSessionJson } from "@/lib/use-session-json";
 import { scoreDemoAnswers } from "@/lib/demo";
-import type { DiagnosticTest } from "@/lib/types/quiz";
-
-function readTest(): DiagnosticTest | null {
-  if (typeof window === "undefined") return null;
-  const raw = sessionStorage.getItem("diagnosticTest");
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as DiagnosticTest;
-  } catch {
-    return null;
-  }
-}
+import type { DiagnosticQuestion, DiagnosticTest } from "@/lib/types/quiz";
 
 export default function TestPage() {
   const router = useRouter();
-  const [test] = useState<DiagnosticTest | null>(() => readTest());
+  const { value: test, missing } = useSessionJson<DiagnosticTest>("diagnosticTest");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [index, setIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [missing] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return readTest() === null;
-  });
 
-  if (missing) {
-    router.replace("/");
+  // B-2: /test can be restored from the router cache with the state of an earlier test (demo:
+  // last question, "Scoring…" stuck). Reset the per-test state whenever the stored test changes.
+  const testKey = test ? JSON.stringify(test) : null;
+  const [seenTestKey, setSeenTestKey] = useState(testKey);
+  if (seenTestKey !== testKey) {
+    setSeenTestKey(testKey);
+    if (testKey !== null) {
+      setAnswers({});
+      setIndex(0);
+      setSubmitting(false);
+      setError(null);
+    }
   }
+
+  // Redirect from an effect: calling router.replace during render hangs the page.
+  useEffect(() => {
+    if (missing) router.replace("/");
+  }, [missing, router]);
 
   const question = useMemo(
     () => (test ? test.questions[index] : null),
@@ -70,8 +71,12 @@ export default function TestPage() {
       sourceNote?: string;
     };
     if (demoTest.demo) {
+      // Demo sample packs carry their own answers (client-side scoring only);
+      // real diagnostics never do (answer key stays on the server, C3).
       const scored = scoreDemoAnswers(
-        currentTest.questions,
+        currentTest.questions.filter(
+          (q): q is DiagnosticQuestion => typeof q.correct_answer === "string",
+        ),
         Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer })),
         currentTest.components,
       );
@@ -104,6 +109,7 @@ export default function TestPage() {
           undefined,
         learnerToken: sessionStorage.getItem("learnerToken") || undefined,
         questions: currentTest.questions,
+        answerKey: currentTest.answerKey,
         components: currentTest.components,
         answers: Object.entries(answers).map(([questionId, answer]) => ({
           questionId,
@@ -155,6 +161,18 @@ export default function TestPage() {
     <main className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-6 px-6 py-12">
       {(currentTest as { demo?: boolean }).demo && <DemoBanner />}
       <FlowStepper step="check" />
+      {(currentTest as { jurisdictionSupplemented?: boolean }).jurisdictionSupplemented && (
+        <p
+          role="status"
+          data-testid="jurisdiction-supplemented"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          Không đủ tiêu chuẩn riêng của {(currentTest as { jurisdiction?: string }).jurisdiction ?? "bang này"} cho lớp này,
+          nên một phần câu hỏi lấy từ bộ tiêu chuẩn chung / bang khác. Not enough{" "}
+          {(currentTest as { jurisdiction?: string }).jurisdiction ?? "state"}-specific standards for this grade, so some
+          questions come from the common or other states&apos; standards.
+        </p>
+      )}
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-sm text-zinc-500">

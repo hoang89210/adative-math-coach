@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { HttpError, errorResponse, readJsonBody } from "@/lib/api-errors";
 import { sanitizeDbError } from "@/lib/sanitize-error";
 import {
+  diagnosticSeed,
   pickComponentsForDiagnostic,
   selectLearningComponentsByGrade,
 } from "@/lib/data/learning-components";
@@ -9,12 +10,22 @@ import { resolveJurisdiction } from "@/lib/jurisdictions";
 import { listJurisdictions } from "@/lib/standards/catalog";
 import { logEvent } from "@/lib/events";
 import { logError } from "@/lib/log-safe";
+import {
+  MIN_DIAGNOSTIC_QUESTIONS,
+  parseDiagnosticQuestions,
+} from "@/lib/diagnostic-questions";
+import {
+  LLM_QUESTIONS_FAILED_TEXT,
+  isNonRetryableLlmError,
+  llmFailureResponse,
+} from "@/lib/llm-failure";
 
-import { callLlmJson, hasLlmKey, withLlmRequestKey } from "@/lib/llm";
+import { callLlmJson, hasLlmKey, withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
 import {
   buildSystemPrompt,
   diagnosticUserContext,
 } from "@/lib/prompts";
+import { publicQuestion, sealAnswerKey } from "@/lib/answer-key";
 import type { DiagnosticQuestion, DiagnosticTest } from "@/lib/types/quiz";
 
 export const maxDuration = 60;
@@ -36,7 +47,9 @@ export async function POST(request: NextRequest) {
     const body = (await readJsonBody(request)) as {
       grade?: string;
       jurisdiction?: string;
+      refresh?: boolean;
     };
+    setLlmCacheRefresh(body.refresh);
     const grade = String(body.grade ?? "").trim();
     if (!grade) {
       return NextResponse.json({ error: "grade is required" }, { status: 400 });
@@ -58,7 +71,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const selected = pickComponentsForDiagnostic(all, 7, jurisdiction);
+    // Deterministic per grade + jurisdiction + week so the (cached) LLM
+    // prompt repeats; rotates weekly for variety.
+    const selected = pickComponentsForDiagnostic(
+      all,
+      7,
+      jurisdiction,
+      diagnosticSeed(grade, jurisdiction),
+    );
     const componentPayload = selected.map((c) => ({
       id: c.id,
       description: c.description,
@@ -68,66 +88,59 @@ export async function POST(request: NextRequest) {
         .filter(Boolean),
     }));
 
+    // C1: never fabricate. No key / LLM error / invalid or too-short output
+    // -> 502/503 (retryable), nothing is cached, nothing is returned.
     if (!hasLlmKey()) {
-      return NextResponse.json(
-        { error: "A real diagnostic needs a model key. This app will not invent questions or answers." },
-        { status: 503 },
-      );
+      return llmFailureResponse(LLM_QUESTIONS_FAILED_TEXT, 503);
     }
-
+    const selectedIds = selected.map((c) => c.id);
+    const isUsable = (r: GrokDiagnosticResponse) =>
+      parseDiagnosticQuestions(r.questions, selectedIds).length >=
+      MIN_DIAGNOSTIC_QUESTIONS;
     let questions: DiagnosticQuestion[] = [];
-    try {
-      const grok = await callLlmJson<GrokDiagnosticResponse>({
-        system: buildSystemPrompt(grade, "diagnostic", { jurisdiction }),
-        user: JSON.stringify({
-          grade,
-          jurisdiction,
-          ...diagnosticUserContext(grade),
-          learning_components: componentPayload,
-        }),
+    for (let attempt = 1; attempt <= 2 && questions.length < MIN_DIAGNOSTIC_QUESTIONS; attempt++) {
+      try {
+        const grok = await callLlmJson<GrokDiagnosticResponse>({
+          cache: true,
+          // only cache output that passes the same validation we serve
+          cacheIf: isUsable,
+          system: buildSystemPrompt(grade, "diagnostic", { jurisdiction }),
+          user: JSON.stringify({
+            grade,
+            jurisdiction,
+            ...diagnosticUserContext(grade),
+            learning_components: componentPayload,
+          }),
+        });
+        questions = parseDiagnosticQuestions(grok.questions, selectedIds);
+        if (questions.length < MIN_DIAGNOSTIC_QUESTIONS) {
+          logError(
+            "diagnostic LLM output unusable",
+            new Error(`usable questions: ${questions.length} (attempt ${attempt})`),
+          );
+          setLlmCacheRefresh(true); // a retry must not re-read a cached bad answer
+        }
+      } catch (err) {
+        logError("diagnostic LLM failed", err);
+        if (isNonRetryableLlmError(err)) break;
+        setLlmCacheRefresh(true);
+      }
+    }
+    if (questions.length < MIN_DIAGNOSTIC_QUESTIONS) {
+      await logEvent({
+        kind: "diagnostic_generate",
+        grade,
+        ok: false,
+        message: "llm_unavailable",
       });
-
-      questions = (grok.questions ?? [])
-        .map((q, i) => {
-          const target =
-            q.target_component_id &&
-            selected.some((c) => c.id === q.target_component_id)
-              ? q.target_component_id
-              : selected[i % selected.length].id;
-          const type =
-            q.type === "short_answer" ? "short_answer" : "multiple_choice";
-          return {
-            id: `q${i + 1}`,
-            question: String(q.question ?? "").trim(),
-            type,
-            options:
-              type === "multiple_choice"
-                ? (q.options ?? []).map(String).slice(0, 4)
-                : undefined,
-            correct_answer: String(q.correct_answer ?? "").trim(),
-            target_component_id: target,
-            explanation: String(q.explanation ?? "").trim(),
-          } satisfies DiagnosticQuestion;
-        })
-        .filter((q) => q.question && q.correct_answer);
-    } catch (err) {
-      logError("Diagnostic model failed", err);
-      return NextResponse.json(
-        { error: "The model did not return a diagnostic. No substitute questions were created." },
-        { status: 503 },
-      );
+      return llmFailureResponse(LLM_QUESTIONS_FAILED_TEXT, 502);
     }
 
-    if (questions.length < 6) {
-      return NextResponse.json(
-        { error: "The model did not return enough real questions. No substitute questions were created." },
-        { status: 503 },
-      );
-    }
-
+    // C3: the answer key never leaves the server in clear text.
     const test: DiagnosticTest = {
       grade,
-      questions: questions.slice(0, 8),
+      questions: questions.map(publicQuestion),
+      answerKey: sealAnswerKey(grade, questions),
       components: selected.map((c) => ({
         id: c.id,
         description: c.description,

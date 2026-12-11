@@ -30,6 +30,8 @@ export type GradeInput = {
   learnerId?: string;
   /** ownership proof issued by /api/learners (never logged) */
   learnerToken?: string;
+  /** encrypted server answer key from /api/diagnostic/generate (C3) */
+  answerKey?: string;
   questions: DiagnosticQuestion[];
   answers: AnswerSubmission[];
   components: Array<{ id: string; description: string }>;
@@ -116,7 +118,8 @@ export function validateGradeBody(body: Record<string, unknown>): GradeInput {
     return { id: str(c.id, MAX_ID_LEN), description: str(c.description, 1_000) };
   });
   const jurisdiction = str(body.jurisdiction, 60).trim() || undefined;
-  return { grade: grade.toUpperCase() === "K" ? "K" : grade, jurisdiction, learnerId, learnerToken, questions, answers, components };
+  const answerKey = typeof body.answerKey === "string" && body.answerKey ? body.answerKey.slice(0, 32_000) : undefined;
+  return { answerKey, grade: grade.toUpperCase() === "K" ? "K" : grade, jurisdiction, learnerId, learnerToken, questions, answers, components };
 }
 
 /**

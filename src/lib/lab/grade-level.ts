@@ -1,3 +1,5 @@
+import { HttpError } from "@/lib/api-errors";
+import { LAB_NEEDS_KEY_TEXT } from "@/lib/lab/needs-key";
 import { callLlmJson, hasLlmKey } from "@/lib/llm";
 import type { GradeLevelResult } from "./types";
 
@@ -37,17 +39,8 @@ export async function evaluateGradeLevelLab(params: {
   const expected = bandForGrade(params.target_grade);
 
   if (!hasLlmKey()) {
-    return {
-      evaluator: "grade-level-appropriateness",
-      mode: "lab-openai",
-      text,
-      target_grade: params.target_grade,
-      reasoning: "OPENAI_API_KEY missing — cannot run grade-level evaluation.",
-      grade_band: expected,
-      alternative_grade_band: expected,
-      scaffolding_needed: "Add API key to evaluate.",
-      fit_note: "Not evaluated.",
-    };
+    // M7: never return a result that looks like a pass when nothing was evaluated.
+    throw new HttpError(401, LAB_NEEDS_KEY_TEXT);
   }
 
   const llm = await callLlmJson<LlmOut>({

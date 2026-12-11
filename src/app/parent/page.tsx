@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ApiKeyPanel } from "@/components/ApiKeyPanel";
 import { LcMasterySection, type MasteryApiResponse } from "@/components/LcMasterySection";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
@@ -11,7 +11,7 @@ import {
   downloadMarkdown,
   studySheetMarkdown,
 } from "@/lib/parent-export";
-import { readRememberedLearnerCode, rememberLearnerCode } from "@/lib/learner-code";
+import { forgetLearnerCode, readRememberedLearnerCode, rememberLearnerCode } from "@/lib/learner-code";
 import { estimateStudyMinutes, formatStudyTime } from "@/lib/study-time";
 
 type LearnerView = {
@@ -22,8 +22,13 @@ type LearnerView = {
   coverageHistory: Array<{ at: string; sessionId: string; grade: string; overallPct: number }>;
 };
 
+const subscribeNone = () => () => {};
+
 export default function ParentPage() {
-  const [code, setCode] = useState("");
+  // The remembered code is read from storage without an effect (hydration-safe).
+  const savedCode = useSyncExternalStore(subscribeNone, readRememberedLearnerCode, () => "");
+  const [typedCode, setCode] = useState<string | null>(null);
+  const code = typedCode ?? savedCode;
   const [pin, setPin] = useState("");
   const [view, setView] = useState<LearnerView | null>(null);
   const [learnerId, setLearnerId] = useState<string | null>(null);
@@ -37,14 +42,8 @@ export default function ParentPage() {
     timeLabel: string;
     terms: Array<{ en: string; vi: string; inThisPiece: string }>;
   } | null>(null);
-  const [remembered, setRemembered] = useState(false);
-
-  useEffect(() => {
-    const saved = readRememberedLearnerCode();
-    if (!saved) return;
-    setCode(saved);
-    setRemembered(true);
-  }, []);
+  const [rememberedNow, setRemembered] = useState(false);
+  const remembered = rememberedNow || savedCode !== "";
 
   async function openProgress() {
     setLoading(true);
@@ -203,7 +202,19 @@ export default function ParentPage() {
         </div>
         {remembered && !view && (
           <p className="mt-3 text-sm text-zinc-600">
-            Mã học sinh đã được điền lại từ lần trước. PIN không được lưu, hãy nhập PIN rồi bấm Mở tiến độ.
+            Mã học sinh đã được điền lại từ lần trước. PIN không được lưu, hãy nhập PIN rồi bấm Mở tiến độ.{" "}
+            <button
+              type="button"
+              data-testid="forget-learner-code"
+              onClick={() => {
+                forgetLearnerCode();
+                setCode("");
+                setRemembered(false);
+              }}
+              className="font-semibold text-indigo-700 underline"
+            >
+              Không phải bạn? Xoá mã này / Not you? Forget this code
+            </button>
           </p>
         )}
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}

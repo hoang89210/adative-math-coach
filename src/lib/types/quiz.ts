@@ -15,9 +15,27 @@ export type DiagnosticQuestion = {
   explanation: string;
 };
 
+/**
+ * Question as the browser sees it. Real (LLM) diagnostics carry NO answer:
+ * the key lives in the encrypted `answerKey` token (audit C3). Only the
+ * client-side Demo Mode sample sets include correct_answer / explanation.
+ */
+export type PublicDiagnosticQuestion = Omit<
+  DiagnosticQuestion,
+  "correct_answer" | "explanation"
+> &
+  Partial<Pick<DiagnosticQuestion, "correct_answer" | "explanation">>;
+
+/** Demo Mode sample sets are answered in the browser, so they carry the key. */
+export type DemoDiagnosticTest = Omit<DiagnosticTest, "questions"> & {
+  questions: DiagnosticQuestion[];
+};
+
 export type DiagnosticTest = {
   grade: string;
-  questions: DiagnosticQuestion[];
+  questions: PublicDiagnosticQuestion[];
+  /** Encrypted server answer key; send it back unchanged to /api/diagnostic/grade. */
+  answerKey?: string;
   components: Array<{ id: string; description: string }>;
 };
 
@@ -117,6 +135,26 @@ export type PracticeQuestion = {
   correct_answer: string;
   target_component_id: string;
   explanation: string;
+  /** Set when the item targets a known misconception (misconception-index). */
+  misconception_id?: string;
+  misconception_hint?: string;
+};
+
+/**
+ * Practice question as the BROWSER sees it (M4): no answer key and no
+ * explanation until the learner has answered; /api/practice/record reveals
+ * them per answered question in its grading response.
+ */
+export type PublicPracticeQuestion = Omit<PracticeQuestion, "correct_answer" | "explanation"> & {
+  correct_answer?: string;
+  explanation?: string;
+};
+
+export type PracticeItemResult = {
+  questionId: string;
+  correct: boolean;
+  correct_answer: string;
+  explanation: string;
 };
 
 export type ScaffoldStep = {
@@ -142,4 +180,6 @@ export type StudySheet = {
   encouragement: string;
   /** Optional support layer. The sheet still stands without these. */
   steps?: ScaffoldStep[];
+  /** Opaque server-sealed answer keys for steps (M4). Present => step.expected is "" in the browser. */
+  stepKey?: string;
 };

@@ -4,6 +4,7 @@ import { errorResponse, readJsonBody } from "@/lib/api-errors";
 export const maxDuration = 60;
 import { callLlmJson, hasLlmKey, withLlmRequestKey } from "@/lib/llm";
 import { logError } from "@/lib/log-safe";
+import { LLM_CONTENT_FAILED_TEXT, llmFailureResponse } from "@/lib/llm-failure";
 
 import {
   cacheStudySheet,
@@ -14,6 +15,7 @@ import {
   resolvePriorityContext,
   resolveSkillLabel,
 } from "@/lib/session-skill";
+import { sealScaffoldKeys } from "@/lib/scaffold-key";
 import { SCAFFOLD_STEP_RULES, takeModelSteps, withScaffoldSteps } from "@/lib/scaffolding";
 import type { StudySheet } from "@/lib/types/quiz";
 
@@ -27,30 +29,6 @@ type LlmStudySheet = {
   encouragement?: string;
   steps?: unknown;
 };
-
-function fallbackSheet(skill: string, grade: string): StudySheet {
-  return {
-    title: `Study sheet: ${skill}`,
-    skillSummary: `Grade ${grade} focus — ${skill}`,
-    keyIdea: `This skill is about understanding and using: ${skill}. Read slowly and connect each step to why it works.`,
-    workedExample: {
-      problem: `Think of a simple Grade ${grade} situation that needs: ${skill}.`,
-      solution:
-        "1) Restate what you know. 2) Choose a method. 3) Check if the answer makes sense.",
-    },
-    commonMistakes: [
-      "Rushing without reading the whole problem",
-      "Skipping the check step",
-      "Mixing up related ideas that look similar",
-    ],
-    tryOnYourOwnTips: [
-      "Cover the solution and retry the example in your own words",
-      "Make one similar problem and solve it",
-      "Tell a friend/parent the key idea in one sentence",
-    ],
-    encouragement: "You can get this with short, steady practice. One clear example at a time.",
-  };
-}
 
 export async function POST(request: NextRequest) {
   return withLlmRequestKey(request, async () => {
@@ -82,16 +60,27 @@ export async function POST(request: NextRequest) {
           sessionId,
           componentId,
           skill,
-          sheet: withScaffoldSteps(cached),
+          sheet: sealScaffoldKeys(withScaffoldSteps(cached)),
           cached: true,
         });
       }
     }
 
     const priority = resolvePriorityContext(session, componentId);
-    let sheet = fallbackSheet(skill, session.grade);
+    // H2: never serve (or cache) a generic template as if it were the AI sheet.
+    if (!hasLlmKey()) return llmFailureResponse(LLM_CONTENT_FAILED_TEXT, 503);
+    let sheet: StudySheet | null = null;
+    const blank: StudySheet = {
+      title: "Study sheet: " + skill,
+      skillSummary: "",
+      keyIdea: "",
+      workedExample: { problem: "", solution: "" },
+      commonMistakes: [],
+      tryOnYourOwnTips: [],
+      encouragement: "",
+    };
 
-    if (hasLlmKey()) {
+    {
       try {
         const llm = await callLlmJson<LlmStudySheet>({
           system: `You write a SHORT student-facing math study sheet for one skill.
@@ -126,48 +115,49 @@ Rules:
         });
 
         const parsed: StudySheet = {
-          title: String(llm.title ?? sheet.title),
-          skillSummary: String(llm.skillSummary ?? sheet.skillSummary),
-          keyIdea: String(llm.keyIdea ?? sheet.keyIdea),
+          title: String(llm.title ?? blank.title),
+          skillSummary: String(llm.skillSummary ?? blank.skillSummary),
+          keyIdea: String(llm.keyIdea ?? blank.keyIdea),
           workedExample: {
             problem: String(
-              llm.workedExample?.problem ?? sheet.workedExample.problem,
+              llm.workedExample?.problem ?? blank.workedExample.problem,
             ),
             solution: String(
-              llm.workedExample?.solution ?? sheet.workedExample.solution,
+              llm.workedExample?.solution ?? blank.workedExample.solution,
             ),
           },
-          commonMistakes: (llm.commonMistakes ?? sheet.commonMistakes)
+          commonMistakes: (llm.commonMistakes ?? blank.commonMistakes)
             .map(String)
             .filter(Boolean)
             .slice(0, 4),
-          tryOnYourOwnTips: (llm.tryOnYourOwnTips ?? sheet.tryOnYourOwnTips)
+          tryOnYourOwnTips: (llm.tryOnYourOwnTips ?? blank.tryOnYourOwnTips)
             .map(String)
             .filter(Boolean)
             .slice(0, 4),
-          encouragement: String(llm.encouragement ?? sheet.encouragement),
+          encouragement: String(llm.encouragement ?? blank.encouragement),
           steps: takeModelSteps(
-            String(llm.workedExample?.problem ?? sheet.workedExample.problem),
-            String(llm.workedExample?.solution ?? sheet.workedExample.solution),
+            String(llm.workedExample?.problem ?? blank.workedExample.problem),
+            String(llm.workedExample?.solution ?? blank.workedExample.solution),
             llm.steps,
           ),
         };
 
-        if (parsed.keyIdea && parsed.workedExample.problem) {
+        if (parsed.keyIdea.trim() && parsed.workedExample.problem.trim() && parsed.workedExample.solution.trim()) {
           sheet = parsed;
         }
       } catch (err) {
-        logError("Study sheet LLM failed, using fallback", err);
+        logError("Study sheet LLM failed", err);
       }
     }
 
+    if (!sheet) return llmFailureResponse(LLM_CONTENT_FAILED_TEXT, 502);
     sheet = withScaffoldSteps(sheet);
     await cacheStudySheet(sessionId, componentId, sheet);
     return NextResponse.json({
       sessionId,
       componentId,
       skill,
-      sheet,
+      sheet: sealScaffoldKeys(sheet),
       cached: false,
     });
   } catch (err) {

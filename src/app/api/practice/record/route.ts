@@ -3,7 +3,12 @@ import { errorResponse, readJsonBody } from "@/lib/api-errors";
 import { getStandardIndex } from "@/lib/data/learning-components";
 import { verifyLearnerToken } from "@/lib/learner-token";
 import { deltasFromObservations } from "@/lib/lc-mastery";
-import { isValidLearnerId, recordLcEvidence } from "@/lib/lc-mastery-store";
+import { isValidLearnerId, loadLcMastery, recordLcEvidence } from "@/lib/lc-mastery-store";
+import { loadLearnerById } from "@/lib/learners";
+import { hintsForWrongAnswers } from "@/lib/practice-misconceptions";
+import { type PracticeFollowUp, buildPracticeFollowUp } from "@/lib/practice-followup";
+import { evidenceWriteFailedResponse } from "@/lib/practice-evidence";
+import { isPlaceholderQuiz } from "@/lib/practice-questions";
 import { logError } from "@/lib/log-safe";
 import { getCachedQuiz, isValidSessionRef, resolveSessionId } from "@/lib/mastery";
 import { getClientIp, consumeRequestRateLimit } from "@/lib/pin-rate-limit";
@@ -67,20 +72,50 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // C2: legacy cached placeholder quizzes (fabricated items) are never graded
+    // and never produce mastery evidence.
+    if (isPlaceholderQuiz(cached.questions)) {
+      return NextResponse.json(
+        { error: "This practice quiz is outdated. Generate a new one.", code: "QUIZ_PLACEHOLDER", retryable: true },
+        { status: 409 },
+      );
+    }
+
     const byId = new Map(cached.questions.map((q) => [q.id, q]));
     const gradedItems = answers.flatMap((row) => {
       const q = byId.get(String(row.questionId ?? ""));
       if (!q) return [];
       const given = normalizeAnswer(String(row.answer ?? ""));
-      return [{ correct: given === normalizeAnswer(q.correct_answer) }];
+      return [
+        {
+          id: q.id,
+          correct: given === normalizeAnswer(q.correct_answer),
+          correct_answer: q.correct_answer,
+          explanation: q.explanation ?? "",
+        },
+      ];
     });
     if (gradedItems.length === 0) {
       return NextResponse.json({ error: "no matching questions" }, { status: 400 });
+    }
+    // H1: blank answers are not evidence; nothing answered -> reject.
+    const answeredIds = new Set(
+      answers
+        .filter((r) => String(r.answer ?? "").trim() !== "")
+        .map((r) => String(r.questionId ?? "")),
+    );
+    const evidenceItems = gradedItems.filter((item) => answeredIds.has(item.id));
+    if (evidenceItems.length === 0) {
+      return NextResponse.json(
+        { error: "No answers were submitted — answer at least one question.", code: "NO_ANSWERS" },
+        { status: 400 },
+      );
     }
     const correct = gradedItems.filter((item) => item.correct).length;
     const graded = gradedItems.length;
 
     let recorded = false;
+    let followUp: PracticeFollowUp | null = null;
     const learnerId = String(body.learnerId ?? "").trim();
     if (learnerId) {
       if (!isValidLearnerId(learnerId)) {
@@ -102,11 +137,18 @@ export async function POST(request: NextRequest) {
           { status: 429, headers: { "Retry-After": String(learnerLimit.retryAfterSec) } },
         );
       }
+      // Snapshot BEFORE the write so the map update is computed deterministically.
+      let before: Awaited<ReturnType<typeof loadLcMastery>> | null = null;
+      try {
+        before = await loadLcMastery(learnerId);
+      } catch (err) {
+        logError("practice: pre-write mastery load failed", err);
+      }
       try {
         await recordLcEvidence(
           learnerId,
           deltasFromObservations(
-            gradedItems.map((item) => ({
+            evidenceItems.map((item) => ({
               lcIds: [componentId],
               correct: item.correct,
             })),
@@ -115,13 +157,46 @@ export async function POST(request: NextRequest) {
         recorded = true;
       } catch (err) {
         logError("practice evidence write failed", err);
+        return evidenceWriteFailedResponse(err, { correct, total: graded });
+      }
+      if (recorded && before) {
+        try {
+          const learner = await loadLearnerById(learnerId).catch(() => null);
+          followUp = buildPracticeFollowUp({
+            posteriorsBefore: before.posteriors,
+            lastPracticedAt: before.updatedAt,
+            lcId: componentId,
+            items: evidenceItems,
+            jurisdiction: learner?.jurisdiction,
+            grade: learner?.currentGrade,
+          });
+        } catch (err) {
+          logError("practice follow-up failed", err);
+        }
       }
     }
+
+    const hints = hintsForWrongAnswers(
+      cached.questions,
+      gradedItems.filter((i) => !i.correct).map((i) => i.id),
+    );
 
     return NextResponse.json({
       correct,
       total: graded,
       recorded,
+      // M4: the key is revealed only here, only for questions the learner answered.
+      results: gradedItems
+        .filter((item) => answeredIds.has(item.id))
+        .map((item) => ({
+          questionId: item.id,
+          correct: item.correct,
+          correct_answer: item.correct_answer,
+          explanation: item.explanation,
+        })),
+      misconceptions: hints,
+      mastery: followUp?.update ?? null,
+      next: followUp?.next ?? null,
     });
   } catch (err) {
     return errorResponse(err);

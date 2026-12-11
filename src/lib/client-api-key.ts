@@ -1,6 +1,20 @@
 const STORAGE_KEY = "amc_openai_api_key";
 const SERVER_MODE_KEY = "amc_use_server_test_key";
 
+/** Tiny external store so components read the key with useSyncExternalStore (hydration-safe). */
+const keyListeners = new Set<() => void>();
+export function subscribeKeyStore(cb: () => void) {
+  keyListeners.add(cb);
+  if (typeof window !== "undefined") window.addEventListener("storage", cb);
+  return () => {
+    keyListeners.delete(cb);
+    if (typeof window !== "undefined") window.removeEventListener("storage", cb);
+  };
+}
+function notifyKeyStore() {
+  keyListeners.forEach((cb) => cb());
+}
+
 export function getStoredOpenAiKey(): string | null {
   if (typeof window === "undefined") return null;
   try {
@@ -14,10 +28,12 @@ export function getStoredOpenAiKey(): string | null {
 export function setStoredOpenAiKey(key: string) {
   const k = key.trim();
   localStorage.setItem(STORAGE_KEY, k);
+  notifyKeyStore();
 }
 
 export function clearStoredOpenAiKey() {
   localStorage.removeItem(STORAGE_KEY);
+  notifyKeyStore();
 }
 
 export function looksLikeOpenAiKey(key: string) {
@@ -38,6 +54,15 @@ export function setUsingServerTestKey(on: boolean) {
   if (typeof window === "undefined") return;
   if (on) localStorage.setItem(SERVER_MODE_KEY, "1");
   else localStorage.removeItem(SERVER_MODE_KEY);
+  notifyKeyStore();
+}
+
+/** Plain fetch for non-LLM routes (kept as a named entry point for callers). */
+export async function appFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  return fetch(input, init);
 }
 
 /**

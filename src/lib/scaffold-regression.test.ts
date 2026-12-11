@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { fallbackScaffoldSteps, gradeScaffoldAnswer, takeModelSteps, withScaffoldSteps } from "./scaffolding.ts";
+import { gradeScaffoldAnswer, takeModelSteps, withScaffoldSteps } from "./scaffolding.ts";
 import { SCAFFOLD_GRADE_CASES } from "./test-cases/scaffold-grading.ts";
 
 describe("model steps that copy a stray number", () => {
@@ -33,39 +33,22 @@ describe("scaffold grading regressions", () => {
         tryOnYourOwnTips: [],
         encouragement: "",
       };
-      const steps = fallbackScaffoldSteps(sheet);
+      // The key is the worked solution itself (never a stray number from the problem).
+      assert.equal(gradeScaffoldAnswer(item.solution, item.given, item.solution), item.mustAccept);
       if (item.mustNotExpect) {
-        assert.notEqual(steps[0]?.expected, item.mustNotExpect);
-      }
-      const graded = gradeScaffoldAnswer(steps[0]?.expected ?? "", item.given, item.solution);
-      assert.equal(graded, item.mustAccept);
-
-      const cached = withScaffoldSteps({
-        ...sheet,
-        steps: [
-          {
-            stepId: 1,
-            instruction: `From the problem, write the first quantity you are given: ${item.problem}`,
-            hint: "Name only the first move. Do not copy the whole worked solution.",
-            expected: "5",
+        // Steps whose key is the stray token are discarded, not repaired by a guess.
+        const bad = withScaffoldSteps({
+          ...sheet,
+          steps: [1, 2].map((n) => ({
+            stepId: n,
+            instruction: "first quantity",
+            hint: "look",
+            expected: item.mustNotExpect as string,
             delaySeconds: 45,
-            source: "fallback",
-          },
-          {
-            stepId: 2,
-            instruction: "Do the first move only, then write that result.",
-            hint: "Name only the first move. Do not copy the whole worked solution.",
-            expected: "2",
-            delaySeconds: 45,
-            source: "fallback",
-          },
-        ],
-      });
-      if (item.mustAccept) {
-        assert.equal(
-          gradeScaffoldAnswer(cached.steps?.[0]?.expected ?? "", item.given, item.solution),
-          true,
-        );
+            source: "model" as const,
+          })),
+        });
+        assert.equal(bad.steps, undefined);
       }
     });
   }

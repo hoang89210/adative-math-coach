@@ -2,8 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, readJsonBody } from "@/lib/api-errors";
 import { verifyLearnerToken } from "@/lib/learner-token";
 import { isValidLearnerId } from "@/lib/lc-mastery-store";
+import { getStandardIndex } from "@/lib/data/learning-components";
+import { consumeRequestRateLimit, getClientIp } from "@/lib/pin-rate-limit";
 import { loadStepAttempts, recordStepAttempt } from "@/lib/scaffold-store";
 import type { StepResult } from "@/lib/scaffolding";
+
+export const SCAFFOLD_MAX_STEP_ID = 12;
+/** Per 15-minute window. A learner works through a handful of steps per sheet. */
+export const SCAFFOLD_RATE_LIMIT_PER_LEARNER = 300;
+export const SCAFFOLD_RATE_LIMIT_PER_IP = 600;
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,9 +31,19 @@ export async function POST(request: NextRequest) {
     if (!check.ok) {
       return NextResponse.json({ error: "Sign in to save step history." }, { status: 401 });
     }
+    const limit = await consumeRequestRateLimit([
+      { key: "scaffold:ip:" + getClientIp(request), max: SCAFFOLD_RATE_LIMIT_PER_IP },
+      { key: "scaffold:learner:" + learnerId.toLowerCase(), max: SCAFFOLD_RATE_LIMIT_PER_LEARNER },
+    ]);
+    if (limit.limited) {
+      return NextResponse.json(
+        { error: "Too many requests. Please wait and try again." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+      );
+    }
     const componentId = String(body.componentId ?? "").trim().slice(0, 80);
-    if (!componentId) {
-      return NextResponse.json({ error: "componentId is required" }, { status: 400 });
+    if (!componentId || !getStandardIndex().components.has(componentId)) {
+      return NextResponse.json({ error: "Unknown componentId" }, { status: 400 });
     }
     if (body.action === "history") {
       const attempts = await loadStepAttempts(learnerId, componentId);
@@ -34,7 +51,7 @@ export async function POST(request: NextRequest) {
     }
     const result = body.result === "correct" ? "correct" : body.result === "wrong" ? "wrong" : "";
     const stepId = Number(body.stepId);
-    if (!result || !Number.isInteger(stepId)) {
+    if (!result || !Number.isInteger(stepId) || stepId < 1 || stepId > SCAFFOLD_MAX_STEP_ID) {
       return NextResponse.json({ error: "stepId and result are required" }, { status: 400 });
     }
     await recordStepAttempt({

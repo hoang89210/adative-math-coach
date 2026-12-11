@@ -5,19 +5,28 @@ import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
 import { sheetForTutor } from "@/lib/tutor";
 import type { StudySheet } from "@/lib/types/quiz";
 
-export function AskTutor({ sheet }: { sheet: StudySheet }) {
+export function AskTutor({ sheet, demo }: { sheet: StudySheet; demo?: boolean }) {
   const [question, setQuestion] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function ask() {
+    if (demo) {
+      setNote("Not available in Demo Mode (needs a live tutor). Không có trong chế độ Demo.");
+      return;
+    }
     setBusy(true);
     setNote(null);
     try {
       const res = await apiFetch("/api/tutor/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, sheet: sheetForTutor(sheet) }),
+        body: JSON.stringify({
+          question,
+          sheet: sheetForTutor(sheet),
+          learnerId: sessionStorage.getItem("learnerId") || undefined,
+          learnerToken: sessionStorage.getItem("learnerToken") || undefined,
+        }),
       });
       const json = await res.json();
       if (!res.ok) {

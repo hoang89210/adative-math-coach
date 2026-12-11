@@ -11,13 +11,17 @@ import { ScaffoldWalk } from "@/components/ScaffoldWalk";
 import { FlowStepper } from "@/components/FlowStepper";
 import { LcMasterySection } from "@/components/LcMasterySection";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
+import { useSessionJson } from "@/lib/use-session-json";
 import { demoStudySheet } from "@/lib/demo";
+import { exitDemo } from "@/lib/demo-flag";
 import { getCoachIntro } from "@/lib/prompts";
 import type { MasteryApiResponse } from "@/components/LcMasterySection";
 import type {
   CoachPriority,
   GradeResult,
   PracticeQuestion,
+  PracticeItemResult,
+  PublicPracticeQuestion,
   Roadmap,
   StudySheet,
 } from "@/lib/types/quiz";
@@ -52,7 +56,7 @@ type ActivePanel =
       kind: "quiz";
       componentId: string;
       skill: string;
-      questions: PracticeQuestion[];
+      questions: PublicPracticeQuestion[];
     }
   | { kind: "sheet"; componentId: string; skill: string; sheet: StudySheet }
   | { kind: "cfu"; componentId: string; cfu: CfuCheck }
@@ -63,23 +67,15 @@ type ActivePanel =
       selectedGroup: DiffGroup;
     };
 
-function readResults(): ResultsPayload | null {
-  if (typeof window === "undefined") return null;
-  const raw = sessionStorage.getItem("resultsPayload");
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as ResultsPayload;
-  } catch {
-    return null;
-  }
-}
-
 function tierStyle(priority: CoachPriority["priority"]) {
   if (priority === "high") return "bg-rose-50 text-rose-800 border-rose-100";
   if (priority === "medium")
     return "bg-amber-50 text-amber-900 border-amber-100";
   return "bg-zinc-100 text-zinc-700 border-zinc-200";
 }
+
+const DEMO_UNAVAILABLE =
+  "Không có trong chế độ Demo — mục này cần AI thật. Not available in Demo Mode: this needs a live AI key. Study sheet and quick quiz use the saved sample.";
 
 function answersMatch(correct: string, given: string) {
   const a = given.trim().toLowerCase().replace(/\s+/g, " ");
@@ -92,19 +88,39 @@ function answersMatch(correct: string, given: string) {
 
 export default function ResultsPage() {
   const router = useRouter();
-  const [data] = useState<ResultsPayload | null>(() => readResults());
-  const [missing] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return readResults() === null;
-  });
+  const { value: data, missing } = useSessionJson<ResultsPayload>("resultsPayload");
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
   const [panel, setPanel] = useState<ActivePanel | null>(null);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
   const [quizChecked, setQuizChecked] = useState(false);
+  const [quizResults, setQuizResults] = useState<Record<string, PracticeItemResult>>({});
+  const [quizChecking, setQuizChecking] = useState(false);
   const [cfuAnswers, setCfuAnswers] = useState<Record<string, string>>({});
   const [cfuInterp, setCfuInterp] = useState<CfuInterpretation[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // set when the generator answered 502/503 retryable (AI failure, never placeholder items)
+  const [retryQuizFor, setRetryQuizFor] = useState<CoachPriority | null>(null);
   const [copied, setCopied] = useState(false);
+  // B-2: same router-cache issue as /test — drop panels/answers of an earlier result when the
+  // stored result changes.
+  const resultsKey = data ? data.sessionId + "|" + String(Boolean(data.demo)) : null;
+  const [seenResultsKey, setSeenResultsKey] = useState(resultsKey);
+  if (seenResultsKey !== resultsKey) {
+    setSeenResultsKey(resultsKey);
+    if (resultsKey !== null) {
+      setLoadingKey(null);
+      setPanel(null);
+      setQuizAnswers({});
+      setQuizChecked(false);
+      setQuizResults({});
+      setQuizChecking(false);
+      setCfuAnswers({});
+      setCfuInterp(null);
+      setError(null);
+      setRetryQuizFor(null);
+      setCopied(false);
+    }
+  }
   const [journeyOpen, setJourneyOpen] = useState(false);
   const [journeyLoading, setJourneyLoading] = useState(false);
   const [journey, setJourney] = useState<{
@@ -127,9 +143,10 @@ export default function ResultsPage() {
     document.getElementById("study-sheet")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [panel]);
 
-  if (missing) {
-    router.replace("/");
-  }
+  // Redirect from an effect: calling router.replace during render hangs the page.
+  useEffect(() => {
+    if (missing) router.replace("/");
+  }, [missing, router]);
 
   if (!data) {
     return (
@@ -194,6 +211,7 @@ export default function ResultsPage() {
     setError(null);
     setQuizAnswers({});
     setQuizChecked(false);
+    setQuizResults({});
     setCfuAnswers({});
     setCfuInterp(null);
   }
@@ -203,6 +221,7 @@ export default function ResultsPage() {
     setLoadingKey(key);
     resetTransient();
     setPanel(null);
+    setRetryQuizFor(null);
     if (data?.demo) {
       const questions = data.demoPractice?.[p.componentId];
       if (!questions?.length) {
@@ -230,7 +249,10 @@ export default function ResultsPage() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(apiErrorMessage(json, "Quiz generation failed"));
+      if (!res.ok) {
+        if (json?.retryable) setRetryQuizFor(p);
+        throw new Error(apiErrorMessage(json, "Quiz generation failed"));
+      }
       setPanel({
         kind: "quiz",
         componentId: p.componentId,
@@ -241,6 +263,48 @@ export default function ResultsPage() {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoadingKey(null);
+    }
+  }
+
+  async function checkQuiz() {
+    if (panel?.kind !== "quiz") return;
+    setQuizChecking(true);
+    setError(null);
+    try {
+      const results: Record<string, PracticeItemResult> = {};
+      if (data?.demo) {
+        // Demo questions are static sample data with no secret: grade locally.
+        for (const q of panel.questions) {
+          const given = quizAnswers[q.id] ?? "";
+          if (!given.trim() || q.correct_answer === undefined) continue;
+          results[q.id] = {
+            questionId: q.id,
+            correct: answersMatch(q.correct_answer, given),
+            correct_answer: q.correct_answer,
+            explanation: q.explanation ?? "",
+          };
+        }
+      } else {
+        // M4: the server grades against the quiz it stored; the key is revealed here.
+        const res = await apiFetch("/api/practice/record", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId,
+            componentId: panel.componentId,
+            answers: panel.questions.map((q) => ({ questionId: q.id, answer: quizAnswers[q.id] ?? "" })),
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(apiErrorMessage(json, "Could not check answers"));
+        for (const r of (json.results ?? []) as PracticeItemResult[]) results[r.questionId] = r;
+      }
+      setQuizResults(results);
+      setQuizChecked(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setQuizChecking(false);
     }
   }
 
@@ -255,7 +319,7 @@ export default function ResultsPage() {
           kind: "sheet",
           componentId: p.componentId,
           skill: p.skill,
-          sheet: withScaffoldSteps(demoStudySheet(p)),
+          sheet: withScaffoldSteps(demoStudySheet(p, data.demoPractice?.[p.componentId]?.[0])),
         });
         return;
       }
@@ -284,6 +348,12 @@ export default function ResultsPage() {
     setLoadingKey(key);
     resetTransient();
     setPanel(null);
+    if (data?.demo) {
+      // Demo uses saved samples only: no live API call (it would 401 with no key).
+      setError(DEMO_UNAVAILABLE);
+      setLoadingKey(null);
+      return;
+    }
     try {
       const res = await apiFetch("/api/cfu/generate", {
         method: "POST",
@@ -335,6 +405,11 @@ export default function ResultsPage() {
     setLoadingKey(key);
     resetTransient();
     setPanel(null);
+    if (data?.demo) {
+      setError(DEMO_UNAVAILABLE);
+      setLoadingKey(null);
+      return;
+    }
     try {
       const res = await apiFetch("/api/differentiate/generate", {
         method: "POST",
@@ -773,9 +848,9 @@ export default function ResultsPage() {
           <div className="mt-4 space-y-4">
             {panel.questions.map((q, i) => {
               const given = quizAnswers[q.id] ?? "";
-              const ok = quizChecked && answersMatch(q.correct_answer, given);
-              const bad =
-                quizChecked && given && !answersMatch(q.correct_answer, given);
+              const res = quizResults[q.id];
+              const ok = quizChecked && Boolean(res?.correct);
+              const bad = quizChecked && Boolean(given) && res !== undefined && !res.correct;
               return (
                 <div
                   key={q.id}
@@ -832,8 +907,14 @@ export default function ResultsPage() {
                       }`}
                     >
                       {ok ? "Correct. " : "Not quite. "}
-                      Answer: <strong>{q.correct_answer}</strong>
-                      {q.explanation ? ` — ${q.explanation}` : ""}
+                      {res ? (
+                        <>
+                          Answer: <strong>{res.correct_answer}</strong>
+                          {res.explanation ? " — " + res.explanation : ""}
+                        </>
+                      ) : (
+                        "Not answered."
+                      )}
                     </p>
                   )}
                 </div>
@@ -843,7 +924,8 @@ export default function ResultsPage() {
           {!quizChecked ? (
             <button
               type="button"
-              onClick={() => setQuizChecked(true)}
+              disabled={quizChecking}
+              onClick={() => void checkQuiz()}
               className="mt-4 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white"
             >
               Check answers
@@ -1004,13 +1086,16 @@ export default function ResultsPage() {
               {panel.sheet.encouragement}
             </p>
           </div>
-          <ScaffoldWalk
-            componentId={panel.componentId}
-            steps={withScaffoldSteps(panel.sheet).steps ?? []}
-            solution={panel.sheet.workedExample.solution}
-            demo={data.demo}
-          />
-          <AskTutor sheet={panel.sheet} />
+          {(withScaffoldSteps(panel.sheet).steps?.length ?? 0) >= 2 && (
+            <ScaffoldWalk
+              componentId={panel.componentId}
+              steps={withScaffoldSteps(panel.sheet).steps ?? []}
+              solution={panel.sheet.workedExample.solution}
+              stepKey={panel.sheet.stepKey}
+              demo={data.demo}
+            />
+          )}
+          <AskTutor sheet={panel.sheet} demo={data.demo} />
         </section>
       )}
 
@@ -1104,9 +1189,19 @@ export default function ResultsPage() {
       )}
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </p>
+        <div role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p>{error}</p>
+          {retryQuizFor && (
+            <button
+              type="button"
+              disabled={loadingKey !== null}
+              onClick={() => void loadQuiz(retryQuizFor)}
+              className="mt-2 rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+            >
+              Thử lại / Retry
+            </button>
+          )}
+        </div>
       )}
 
       {roadmap.strengthsToKeep && roadmap.strengthsToKeep.length > 0 && (
@@ -1133,6 +1228,9 @@ export default function ResultsPage() {
 
       <Link
         href="/"
+        onClick={() => {
+          if (data.demo) exitDemo();
+        }}
         className="text-sm font-medium text-indigo-600 hover:underline"
       >
         ← Start another diagnostic

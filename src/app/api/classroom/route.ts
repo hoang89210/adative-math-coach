@@ -9,16 +9,20 @@ import {
   rosterForTeacher,
   saveFocusLesson,
 } from "@/lib/classroom";
-import { generateTeacherLesson } from "@/lib/skills/lesson-plan";
-import { getRequestApiKey, withLlmRequestKey } from "@/lib/llm";
-import { wantsServerTestKey } from "@/lib/server-test-key";
+import { ClassroomSchemaError } from "@/lib/classroom-schema";
+import { LlmContentError, generateTeacherLesson } from "@/lib/skills/lesson-plan";
+import { LLM_CONTENT_FAILED_TEXT, llmFailureResponse } from "@/lib/llm-failure";
+import { withLlmRequestKey } from "@/lib/llm";
 import { getClientIp, consumeRequestRateLimit } from "@/lib/pin-rate-limit";
 
 export const maxDuration = 60;
 
 function fail(err: unknown) {
+  if (err instanceof ClassroomSchemaError) {
+    return errorResponse(new HttpError(503, err.message));
+  }
   const message = err instanceof Error ? err.message : "Classroom request failed";
-  if (/sign in|invalid learner|not found|too short|full|required/i.test(message)) {
+  if (/sign in|invalid learner|not found|too short|full|required|unknown skill/i.test(message)) {
     return errorResponse(new HttpError(400, message));
   }
   return errorResponse(err);
@@ -109,12 +113,19 @@ export async function POST(request: NextRequest) {
               : roster.gradeBand === "9-12"
                 ? "10"
                 : "4";
-        const lesson = await generateTeacherLesson({
-          componentId: top.componentId || "class-focus",
-          skill: top.label,
-          grade,
-          whyNow: `${top.count} student${top.count === 1 ? "" : "s"} share this foundation gap.`,
-        });
+        let lesson;
+        try {
+          lesson = await generateTeacherLesson({
+            componentId: top.componentId || "class-focus",
+            skill: top.label,
+            grade,
+            whyNow: `${top.count} student${top.count === 1 ? "" : "s"} share this foundation gap.`,
+          });
+        } catch (err) {
+          // H3: never save/serve a template lesson as if it were AI-made.
+          if (err instanceof LlmContentError) return llmFailureResponse(LLM_CONTENT_FAILED_TEXT, 502);
+          throw err;
+        }
         await saveFocusLesson({
           teacherCode: String(body.teacherCode ?? ""),
           componentId: top.componentId || "class-focus",
@@ -123,10 +134,8 @@ export async function POST(request: NextRequest) {
         });
         return NextResponse.json({ skill: top.label, markdown: lesson.markdown });
       };
-      if (getRequestApiKey(request) || wantsServerTestKey(request)) {
-        return withLlmRequestKey(request, run);
-      }
-      return run();
+      // H3: always gated like every other LLM route (401 OPENAI_KEY_REQUIRED without a key).
+      return withLlmRequestKey(request, run);
     }
     return NextResponse.json({ error: "Unknown classroom action" }, { status: 400 });
   } catch (err) {

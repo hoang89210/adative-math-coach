@@ -1,21 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { MathText } from "@/components/MathText";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ApiKeyPanel } from "@/components/ApiKeyPanel";
 import { DemoBanner } from "@/components/DemoBanner";
 import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch, getStoredOpenAiKey, isUsingServerTestKey } from "@/lib/client-api-key";
 import { demoPackUrl, nearestDemoGrade } from "@/lib/demo";
+import { exitDemo, readDemoFlag, setDemoFlag, shouldLeaveDemo, subscribeDemoFlag } from "@/lib/demo-flag";
 import { rememberLearnerCode } from "@/lib/learner-code";
 import { GRADE_BANDS, GRADES_K12, gradeLabel } from "@/lib/grades";
+
+const subscribeNone = () => () => {};
+
+function readDemoFromUrl() {
+  return new URLSearchParams(window.location.search).get("demo") === "1";
+}
+
+function readSavedJurisdiction() {
+  try {
+    return sessionStorage.getItem("selectedJurisdiction") ?? "";
+  } catch {
+    return "";
+  }
+}
 
 export default function Home() {
   const router = useRouter();
   const [bandId, setBandId] = useState("3-5");
   const [grade, setGrade] = useState("4");
-  const [jurisdiction, setJurisdiction] = useState("Multi-State");
+  // The remembered jurisdiction is read from storage without an effect (hydration-safe).
+  const savedJurisdiction = useSyncExternalStore(subscribeNone, readSavedJurisdiction, () => "");
+  const [pickedJurisdiction, setJurisdiction] = useState<string | null>(null);
+  const jurisdiction = pickedJurisdiction ?? (savedJurisdiction || "Multi-State");
   const [jurisdictions, setJurisdictions] = useState<string[]>(["Multi-State"]);
   const [jurQuery, setJurQuery] = useState("");
   const [standardPreview, setStandardPreview] = useState<
@@ -28,14 +47,28 @@ export default function Home() {
   const [learnerMsg, setLearnerMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [demoMode, setDemoMode] = useState(false);
+  const demoFromUrl = useSyncExternalStore(subscribeNone, readDemoFromUrl, () => false);
+  // Demo state lives in sessionStorage (external store), so leaving demo clears it everywhere.
+  const demoFlag = useSyncExternalStore(subscribeDemoFlag, readDemoFlag, () => false);
+  const demoMode = demoFlag || demoFromUrl;
+  const [canRetry, setCanRetry] = useState(false);
+  const pathname = usePathname();
+
+  // B-1r: returning to / without ?demo=1 (after "Start another diagnostic" or the logo) leaves
+  // demo mode. The page can be restored from the router cache with its old state, so loading is
+  // reset too, otherwise the main button stays disabled on "Generating…".
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    // Route changed: adjust state during render (React re-renders before painting).
+    setSeenPath(pathname);
+    if (pathname === "/") setLoading(false);
+  }
+  useEffect(() => {
+    if (pathname !== "/" || !shouldLeaveDemo(window.location.search)) return;
+    exitDemo();
+  }, [pathname]);
 
   useEffect(() => {
-    const saved = sessionStorage.getItem("selectedJurisdiction");
-    if (saved) setJurisdiction(saved);
-    if (new URLSearchParams(window.location.search).get("demo") === "1") {
-      setDemoMode(true);
-    }
     void fetch("/api/standards/jurisdictions")
       .then((res) => res.json())
       .then((json) => {
@@ -89,7 +122,7 @@ export default function Home() {
   }
 
   async function startDemo() {
-    setDemoMode(true);
+    setDemoFlag();
     setLoading(true);
     setError(null);
     try {
@@ -97,7 +130,7 @@ export default function Home() {
       const res = await fetch(demoPackUrl(grade));
       if (!res.ok) throw new Error("Demo sample is missing");
       const pack = await res.json();
-      sessionStorage.setItem("demoMode", "1");
+      setDemoFlag();
       sessionStorage.setItem(
         "diagnosticTest",
         JSON.stringify({
@@ -120,7 +153,8 @@ export default function Home() {
     }
     setLoading(true);
     setError(null);
-    sessionStorage.removeItem("demoMode");
+    setCanRetry(false);
+    exitDemo();
     try {
       if (!getStoredOpenAiKey() && !isUsingServerTestKey()) {
         setError("A real diagnostic needs a key. Use Demo for a saved sample. This app will not invent questions.");
@@ -133,7 +167,11 @@ export default function Home() {
         body: JSON.stringify({ grade, jurisdiction }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(apiErrorMessage(data, "Failed to generate test"));
+      if (!res.ok) {
+        // 502/503 from the generator: the AI failed (never placeholder questions).
+        setCanRetry(Boolean((data as { retryable?: boolean })?.retryable));
+        throw new Error(apiErrorMessage(data, "Failed to generate test"));
+      }
       sessionStorage.setItem("selectedJurisdiction", jurisdiction);
       sessionStorage.setItem(
         "diagnosticTest",
@@ -277,7 +315,7 @@ export default function Home() {
             {standardPreview.map((s) => (
               <li key={s.code + s.description}>
                 <span className="font-semibold text-zinc-800">{s.code}</span>{" "}
-                {s.description}
+                <MathText text={s.description} />
               </li>
             ))}
           </ul>
@@ -415,9 +453,22 @@ export default function Home() {
         </button>
 
         {error && (
-          <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </p>
+          <div
+            role="alert"
+            className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
+            <p>{error}</p>
+            {canRetry && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void startDiagnostic()}
+                className="mt-2 rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                Thử lại / Retry
+              </button>
+            )}
+          </div>
         )}
       </div>
     </main>

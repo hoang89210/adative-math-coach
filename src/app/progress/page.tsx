@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FlowStepper } from "@/components/FlowStepper";
 import { LcMasterySection } from "@/components/LcMasterySection";
+import { useSessionValue } from "@/lib/use-session-value";
 
 export default function ProgressPage() {
   const [code, setCode] = useState(
@@ -36,10 +37,33 @@ export default function ProgressPage() {
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [learnerId, setLearnerId] = useState<string | null>(null);
-  const [learnerToken, setLearnerToken] = useState<string | null>(null);
-  const [savedJurisdiction, setSavedJurisdiction] = useState<string | null>(null);
-  const [lastSessionId, setLastSessionId] = useState<string | undefined>();
+  // sessionStorage-backed values are read during render (no setState in effects);
+  // a fresh sign-in on this page overrides them until the next reload.
+  const storedLearnerId = useSessionValue("learnerId");
+  const storedLearnerToken = useSessionValue("learnerToken");
+  const [signIn, setSignIn] = useState<{ id: string | null; token: string | null } | null>(null);
+  const learnerId = signIn
+    ? signIn.id
+    : storedLearnerId && storedLearnerToken
+      ? storedLearnerId
+      : null;
+  const learnerToken = signIn
+    ? signIn.token
+    : storedLearnerId && storedLearnerToken
+      ? storedLearnerToken
+      : null;
+  const savedJurisdiction = useSessionValue("selectedJurisdiction");
+  const resultsPayloadRaw = useSessionValue("resultsPayload");
+  const lastSessionId = useMemo(() => {
+    try {
+      const parsed = resultsPayloadRaw
+        ? (JSON.parse(resultsPayloadRaw) as { sessionId?: string })
+        : null;
+      return parsed?.sessionId || undefined;
+    } catch {
+      return undefined; // ignore a bad snapshot
+    }
+  }, [resultsPayloadRaw]);
   const [joinCode, setJoinCode] = useState("");
   const [classNote, setClassNote] = useState<string | null>(null);
   const [assignments, setAssignments] = useState<
@@ -47,20 +71,8 @@ export default function ProgressPage() {
   >([]);
 
   useEffect(() => {
-    setSavedJurisdiction(sessionStorage.getItem("selectedJurisdiction"));
     const id = sessionStorage.getItem("learnerId");
     const token = sessionStorage.getItem("learnerToken");
-    if (id && token) {
-      setLearnerId(id);
-      setLearnerToken(token);
-    }
-    try {
-      const raw = sessionStorage.getItem("resultsPayload");
-      const parsed = raw ? (JSON.parse(raw) as { sessionId?: string }) : null;
-      if (parsed?.sessionId) setLastSessionId(parsed.sessionId);
-    } catch {
-      // ignore a bad snapshot
-    }
     if (id && token) void loadAssignments(id, token);
   }, []);
 
@@ -126,15 +138,13 @@ export default function ProgressPage() {
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || "Failed");
       setView(j.view);
-      setLearnerId(j.learnerId);
-      setLearnerToken(j.learnerToken ?? null);
+      setSignIn({ id: j.learnerId, token: j.learnerToken ?? null });
       sessionStorage.setItem("learnerId", j.learnerId);
       if (j.learnerToken) sessionStorage.setItem("learnerToken", j.learnerToken);
       sessionStorage.setItem("learnerCode", j.publicCode);
     } catch (e) {
       setView(null);
-      setLearnerId(null);
-      setLearnerToken(null);
+      setSignIn({ id: null, token: null });
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
@@ -188,7 +198,7 @@ export default function ProgressPage() {
           <input
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value)}
-            placeholder="CLS-XXXXXX"
+            placeholder="CLS-XXXXXXXXXXXX"
             className="rounded-xl border border-zinc-300 px-3 py-2 font-mono text-sm"
           />
           <button

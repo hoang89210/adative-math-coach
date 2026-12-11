@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api-errors";
+import { limitShortSessionLookup } from "@/lib/session-lookup-limit";
 import { loadMastery, resolveSessionId } from "@/lib/mastery";
 import {
   getJourneyTimeline,
@@ -36,6 +37,8 @@ export async function GET(request: NextRequest) {
     let percent: number | null = null;
 
     if (sessionParam) {
+      const limited = await limitShortSessionLookup(request, sessionParam);
+      if (limited) return limited;
       const sid = await resolveSessionId(sessionParam);
       if (sid) {
         const session = await loadMastery(sid);

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { NextResponse } from "next/server";
-import { llmCacheKey, readLlmCache, writeLlmCache } from "./llm-cache";
+import { getCachedOrCall } from "./llm-cache";
 import { redactSecretString } from "./log-safe";
 import {
   isServerTestKeyEnabled,
@@ -17,7 +17,12 @@ export type LlmMessage = {
   content: string;
 };
 
-type LlmContext = { apiKey?: string; useServerKey?: boolean };
+type LlmContext = {
+  apiKey?: string;
+  useServerKey?: boolean;
+  /** Set by a route when the client asked to regenerate (skip cache read). */
+  cacheRefresh?: boolean;
+};
 
 const llmContext = new AsyncLocalStorage<LlmContext>();
 
@@ -75,6 +80,15 @@ export function withLlmRequestKey<T>(
   return llmContext.run({ apiKey: access.apiKey }, fn);
 }
 
+/**
+ * Routes call this once they have parsed `body.refresh`: the LLM response
+ * cache is then bypassed for reads (the fresh answer still overwrites it).
+ */
+export function setLlmCacheRefresh(on: unknown) {
+  const ctx = llmContext.getStore();
+  if (ctx) ctx.cacheRefresh = Boolean(on);
+}
+
 function resolveApiKey(explicit?: string) {
   const ctx = llmContext.getStore();
   const selected = selectLlmApiKey({
@@ -89,6 +103,15 @@ function resolveApiKey(explicit?: string) {
     throw new Error(selected.error);
   }
   return selected.key;
+}
+
+/**
+ * L2: which default model goes with the chosen provider. An xAI endpoint gets grok-3,
+ * unless XAI_MODEL names another model; every other endpoint uses LLM_MODEL / the default.
+ */
+export function modelForBaseUrl(baseUrl: string): string {
+  if (baseUrl.includes("x.ai")) return process.env.XAI_MODEL?.trim() || "grok-3";
+  return getModel();
 }
 
 function getModel() {
@@ -126,35 +149,60 @@ export function hasServerOpenAiKey() {
   return Boolean(process.env.OPENAI_API_KEY?.trim());
 }
 
+const LLM_TIMEOUT_MS = 25_000;
+
 export async function callLlmJson<T>(params: {
   system: string;
   user: string;
   model?: string;
   temperature?: number;
   apiKey?: string;
+  /**
+   * Opt in to the persistent response cache (amc_llm_cache, 14-day TTL).
+   * Only for deterministic "generate" prompts; never for grading or
+   * anything that embeds a learner's private answers.
+   */
+  cache?: boolean;
+  /** With `cache`: only store responses that pass (never cache unusable output). */
+  cacheIf?: (value: T) => boolean;
 }): Promise<T> {
   const apiKey = resolveApiKey(params.apiKey);
   const baseUrl = getBaseUrl(apiKey);
   const model =
-    params.model ?? (baseUrl.includes("x.ai") ? "grok-3" : getModel());
-
+    params.model ?? modelForBaseUrl(baseUrl);
   const temperature = params.temperature ?? 0.4;
-  const key = llmCacheKey({
-    model,
-    system: params.system,
-    user: params.user,
-    temperature,
-  });
-  const cached = await readLlmCache<T>(key);
-  if (cached) return cached;
+  if (params.cache) {
+    // The key hashes the prompt + model + temperature only (never `apiKey`).
+    return getCachedOrCall<T>(
+      { model, temperature, system: params.system, user: params.user },
+      () => requestLlmJson<T>(params.system, params.user, model, temperature, apiKey, baseUrl),
+      {
+        refresh: llmContext.getStore()?.cacheRefresh,
+        shouldStore: params.cacheIf
+          ? (v) => params.cacheIf!(v as T)
+          : undefined,
+      },
+    );
+  }
+  return requestLlmJson<T>(params.system, params.user, model, temperature, apiKey, baseUrl);
+}
+
+async function requestLlmJson<T>(
+  system: string,
+  user: string,
+  model: string,
+  temperature: number,
+  apiKey: string,
+  baseUrl: string,
+): Promise<T> {
 
   const body = {
     model,
     temperature,
     response_format: { type: "json_object" },
     messages: [
-      { role: "system", content: params.system },
-      { role: "user", content: params.user },
+      { role: "system", content: system },
+      { role: "user", content: user },
     ] satisfies LlmMessage[],
   };
 
@@ -165,6 +213,8 @@ export async function callLlmJson<T>(params: {
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify(body),
+    // bounded so a hung provider becomes a retryable 502, not a 60s platform timeout
+    signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
   });
 
   if (!res.ok) {
@@ -183,19 +233,15 @@ export async function callLlmJson<T>(params: {
     throw new Error("LLM API returned empty content");
   }
 
-  let parsed: T;
   try {
-    parsed = JSON.parse(content) as T;
+    return JSON.parse(content) as T;
   } catch {
     const match = content.match(/\{[\s\S]*\}/);
     if (!match) throw new Error("LLM response is not valid JSON");
-    parsed = JSON.parse(match[0]) as T;
+    return JSON.parse(match[0]) as T;
   }
-  await writeLlmCache(key, parsed);
-  return parsed;
 }
 
 /** @deprecated use callLlmJson */
-export const callGrokJson = callLlmJson;
 
 export { buildSystemPrompt } from "./prompts";

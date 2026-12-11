@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
+import { apiErrorMessage, apiFetch, appFetch } from "@/lib/client-api-key";
 import type { RootGapReport } from "@/lib/data/prereq-graph";
 import { getGradeBand, type GradeBandId } from "@/lib/grades";
 import type { HeatmapRow, MasteryState, MasterySummary } from "@/lib/lc-mastery";
-import type { PracticeQuestion } from "@/lib/types/quiz";
+import type { PublicPracticeQuestion as PracticeQuestion } from "@/lib/types/quiz";
 
 /**
  * LC mastery heatmap (standard -> LC) + root-gap suggestions.
@@ -17,12 +17,47 @@ import type { PracticeQuestion } from "@/lib/types/quiz";
  * and clearly labelled. No API keys are ever stored here.
  */
 
+export type PracticeQueueItem = {
+  lcId: string;
+  description: string;
+  state: MasteryState;
+  mean: number;
+  due: boolean;
+  dueAt: string | null;
+  reason: "gap_due" | "learning_due" | "insufficient_due" | "mastered_review" | "upcoming";
+};
+
+type PracticeOutcome = {
+  correct: number;
+  total: number;
+  misconceptions: Array<{ id: string; description: string }>;
+  mastery: {
+    lcId: string;
+    before: { mean: number; state: MasteryState };
+    after: { mean: number; state: MasteryState };
+    transition: "improved" | "declined" | "unchanged";
+  } | null;
+  next: { lcId: string; description: string; state: MasteryState; reason: string } | null;
+};
+
+const REASON_LABEL: Record<string, string> = {
+  gap_due: "Gap — due for review",
+  learning_due: "Still learning — due for review",
+  insufficient_due: "Needs more evidence",
+  mastered_review: "Mastered — quick refresher",
+  upcoming: "Coming up soon",
+  root_gap: "Foundation skill to fix first",
+  keep_going: "Keep going on this one",
+};
+
 export type MasteryApiResponse = {
   mode: "learner" | "session";
   store: "db" | "memory" | "session";
   persisted: boolean;
   heatmap: HeatmapRow[];
   rootGaps: RootGapReport[];
+  /** spaced-review queue (older cached snapshots may not have it) */
+  practiceQueue?: PracticeQueueItem[];
   lcCount: number;
   thresholds: {
     masteredMinMean: number;
@@ -140,10 +175,10 @@ export function LcMasterySection({
   onToday,
   timeLabel,
 }: Props) {
-  const [data, setData] = useState<MasteryApiResponse | null>(snapshot ?? null);
-  const [fromSnapshot, setFromSnapshot] = useState(Boolean(snapshot));
+  const [fetched, setData] = useState<MasteryApiResponse | null>(null);
+  const [fetchedFromSnapshot, setFromSnapshot] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(!snapshot);
+  const [fetching, setLoading] = useState(!snapshot);
   const [reload, setReload] = useState(0);
   const [domain, setDomain] = useState("all");
   const [band, setBand] = useState<"all" | GradeBandId>("all");
@@ -152,22 +187,24 @@ export function LcMasterySection({
   const [quiz, setQuiz] = useState<PracticeQuestion[] | null>(null);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
   const [quizNote, setQuizNote] = useState<string | null>(null);
+  // AI failure (502/503 retryable): offer Retry; never placeholder items
+  const [retryPractice, setRetryPractice] = useState<{ id: string; skill: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState<PracticeOutcome | null>(null);
   const reqKey = JSON.stringify(request);
+  // A caller-supplied snapshot is derived, not copied into state by an effect.
+  const data = snapshot ?? fetched;
+  const fromSnapshot = Boolean(snapshot) || fetchedFromSnapshot;
+  const loading = snapshot ? false : fetching;
 
   useEffect(() => {
-    if (snapshot) {
-      setData(snapshot);
-      setFromSnapshot(true);
-      setLoading(false);
-      return;
-    }
+    if (snapshot) return;
     let cancelled = false;
     (async () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch("/api/mastery", {
+        const res = await appFetch("/api/mastery", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: reqKey,
@@ -248,7 +285,9 @@ export function LcMasterySection({
     setBusy(true);
     setQuiz(null);
     setQuizNote(null);
+    setRetryPractice(null);
     setQuizAnswers({});
+    setOutcome(null);
     try {
       const res = await apiFetch("/api/practice/generate", {
         method: "POST",
@@ -261,7 +300,10 @@ export function LcMasterySection({
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(apiErrorMessage(json, "Practice failed"));
+      if (!res.ok) {
+        if (json?.retryable) setRetryPractice({ id: componentId, skill });
+        throw new Error(apiErrorMessage(json, "Practice failed"));
+      }
       setSelected({
         lcId: componentId,
         description: json.description || skill,
@@ -290,7 +332,7 @@ export function LcMasterySection({
     setBusy(true);
     setQuizNote(null);
     try {
-      const res = await fetch("/api/practice/record", {
+      const res = await appFetch("/api/practice/record", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -315,10 +357,19 @@ export function LcMasterySection({
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not save practice");
       setQuizNote(
-        json.recorded
+        json.demo
+          ? `You got ${json.correct}/${json.total}. Demo Mode — nothing is saved.`
+          : json.recorded
           ? `Saved ${json.correct}/${json.total}. The map will refresh.`
           : `You got ${json.correct}/${json.total}. Sign in to save this on your map.`,
       );
+      setOutcome({
+        correct: json.correct,
+        total: json.total,
+        misconceptions: json.misconceptions ?? [],
+        mastery: json.mastery ?? null,
+        next: json.next ?? null,
+      });
       if (json.recorded) setReload((n) => n + 1);
     } catch (e) {
       setQuizNote(e instanceof Error ? e.message : String(e));
@@ -340,9 +391,28 @@ export function LcMasterySection({
           timeLabel={timeLabel}
         />
       )}
+      {practice?.sessionId && !quiz && (
+        <DuePracticePanel
+          queue={data.practiceQueue ?? []}
+          outcome={outcome}
+          busy={busy}
+          onPractice={(componentId, skill) => void startPractice(componentId, skill)}
+          onDismissOutcome={() => setOutcome(null)}
+        />
+      )}
       {quizNote && !quiz && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           {quizNote}
+          {retryPractice && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void startPractice(retryPractice.id, retryPractice.skill)}
+              className="ml-3 rounded-lg bg-amber-600 px-3 py-1 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-60"
+            >
+              Thử lại / Retry
+            </button>
+          )}
         </p>
       )}
       {quiz && selected && (
@@ -351,7 +421,9 @@ export function LcMasterySection({
           questions={quiz}
           answers={quizAnswers}
           note={quizNote}
+          outcome={outcome}
           busy={busy}
+          onPractice={(componentId, skill) => void startPractice(componentId, skill)}
           onAnswer={(id, value) => setQuizAnswers((prev) => ({ ...prev, [id]: value }))}
           onSubmit={() => void submitPractice()}
           onClose={() => setQuiz(null)}
@@ -822,7 +894,9 @@ function PracticePanel({
   questions,
   answers,
   note,
+  outcome,
   busy,
+  onPractice,
   onAnswer,
   onSubmit,
   onClose,
@@ -831,7 +905,9 @@ function PracticePanel({
   questions: PracticeQuestion[];
   answers: Record<string, string>;
   note: string | null;
+  outcome: PracticeOutcome | null;
   busy: boolean;
+  onPractice: (componentId: string, skill: string) => void;
   onAnswer: (id: string, value: string) => void;
   onSubmit: () => void;
   onClose: () => void;
@@ -887,6 +963,121 @@ function PracticePanel({
         {busy ? "Saving…" : "Check and save"}
       </button>
       {note && <p className="mt-2 text-sm text-zinc-700">{note}</p>}
+      {outcome && <OutcomeSummary outcome={outcome} busy={busy} onPractice={onPractice} />}
+    </section>
+  );
+}
+
+function pct(x: number) {
+  return `${Math.round(x * 100)}%`;
+}
+
+function OutcomeSummary({
+  outcome,
+  busy,
+  onPractice,
+}: {
+  outcome: PracticeOutcome;
+  busy: boolean;
+  onPractice: (componentId: string, skill: string) => void;
+}) {
+  const m = outcome.mastery;
+  return (
+    <div className="mt-3 space-y-2 rounded-lg bg-indigo-50 p-3 text-sm text-zinc-800" data-testid="practice-outcome">
+      {m && (
+        <p>
+          Your map: {pct(m.before.mean)} → {pct(m.after.mean)} ({m.before.state} → {m.after.state}
+          ) {m.transition === "improved" ? "⬆" : m.transition === "declined" ? "⬇" : "="}
+        </p>
+      )}
+      {outcome.misconceptions.length > 0 && (
+        <div>
+          <p className="font-medium">Watch out for this common mistake:</p>
+          <ul className="list-disc pl-5 text-zinc-700">
+            {outcome.misconceptions.map((h) => (
+              <li key={h.id}>{h.description}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {outcome.next && (
+        <div className="flex flex-wrap items-center gap-2" data-testid="practice-next">
+          <span>
+            Next up: <strong>{outcome.next.description}</strong> —{" "}
+            {REASON_LABEL[outcome.next.reason] ?? outcome.next.reason}
+          </span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onPractice(outcome.next!.lcId, outcome.next!.description)}
+            className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
+          >
+            Practice it
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DuePracticePanel({
+  queue,
+  outcome,
+  busy,
+  onPractice,
+  onDismissOutcome,
+}: {
+  queue: PracticeQueueItem[];
+  outcome: PracticeOutcome | null;
+  busy: boolean;
+  onPractice: (componentId: string, skill: string) => void;
+  onDismissOutcome: () => void;
+}) {
+  if (queue.length === 0 && !outcome) return null;
+  return (
+    <section
+      className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5 shadow-sm"
+      data-testid="practice-due"
+    >
+      {outcome && (
+        <div className="mb-3">
+          <OutcomeSummary outcome={outcome} busy={busy} onPractice={onPractice} />
+          <button type="button" onClick={onDismissOutcome} className="mt-1 text-xs text-zinc-500">
+            Dismiss
+          </button>
+        </div>
+      )}
+      {queue.length > 0 && (
+        <>
+          <h2 className="text-lg font-semibold">Practice next</h2>
+          <p className="mt-1 text-xs text-zinc-600">
+            Picked from your skill map: gaps and skills still being learned come first, when it is
+            time to review them.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {queue.map((q, i) => (
+              <li key={q.lcId} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span>
+                  <span className="font-medium text-zinc-900">{q.description}</span>{" "}
+                  <span className="text-xs text-zinc-500">
+                    {REASON_LABEL[q.reason] ?? q.reason} · {pct(q.mean)}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onPractice(q.lcId, q.description)}
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold disabled:opacity-50 ${
+                    i === 0 ? "bg-indigo-600 text-white" : "border border-indigo-300 text-indigo-700"
+                  }`}
+                >
+                  Practice
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }

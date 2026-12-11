@@ -24,8 +24,8 @@ export default function ClassroomPage() {
   const [teacherCode, setTeacherCode] = useState("");
   const [created, setCreated] = useState<{ joinCode: string; teacherCode: string } | null>(null);
   const [roster, setRoster] = useState<Roster | null>(null);
-  const [skill, setSkill] = useState("");
-  const [componentId, setComponentId] = useState("");
+  const [skill] = useState("");
+  const [componentId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -190,7 +190,7 @@ export default function ClassroomPage() {
             value={teacherCode}
             onChange={(e) => setTeacherCode(e.target.value)}
             className="rounded-xl border border-zinc-300 px-3 py-2 font-mono text-sm"
-            placeholder="TCH-XXXXXXXX"
+            placeholder="TCH-XXXXXXXXXXXXXXXX"
           />
           <button
             type="button"

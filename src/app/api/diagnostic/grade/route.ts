@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { HttpError, errorResponse, readJsonBody } from "@/lib/api-errors";
 import { randomUUID } from "crypto";
+import { openAnswerKey, questionsFromKey } from "@/lib/answer-key";
 import { computeCoverage } from "@/lib/analytics/coverage";
 import {
   getComponentsByIds,
@@ -12,6 +13,7 @@ import {
   filterEvidenceLcIds,
   validateGradeBody,
 } from "@/lib/grade-input";
+import { isDbTimeoutError } from "@/lib/db/client";
 import { logError } from "@/lib/log-safe";
 import { sanitizeDbError } from "@/lib/sanitize-error";
 
@@ -71,7 +73,42 @@ export async function POST(request: NextRequest) {
     const input = validateGradeBody(
       await readJsonBody(request, GRADE_MAX_BODY_BYTES),
     );
-    const { grade, questions, answers, components } = input;
+    const { grade: claimedGrade, answers, components } = input;
+    // C3: grade ONLY against the server-held key. correct_answer /
+    // target_component_id sent by the client are ignored entirely.
+    const key = openAnswerKey(input.answerKey);
+    if (!key.ok) {
+      return NextResponse.json(
+        {
+          error:
+            key.reason === "expired"
+              ? "Bài kiểm tra này đã hết hạn. Em hãy bắt đầu bài mới. This diagnostic has expired — please start a new one."
+              : "Không tìm thấy khóa chấm bài của bài kiểm tra này. Em hãy bắt đầu bài mới. This diagnostic is missing its server answer key — please start a new one.",
+          code: "ANSWER_KEY_INVALID",
+          reason: key.reason,
+        },
+        { status: 400 },
+      );
+    }
+    const grade = key.payload.grade;
+    if (claimedGrade !== grade) {
+      return NextResponse.json(
+        { error: "grade does not match this diagnostic", code: "ANSWER_KEY_INVALID", reason: "grade" },
+        { status: 400 },
+      );
+    }
+    const questions = questionsFromKey(key.payload);
+    // H1: an empty submission is not "all wrong" evidence – reject it.
+    if (!answers.some((a) => a.answer.trim() !== "")) {
+      return NextResponse.json(
+        {
+          error:
+            "Em chưa trả lời câu nào. Hãy làm bài trước khi nộp. No answers were submitted — answer at least one question.",
+          code: "NO_ANSWERS",
+        },
+        { status: 400 },
+      );
+    }
     let jurisdiction = input.jurisdiction;
     if (jurisdiction) {
       const resolved = resolveJurisdiction(jurisdiction, listJurisdictions());
@@ -136,10 +173,13 @@ export async function POST(request: NextRequest) {
       const ok = isCorrect(q, userAnswer);
       if (ok) score += 1;
       const extraIds = q.target_component_ids ?? [];
-      observations.push({
-        lcIds: [q.target_component_id, ...extraIds].filter(Boolean),
-        correct: ok,
-      });
+      // H1: unanswered items count as 0 in the score but are NOT evidence.
+      if (userAnswer.trim() !== "") {
+        observations.push({
+          lcIds: [q.target_component_id, ...extraIds].filter(Boolean),
+          correct: ok,
+        });
+      }
       const t = tallies.get(q.target_component_id) ?? {
         correct: 0,
         total: 0,
@@ -212,7 +252,11 @@ export async function POST(request: NextRequest) {
       return errorResponse(err);
     }
 
-    // LC Beta posteriors (our own statistics; Postgres with in-memory fallback)
+    // LC Beta posteriors (our own statistics). Memory fallback only when
+    // no DB is configured; a configured-but-down DB throws and becomes
+    // 503 + Retry-After (same as session save). The common outage path
+    // already 503s earlier (saveMastery / loadLearnerById); this covers
+    // the rarer case where the session wrote but amc_lc_mastery did not.
     let lcMasteryStore: "db" | "memory" | "skipped" = "skipped";
     let lcIdsDropped = 0;
     if (learnerId) {
@@ -225,6 +269,7 @@ export async function POST(request: NextRequest) {
           deltasFromObservations(filtered.observations),
         );
       } catch (err) {
+        if (isDbTimeoutError(err)) return errorResponse(err);
         logError("lc mastery update failed", err);
       }
     }
