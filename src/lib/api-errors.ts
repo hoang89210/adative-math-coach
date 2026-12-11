@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { dbFailFastResponseInit, isDbTimeoutError } from "@/lib/db/client";
+import { LLM_CONTENT_FAILED_TEXT, LlmContentError, llmFailureResponse } from "@/lib/llm-failure";
 import { sanitizeDbError } from "@/lib/sanitize-error";
 
 /**
@@ -73,6 +74,9 @@ export function errorResponse(
 ): NextResponse {
   if (err instanceof HttpError) {
     return NextResponse.json({ error: err.message }, { status: err.status });
+  }
+  if (err instanceof LlmContentError) {
+    return llmFailureResponse(LLM_CONTENT_FAILED_TEXT, 502);
   }
   if (err instanceof SyntaxError) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });

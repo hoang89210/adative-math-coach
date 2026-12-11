@@ -40,6 +40,14 @@ export function setUsingServerTestKey(on: boolean) {
   else localStorage.removeItem(SERVER_MODE_KEY);
 }
 
+/** Plain fetch for non-LLM routes (kept as a named entry point for callers). */
+export async function appFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  return fetch(input, init);
+}
+
 /**
  * fetch wrapper: attaches x-openai-api-key from localStorage, or
  * x-use-server-key when the user chose server test-key mode.

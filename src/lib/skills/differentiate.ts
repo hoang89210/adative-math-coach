@@ -1,3 +1,4 @@
+import { LlmContentError } from "@/lib/llm-failure";
 import { callLlmJson, hasLlmKey } from "@/lib/llm";
 import { logError } from "@/lib/log-safe";
 
@@ -25,86 +26,6 @@ type LlmDiff = {
   }>;
 };
 
-function fallbackDiff(
-  componentId: string,
-  skill: string,
-  sheet: StudySheet,
-): DifferentiationPackage {
-  const baseTask = sheet.workedExample.problem;
-  return {
-    componentId,
-    sourceSheetTitle: sheet.title,
-    teacherPlanLite: {
-      standardGist: skill,
-      flexibleGroupingNote:
-        "Groups are flexible. Move students when formative evidence from this work suggests a better fit.",
-      whyThisWorks: [
-        "Group A uses a scaffolded path up to the same grade-level idea.",
-        "Group C extends the same idea with less structure, not a different standard.",
-      ],
-    },
-    tiers: [
-      {
-        group: "A",
-        level: "below",
-        title: "Group A",
-        intro: `We will reach “${skill}” with extra supports.`,
-        tasks: [
-          {
-            id: "a1",
-            prompt: `Look at this example first: ${sheet.workedExample.solution.slice(0, 160)}`,
-            supportNote: "Sentence starter: First I notice… Then I…",
-          },
-          {
-            id: "a2",
-            prompt: `Now try a close version of: ${baseTask}`,
-            supportNote: "Use the key idea: " + sheet.keyIdea.slice(0, 120),
-          },
-        ],
-        exitCheck: "In one sentence, what is the key idea?",
-        ifYouFinishEarly: "Explain the example to a partner using your own words.",
-      },
-      {
-        group: "B",
-        level: "at",
-        title: "Group B",
-        intro: `Practice “${skill}” at grade level.`,
-        tasks: [
-          {
-            id: "b1",
-            prompt: baseTask,
-          },
-          {
-            id: "b2",
-            prompt: `Create and solve one new problem about: ${skill}`,
-          },
-        ],
-        exitCheck: "How do you know your answer makes sense?",
-        ifYouFinishEarly: "Write one common mix-up and how to avoid it.",
-      },
-      {
-        group: "C",
-        level: "above",
-        title: "Group C",
-        intro: `Stretch “${skill}” with multi-step thinking.`,
-        tasks: [
-          {
-            id: "c1",
-            prompt: `Solve a multi-step version related to: ${skill}`,
-          },
-          {
-            id: "c2",
-            prompt:
-              "Compare two methods. Which is more efficient here, and why?",
-          },
-        ],
-        exitCheck: "What would change if one condition in the problem changed?",
-        ifYouFinishEarly: "Write a challenge problem for a classmate.",
-      },
-    ],
-  };
-}
-
 function asGroup(v: string | undefined, fallback: DiffGroup): DiffGroup {
   if (v === "A" || v === "B" || v === "C") return v;
   return fallback;
@@ -124,8 +45,8 @@ export async function generateDifferentiation(params: {
   grade: string;
   sheet: StudySheet;
 }): Promise<DifferentiationPackage> {
-  const base = fallbackDiff(params.componentId, params.skill, params.sheet);
-  if (!hasLlmKey()) return base;
+  // H4: no template differentiation pack — failure is an error.
+  if (!hasLlmKey()) throw new LlmContentError("no LLM key");
 
   try {
     const llm = await callLlmJson<LlmDiff>({
@@ -202,10 +123,9 @@ Return ONLY JSON:
           ),
           flexibleGroupingNote: String(
             llm.teacherPlanLite?.flexibleGroupingNote ??
-              base.teacherPlanLite.flexibleGroupingNote,
+              "Groups are revisable based on evidence.",
           ),
-          whyThisWorks: (llm.teacherPlanLite?.whyThisWorks ??
-            base.teacherPlanLite.whyThisWorks)
+          whyThisWorks: (llm.teacherPlanLite?.whyThisWorks ?? [])
             .map(String)
             .slice(0, 4),
         },
@@ -216,5 +136,5 @@ Return ONLY JSON:
     logError("Differentiate LLM failed", err);
   }
 
-  return base;
+  throw new LlmContentError("differentiation generation failed");
 }

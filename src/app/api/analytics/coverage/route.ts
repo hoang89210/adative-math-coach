@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api-errors";
+import { limitShortSessionLookup } from "@/lib/session-lookup-limit";
 import { loadMastery, resolveSessionId } from "@/lib/mastery";
 
 export async function GET(request: NextRequest) {
   try {
-    const sessionId = await resolveSessionId(
+    const ref =
       request.nextUrl.searchParams.get("sessionId") ||
-        request.nextUrl.searchParams.get("code") ||
-        "",
-    );
+      request.nextUrl.searchParams.get("code") ||
+      "";
+    const limited = await limitShortSessionLookup(request, ref);
+    if (limited) return limited;
+    const sessionId = await resolveSessionId(ref);
     if (!sessionId) {
       return NextResponse.json({ error: "session not found" }, { status: 404 });
     }

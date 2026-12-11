@@ -104,6 +104,8 @@ export default function ResultsPage() {
   const [cfuAnswers, setCfuAnswers] = useState<Record<string, string>>({});
   const [cfuInterp, setCfuInterp] = useState<CfuInterpretation[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // set when the generator answered 502/503 retryable (AI failure, never placeholder items)
+  const [retryQuizFor, setRetryQuizFor] = useState<CoachPriority | null>(null);
   const [copied, setCopied] = useState(false);
   const [journeyOpen, setJourneyOpen] = useState(false);
   const [journeyLoading, setJourneyLoading] = useState(false);
@@ -127,9 +129,10 @@ export default function ResultsPage() {
     document.getElementById("study-sheet")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [panel]);
 
-  if (missing) {
-    router.replace("/");
-  }
+  // Redirect from an effect: calling router.replace during render hangs the page.
+  useEffect(() => {
+    if (missing) router.replace("/");
+  }, [missing, router]);
 
   if (!data) {
     return (
@@ -203,6 +206,7 @@ export default function ResultsPage() {
     setLoadingKey(key);
     resetTransient();
     setPanel(null);
+    setRetryQuizFor(null);
     if (data?.demo) {
       const questions = data.demoPractice?.[p.componentId];
       if (!questions?.length) {
@@ -230,7 +234,10 @@ export default function ResultsPage() {
         }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(apiErrorMessage(json, "Quiz generation failed"));
+      if (!res.ok) {
+        if (json?.retryable) setRetryQuizFor(p);
+        throw new Error(apiErrorMessage(json, "Quiz generation failed"));
+      }
       setPanel({
         kind: "quiz",
         componentId: p.componentId,
@@ -1104,9 +1111,19 @@ export default function ResultsPage() {
       )}
 
       {error && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </p>
+        <div role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p>{error}</p>
+          {retryQuizFor && (
+            <button
+              type="button"
+              disabled={loadingKey !== null}
+              onClick={() => void loadQuiz(retryQuizFor)}
+              className="mt-2 rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+            >
+              Thử lại / Retry
+            </button>
+          )}
+        </div>
       )}
 
       {roadmap.strengthsToKeep && roadmap.strengthsToKeep.length > 0 && (

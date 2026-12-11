@@ -1,12 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DemoBanner } from "@/components/DemoBanner";
 import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
 import { scoreDemoAnswers } from "@/lib/demo";
-import type { DiagnosticTest } from "@/lib/types/quiz";
+import type { DiagnosticQuestion, DiagnosticTest } from "@/lib/types/quiz";
 
 function readTest(): DiagnosticTest | null {
   if (typeof window === "undefined") return null;
@@ -31,9 +31,10 @@ export default function TestPage() {
     return readTest() === null;
   });
 
-  if (missing) {
-    router.replace("/");
-  }
+  // Redirect from an effect: calling router.replace during render hangs the page.
+  useEffect(() => {
+    if (missing) router.replace("/");
+  }, [missing, router]);
 
   const question = useMemo(
     () => (test ? test.questions[index] : null),
@@ -70,8 +71,12 @@ export default function TestPage() {
       sourceNote?: string;
     };
     if (demoTest.demo) {
+      // Demo sample packs carry their own answers (client-side scoring only);
+      // real diagnostics never do (answer key stays on the server, C3).
       const scored = scoreDemoAnswers(
-        currentTest.questions,
+        currentTest.questions.filter(
+          (q): q is DiagnosticQuestion => typeof q.correct_answer === "string",
+        ),
         Object.entries(answers).map(([questionId, answer]) => ({ questionId, answer })),
         currentTest.components,
       );
@@ -104,6 +109,7 @@ export default function TestPage() {
           undefined,
         learnerToken: sessionStorage.getItem("learnerToken") || undefined,
         questions: currentTest.questions,
+        answerKey: currentTest.answerKey,
         components: currentTest.components,
         answers: Object.entries(answers).map(([questionId, answer]) => ({
           questionId,

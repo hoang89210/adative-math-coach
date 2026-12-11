@@ -4,7 +4,7 @@ import { connection, NextResponse } from "next/server";
 import { dbEnabled, getDatabaseUrl, sessionStoreKind } from "@/lib/db/client";
 import { NODES_PATH, RELATIONSHIPS_PATH } from "@/lib/data/paths";
 import { readJsonlFirstLine } from "@/lib/data/read-jsonl";
-import { llmCacheStats } from "@/lib/llm-cache";
+import { getLlmCacheStats, llmCacheEnabled } from "@/lib/llm-cache";
 import { sanitizeDbError } from "@/lib/sanitize-error";
 import {
   isServerKeyFallbackEnabled,
@@ -93,7 +93,8 @@ export async function GET() {
     ...(dbError ? { dbError } : {}),
     serverTestKeyEnabled: isServerTestKeyEnabled(),
     serverKeyFallbackEnabled: isServerKeyFallbackEnabled(),
-    llmCache: llmCacheStats(),
+    // Per-instance counters since this serverless instance started.
+    llmCache: { enabled: llmCacheEnabled(), ...getLlmCacheStats() },
     env: {
       hasOpenAiKey: Boolean(process.env.OPENAI_API_KEY?.trim()),
       hasXaiKey: Boolean(process.env.XAI_API_KEY?.trim()),
@@ -108,10 +109,7 @@ export async function GET() {
       onVercel: Boolean(process.env.VERCEL),
     },
     data: {
-      mathIndexPath,
       mathIndexExists,
-      nodesPath: NODES_PATH,
-      relationshipsPath: RELATIONSHIPS_PATH,
       nodesExists,
       relationshipsExists,
       sampleNodeType:
@@ -122,7 +120,8 @@ export async function GET() {
         sampleNode && typeof sampleNode === "object" && "labels" in sampleNode
           ? (sampleNode as { labels: string[] }).labels
           : null,
-      readError,
+      // M6: no filesystem paths or raw read errors in the public response
+      readOk: readError === null,
     },
   });
 }

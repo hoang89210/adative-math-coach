@@ -1,9 +1,11 @@
 import { randomBytes, randomUUID } from "crypto";
-import { dbEnabled, dbQuery } from "@/lib/db/client";
+import { dbEnabled, dbQuery, isDbTimeoutError } from "@/lib/db/client";
+import { getStandardIndex } from "@/lib/data/learning-components";
 import { analyzeRootGaps } from "@/lib/data/prereq-graph";
 import { loadLearnerById } from "@/lib/learners";
 import { verifyLearnerToken } from "@/lib/learner-token";
 import { isValidLearnerId, loadLcMastery } from "@/lib/lc-mastery-store";
+import { verifyClassroomSchema } from "@/lib/classroom-schema";
 import { buildClassExport, tallySharedGaps, type SharedGap } from "@/lib/classroom-plan";
 
 export type ClassAssignment = {
@@ -50,38 +52,18 @@ const memory = {
   assignments: [] as MemoryAssignment[],
 };
 
-let ensured = false;
+let schemaReady = false;
 
+/**
+ * Classroom tables are created by supabase/migrations/004 and granted to the
+ * runtime role by 005. The app never runs DDL: it only verifies (read-only,
+ * once per isolate) that the tables exist and are usable, and otherwise
+ * fails with a clear 503 (ClassroomSchemaError) instead of a raw pg error.
+ */
 async function ensureTables() {
-  if (!dbEnabled() || ensured) return;
-  await dbQuery(`create table if not exists amc_classes (
-    id uuid primary key,
-    join_code text not null unique,
-    teacher_code text not null unique,
-    name text not null,
-    grade_band text,
-    jurisdiction text,
-    focus_component_id text,
-    focus_skill text,
-    focus_lesson text,
-    created_at timestamptz not null default now()
-  )`);
-  await dbQuery(`create table if not exists amc_class_learners (
-    class_id uuid not null references amc_classes(id) on delete cascade,
-    learner_id uuid not null,
-    public_code text not null,
-    joined_at timestamptz not null default now(),
-    primary key (class_id, learner_id)
-  )`);
-  await dbQuery(`create table if not exists amc_class_assignments (
-    id uuid primary key,
-    class_id uuid not null references amc_classes(id) on delete cascade,
-    component_id text not null,
-    skill text not null,
-    note text,
-    created_at timestamptz not null default now()
-  )`);
-  ensured = true;
+  if (!dbEnabled() || schemaReady) return;
+  await verifyClassroomSchema((sql, params) => dbQuery(sql, params));
+  schemaReady = true;
 }
 
 function newJoinCode() {
@@ -222,7 +204,11 @@ async function assignmentsOf(classId: string): Promise<ClassAssignment[]> {
   if (!dbEnabled()) {
     return memory.assignments
       .filter((a) => a.class_id === classId)
-      .map(({ class_id: _id, ...rest }) => rest);
+      .map((a) => {
+        const rest: Record<string, unknown> = { ...a };
+        delete rest.class_id;
+        return rest as unknown as ClassAssignment;
+      });
   }
   const { rows } = await dbQuery<{
     id: string;
@@ -247,6 +233,15 @@ async function assignmentsOf(classId: string): Promise<ClassAssignment[]> {
   }));
 }
 
+/**
+ * A member whose row is merely unreadable is skipped (null), but a database
+ * outage must surface (→ 503) instead of silently rendering an empty roster.
+ */
+function rethrowIfDbDown(err: unknown): null {
+  if (isDbTimeoutError(err)) throw err;
+  return null;
+}
+
 export async function rosterForTeacher(teacherCode: string): Promise<ClassRoster | null> {
   const klass = await classByTeacher(teacherCode);
   if (!klass) return null;
@@ -255,10 +250,10 @@ export async function rosterForTeacher(teacherCode: string): Promise<ClassRoster
   const students = [];
   for (const member of members) {
     const learner = isValidLearnerId(member.learner_id)
-      ? await loadLearnerById(member.learner_id).catch(() => null)
+      ? await loadLearnerById(member.learner_id).catch(rethrowIfDbDown)
       : null;
     const loaded = isValidLearnerId(member.learner_id)
-      ? await loadLcMastery(member.learner_id).catch(() => null)
+      ? await loadLcMastery(member.learner_id).catch(rethrowIfDbDown)
       : null;
     const reports = loaded
       ? analyzeRootGaps({
@@ -312,6 +307,9 @@ export async function assignPractice(input: {
     createdAt: new Date().toISOString(),
   };
   if (!item.componentId || !item.skill) throw new Error("skill is required");
+  if (!getStandardIndex().components.has(item.componentId)) {
+    throw new Error("Unknown skill: componentId was not found in the catalog");
+  }
   if (!dbEnabled()) memory.assignments.push(item);
   else {
     await dbQuery(

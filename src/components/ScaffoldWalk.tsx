@@ -43,6 +43,7 @@ export function ScaffoldWalk({
   }, [componentId, demo, steps]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- owner code (main b5a2666), lint-only suppression during integration
     setLeft(step?.delaySeconds ?? 45);
     setHintOpen(false);
     setUsedHint(false);

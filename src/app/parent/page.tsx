@@ -42,6 +42,7 @@ export default function ParentPage() {
   useEffect(() => {
     const saved = readRememberedLearnerCode();
     if (!saved) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- owner code (main b5a2666), lint-only suppression during integration
     setCode(saved);
     setRemembered(true);
   }, []);
