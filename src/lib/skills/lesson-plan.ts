@@ -51,41 +51,12 @@ function toMarkdown(lesson: Omit<TeacherLesson, "markdown" | "createdAt">) {
   return lines.join("\n");
 }
 
-function fallbackLesson(params: {
-  componentId: string;
-  skill: string;
-  grade: string;
-  sheet?: StudySheet | null;
-}): TeacherLesson {
-  const base = {
-    componentId: params.componentId,
-    skill: params.skill,
-    grade: params.grade,
-    title: `Lesson: ${params.skill}`,
-    standardGist: `Grade ${params.grade} mathematics — ${params.skill}`,
-    learningGoal: `Students will make progress on “${params.skill}” and explain their reasoning.`,
-    launch: `Activate prior knowledge with a quick notice/wonder related to ${params.skill}.`,
-    exploreKeyTask:
-      params.sheet?.workedExample.problem ||
-      `Students work a grade-level task on ${params.skill}, showing their method.`,
-    discuss: `Select 2–3 student strategies. Compare what is the same/different and name the key idea.`,
-    exit: `One prompt: “How do you know your answer makes sense for ${params.skill}?”`,
-    observationLookFors: [
-      "Uses a representation that matches the idea",
-      "Explains why a step works (not only what to do)",
-      "Catches an unreasonable answer",
-    ],
-    materials: [
-      params.sheet?.title || "Study sheet (optional)",
-      "Whiteboard / paper",
-      "Manipulatives if useful for the skill",
-    ],
-  };
-  return {
-    ...base,
-    markdown: toMarkdown(base),
-    createdAt: new Date().toISOString(),
-  };
+/** Thrown when no usable AI lesson could be produced (no key, LLM error, invalid output). Never replaced by a template. */
+export class LlmContentError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LlmContentError";
+  }
 }
 
 export async function generateTeacherLesson(params: {
@@ -97,8 +68,8 @@ export async function generateTeacherLesson(params: {
   standardCodes?: string[];
   sheet?: StudySheet | null;
 }): Promise<TeacherLesson> {
-  const base = fallbackLesson(params);
-  if (!hasLlmKey()) return base;
+  // H3: no template lessons — a failure is an error the route reports.
+  if (!hasLlmKey()) throw new LlmContentError("no LLM key");
 
   try {
     const llm = await callLlmJson<LlmLesson>({
@@ -140,24 +111,26 @@ Return ONLY JSON:
       componentId: params.componentId,
       skill: params.skill,
       grade: params.grade,
-      title: String(llm.title ?? base.title),
-      standardGist: String(llm.standardGist ?? base.standardGist),
-      learningGoal: String(llm.learningGoal ?? base.learningGoal),
-      launch: String(llm.launch ?? base.launch),
-      exploreKeyTask: String(llm.exploreKeyTask ?? base.exploreKeyTask),
-      discuss: String(llm.discuss ?? base.discuss),
-      exit: String(llm.exit ?? base.exit),
-      observationLookFors: (llm.observationLookFors ?? base.observationLookFors)
+      title: String(llm.title ?? ""),
+      standardGist: String(llm.standardGist ?? ""),
+      learningGoal: String(llm.learningGoal ?? ""),
+      launch: String(llm.launch ?? ""),
+      exploreKeyTask: String(llm.exploreKeyTask ?? ""),
+      discuss: String(llm.discuss ?? ""),
+      exit: String(llm.exit ?? ""),
+      observationLookFors: (llm.observationLookFors ?? [])
         .map(String)
         .filter(Boolean)
         .slice(0, 6),
-      materials: (llm.materials ?? base.materials)
+      materials: (llm.materials ?? [])
         .map(String)
         .filter(Boolean)
         .slice(0, 8),
     };
 
-    if (!draft.exploreKeyTask || !draft.learningGoal) return base;
+    if (!draft.exploreKeyTask.trim() || !draft.learningGoal.trim() || !draft.launch.trim()) {
+      throw new LlmContentError("unusable lesson output");
+    }
 
     return {
       ...draft,
@@ -166,6 +139,6 @@ Return ONLY JSON:
     };
   } catch (err) {
     logError("Teacher lesson LLM failed", err);
-    return base;
+    throw err instanceof LlmContentError ? err : new LlmContentError("lesson LLM failed");
   }
 }
