@@ -140,6 +140,23 @@ export type PracticeQuestion = {
   misconception_hint?: string;
 };
 
+/**
+ * Practice question as the BROWSER sees it (M4): no answer key and no
+ * explanation until the learner has answered; /api/practice/record reveals
+ * them per answered question in its grading response.
+ */
+export type PublicPracticeQuestion = Omit<PracticeQuestion, "correct_answer" | "explanation"> & {
+  correct_answer?: string;
+  explanation?: string;
+};
+
+export type PracticeItemResult = {
+  questionId: string;
+  correct: boolean;
+  correct_answer: string;
+  explanation: string;
+};
+
 export type ScaffoldStep = {
   stepId: number;
   instruction: string;
@@ -163,4 +180,6 @@ export type StudySheet = {
   encouragement: string;
   /** Optional support layer. The sheet still stands without these. */
   steps?: ScaffoldStep[];
+  /** Opaque server-sealed answer keys for steps (M4). Present => step.expected is "" in the browser. */
+  stepKey?: string;
 };

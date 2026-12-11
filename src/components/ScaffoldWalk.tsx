@@ -9,11 +9,14 @@ export function ScaffoldWalk({
   steps,
   demo,
   solution,
+  stepKey,
 }: {
   componentId: string;
   steps: ScaffoldStep[];
   demo?: boolean;
   solution?: string;
+  /** Server-sealed answer keys (M4). Without it (demo sample data) grading is local. */
+  stepKey?: string;
 }) {
   const [ordered, setOrdered] = useState(steps);
   const [index, setIndex] = useState(0);
@@ -79,7 +82,27 @@ export function ScaffoldWalk({
   }
 
   async function check() {
-    const ok = gradeScaffoldAnswer(step.expected, answer, solution);
+    let ok = false;
+    if (stepKey) {
+      try {
+        const res = await fetch("/api/scaffolding/check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ stepKey, stepId: step.stepId, answer }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setMessage(typeof json?.error === "string" ? json.error : "Could not check this step.");
+          return;
+        }
+        ok = Boolean(json.correct);
+      } catch {
+        setMessage("Could not check this step. Try again.");
+        return;
+      }
+    } else {
+      ok = gradeScaffoldAnswer(step.expected, answer, solution);
+    }
     setMessage(ok ? "Correct. Next step." : "Not yet. Stay on this step and try again.");
     await record(ok ? "correct" : "wrong");
     if (ok && index < ordered.length - 1) {

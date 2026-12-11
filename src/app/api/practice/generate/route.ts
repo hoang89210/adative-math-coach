@@ -21,6 +21,7 @@ import {
 
 import { cacheQuiz, loadMastery } from "@/lib/mastery";
 import { resolveSkillLabel } from "@/lib/session-skill";
+import { publicPracticeQuestion } from "@/lib/practice-questions";
 import type { PracticeQuestion } from "@/lib/types/quiz";
 
 type LlmQuiz = {
@@ -144,7 +145,8 @@ export async function POST(request: NextRequest) {
       componentId,
       description,
       mode: "quiz",
-      questions,
+      // M4: the answer key stays on the server (cached quiz); /practice/record reveals it.
+      questions: questions.map(publicPracticeQuestion),
       misconceptions,
     });
   } catch (err) {

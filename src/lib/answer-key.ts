@@ -24,7 +24,7 @@ const INFO = "amc-answer-key-v1";
 let cached: { source: string; key: Buffer } | null = null;
 let processKey: Buffer | null = null;
 
-function key(): Buffer {
+export function key(): Buffer {
   const secret =
     process.env.AMC_ANSWER_KEY_SECRET?.trim() ||
     process.env.AMC_LEARNER_TOKEN_SECRET?.trim() ||

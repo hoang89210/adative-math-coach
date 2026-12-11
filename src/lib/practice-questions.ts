@@ -1,9 +1,16 @@
 import { resolveOptionKey } from "@/lib/diagnostic-questions";
-import type { PracticeQuestion } from "@/lib/types/quiz";
+import type { PracticeQuestion, PublicPracticeQuestion } from "@/lib/types/quiz";
 
 /** A practice quiz needs at least this many valid items, else it is a failure (never padded). */
 export const MIN_PRACTICE_QUESTIONS = 3;
 export const MAX_PRACTICE_QUESTIONS = 5;
+
+/** M4: what the browser may see before answering: no key, no explanation. */
+export function publicPracticeQuestion(q: PracticeQuestion): PublicPracticeQuestion {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { correct_answer, explanation, ...rest } = q;
+  return rest;
+}
 
 export type RawPracticeQuestion = {
   question?: unknown;

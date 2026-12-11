@@ -86,7 +86,14 @@ export async function POST(request: NextRequest) {
       const q = byId.get(String(row.questionId ?? ""));
       if (!q) return [];
       const given = normalizeAnswer(String(row.answer ?? ""));
-      return [{ id: q.id, correct: given === normalizeAnswer(q.correct_answer) }];
+      return [
+        {
+          id: q.id,
+          correct: given === normalizeAnswer(q.correct_answer),
+          correct_answer: q.correct_answer,
+          explanation: q.explanation ?? "",
+        },
+      ];
     });
     if (gradedItems.length === 0) {
       return NextResponse.json({ error: "no matching questions" }, { status: 400 });
@@ -178,6 +185,15 @@ export async function POST(request: NextRequest) {
       correct,
       total: graded,
       recorded,
+      // M4: the key is revealed only here, only for questions the learner answered.
+      results: gradedItems
+        .filter((item) => answeredIds.has(item.id))
+        .map((item) => ({
+          questionId: item.id,
+          correct: item.correct,
+          correct_answer: item.correct_answer,
+          explanation: item.explanation,
+        })),
       misconceptions: hints,
       mastery: followUp?.update ?? null,
       next: followUp?.next ?? null,

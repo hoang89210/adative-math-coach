@@ -5,7 +5,7 @@ import { apiErrorMessage, apiFetch, appFetch } from "@/lib/client-api-key";
 import type { RootGapReport } from "@/lib/data/prereq-graph";
 import { getGradeBand, type GradeBandId } from "@/lib/grades";
 import type { HeatmapRow, MasteryState, MasterySummary } from "@/lib/lc-mastery";
-import type { PracticeQuestion } from "@/lib/types/quiz";
+import type { PublicPracticeQuestion as PracticeQuestion } from "@/lib/types/quiz";
 
 /**
  * LC mastery heatmap (standard -> LC) + root-gap suggestions.

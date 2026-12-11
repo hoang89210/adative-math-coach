@@ -16,6 +16,7 @@ import {
   resolvePriorityContext,
   resolveSkillLabel,
 } from "@/lib/session-skill";
+import { sealScaffoldKeys } from "@/lib/scaffold-key";
 import { SCAFFOLD_STEP_RULES, takeModelSteps, withScaffoldSteps } from "@/lib/scaffolding";
 import { generateDifferentiation } from "@/lib/skills/differentiate";
 import type { StudySheet } from "@/lib/types/quiz";
@@ -164,7 +165,7 @@ export async function POST(request: NextRequest) {
       sessionId,
       componentId,
       pack,
-      sourceSheet: sheet,
+      sourceSheet: sealScaffoldKeys(sheet),
       cached: false,
     });
   } catch (err) {

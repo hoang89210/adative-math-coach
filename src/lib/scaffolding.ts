@@ -79,6 +79,8 @@ export function takeModelSteps(
  * -> the sheet simply has no step-by-step section.
  */
 export function withScaffoldSteps(sheet: StudySheet): StudySheet {
+  // Already validated server-side and sealed (M4): keys are no longer in the browser.
+  if (sheet.stepKey && (sheet.steps?.length ?? 0) >= 2) return sheet;
   const valid =
     Array.isArray(sheet.steps) &&
     sheet.steps.length >= 2 &&
