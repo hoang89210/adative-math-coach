@@ -98,6 +98,17 @@ export async function POST(request: NextRequest) {
       );
     }
     const questions = questionsFromKey(key.payload);
+    // H1: an empty submission is not "all wrong" evidence – reject it.
+    if (!answers.some((a) => a.answer.trim() !== "")) {
+      return NextResponse.json(
+        {
+          error:
+            "Em chưa trả lời câu nào. Hãy làm bài trước khi nộp. No answers were submitted — answer at least one question.",
+          code: "NO_ANSWERS",
+        },
+        { status: 400 },
+      );
+    }
     let jurisdiction = input.jurisdiction;
     if (jurisdiction) {
       const resolved = resolveJurisdiction(jurisdiction, listJurisdictions());
@@ -162,10 +173,13 @@ export async function POST(request: NextRequest) {
       const ok = isCorrect(q, userAnswer);
       if (ok) score += 1;
       const extraIds = q.target_component_ids ?? [];
-      observations.push({
-        lcIds: [q.target_component_id, ...extraIds].filter(Boolean),
-        correct: ok,
-      });
+      // H1: unanswered items count as 0 in the score but are NOT evidence.
+      if (userAnswer.trim() !== "") {
+        observations.push({
+          lcIds: [q.target_component_id, ...extraIds].filter(Boolean),
+          correct: ok,
+        });
+      }
       const t = tallies.get(q.target_component_id) ?? {
         correct: 0,
         total: 0,

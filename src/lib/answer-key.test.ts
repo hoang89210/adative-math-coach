@@ -184,6 +184,40 @@ describe("generate -> grade flow keeps answers server-side", () => {
     assert.equal(json.result.score, 1);
   });
 
+  test("H1: empty / whitespace-only submission -> 400 NO_ANSWERS (not graded as all wrong)", async () => {
+    const t = await start();
+    for (const answers of [[], t.questions.map((q) => ({ questionId: q.id, answer: "   " }))]) {
+      const res = await grade.POST(
+        post("/api/diagnostic/grade", {
+          grade: "5",
+          questions: t.questions,
+          components: t.components,
+          answerKey: t.answerKey,
+          answers,
+        }),
+      );
+      assert.equal(res.status, 400);
+      const json = await res.json();
+      assert.equal(json.code, "NO_ANSWERS");
+      assert.equal(json.result, undefined);
+    }
+  });
+
+  test("H1: a partial submission is still graded (unanswered = 0 points)", async () => {
+    const t = await start();
+    const res = await grade.POST(
+      post("/api/diagnostic/grade", {
+        grade: "5",
+        questions: t.questions,
+        components: t.components,
+        answerKey: t.answerKey,
+        answers: [{ questionId: "q1", answer: "C) 2" }],
+      }),
+    );
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).result.score, 1);
+  });
+
   test("no key / forged key / different grade -> 400 ANSWER_KEY_INVALID, nothing graded", async () => {
     const t = await start();
     const forgedQs = t.questions.map((q) => ({ ...q, correct_answer: "pwn" }));

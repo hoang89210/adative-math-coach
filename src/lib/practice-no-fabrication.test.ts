@@ -157,6 +157,37 @@ describe("POST /api/practice/generate never fabricates", () => {
   });
 });
 
+describe("POST /api/practice/record H1: blank answers", () => {
+  test("only blank answers -> 400 NO_ANSWERS; a real answer is graded", async () => {
+    globalThis.fetch = (async () => ok(good)) as typeof fetch;
+    const { getStandardIndex } = await import("./data/learning-components");
+    const lc = [...getStandardIndex().components.keys()][1];
+    const sid = "33333333-4444-4555-8666-777777777777";
+    await mastery.saveMastery({
+      id: sid,
+      createdAt: new Date().toISOString(),
+      grade: "4",
+      result: { grade: "4", score: 0, total: 1, percent: 0, byComponent: [], weakComponents: [], strongComponents: [] },
+    });
+    const gen = await generate.POST(post("/api/practice/generate", { sessionId: sid, componentId: lc, mode: "quiz" }));
+    assert.equal(gen.status, 200);
+    const res = await record.POST(
+      post("/api/practice/record", {
+        sessionId: sid,
+        componentId: lc,
+        answers: [{ questionId: "p1", answer: "  " }, { questionId: "p2", answer: "" }],
+      }),
+    );
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).code, "NO_ANSWERS");
+    const ok1 = await record.POST(
+      post("/api/practice/record", { sessionId: sid, componentId: lc, answers: [{ questionId: "p1", answer: "B) 2" }] }),
+    );
+    assert.equal(ok1.status, 200);
+    assert.equal((await ok1.json()).correct, 1);
+  });
+});
+
 describe("POST /api/practice/record refuses placeholder quizzes", () => {
   test("legacy cached placeholder -> 409, no grading", async () => {
     await mastery.cacheQuiz(SID, realLcId, {
