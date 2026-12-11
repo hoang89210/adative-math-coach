@@ -192,7 +192,19 @@ before(async () => {
                 workedExample: { problem: "1+1", solution: "2" },
                 focus: "f",
                 rigor: "mixed",
-                items: [],
+                items: [
+                  {
+                    id: "cfu1",
+                    stem: "1+1?",
+                    type: "multiple_choice",
+                    options: ["A) 1", "B) 2", "C) 3", "D) 4"],
+                    correct_answer: "B) 2",
+                    responseRoutes: [
+                      { choice: "A) 1", reveals: "r", nextStep: "n" },
+                      { choice: "B) 2", reveals: "r", nextStep: "n" },
+                    ],
+                  },
+                ],
               }),
             },
           },

@@ -22,6 +22,14 @@ export const LLM_QUIZ_FAILED_TEXT =
 export const LLM_CONTENT_FAILED_TEXT =
   "AI chưa tạo được nội dung lúc này. Em hãy bấm Thử lại sau ít giây. The AI could not generate this content right now — please retry in a few seconds.";
 
+/** Thrown by skills when no usable AI content could be produced (no key, LLM error, invalid output). Never replaced by a template. */
+export class LlmContentError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LlmContentError";
+  }
+}
+
 export function llmFailureResponse(
   message: string,
   status: 502 | 503 = 502,

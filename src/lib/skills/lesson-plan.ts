@@ -1,3 +1,4 @@
+import { LlmContentError } from "@/lib/llm-failure";
 import { callLlmJson, hasLlmKey } from "@/lib/llm";
 import { logError } from "@/lib/log-safe";
 
@@ -51,13 +52,7 @@ function toMarkdown(lesson: Omit<TeacherLesson, "markdown" | "createdAt">) {
   return lines.join("\n");
 }
 
-/** Thrown when no usable AI lesson could be produced (no key, LLM error, invalid output). Never replaced by a template. */
-export class LlmContentError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "LlmContentError";
-  }
-}
+export { LlmContentError };
 
 export async function generateTeacherLesson(params: {
   componentId: string;

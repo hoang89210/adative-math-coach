@@ -1,3 +1,4 @@
+import { LlmContentError } from "@/lib/llm-failure";
 import { callLlmJson, hasLlmKey } from "@/lib/llm";
 import { logError } from "@/lib/log-safe";
 
@@ -26,52 +27,6 @@ function normalizeRigor(value: string | undefined): CfuRigor {
   return "conceptual";
 }
 
-function fallbackCfu(componentId: string, skill: string, grade: string): CfuCheck {
-  const optCorrect = "A) Uses the idea correctly";
-  const optPrereq = "B) Mixes up an earlier idea needed for this skill";
-  const optOnGrade = "C) Uses an on-grade shortcut that does not always work";
-  const optOther = "D) Guesses without connecting to the key idea";
-
-  const item: CfuItem = {
-    id: "cfu1",
-    stem: `Grade ${grade}: Which choice best shows solid thinking about “${skill}”?`,
-    type: "multiple_choice",
-    options: [optCorrect, optPrereq, optOnGrade, optOther],
-    correct_answer: optCorrect,
-    responseRoutes: [
-      {
-        choice: optCorrect,
-        reveals: "You connected the key idea to a clear decision.",
-        nextStep: "Try one similar problem and explain your steps out loud.",
-      },
-      {
-        choice: optPrereq,
-        reveals: "An earlier building-block idea may still be settling.",
-        nextStep:
-          "Revisit the prerequisite idea with a worked example, then return to this skill.",
-      },
-      {
-        choice: optOnGrade,
-        reveals: "A common on-grade mix-up showed up in the method.",
-        nextStep:
-          "Compare two methods side by side and name when each one works.",
-      },
-      {
-        choice: optOther,
-        reveals: "The choice did not show a clear mathematical reason yet.",
-        nextStep: "Start from the key idea sentence, then re-answer slowly.",
-      },
-    ],
-  };
-
-  return {
-    componentId,
-    focus: skill,
-    rigor: "conceptual",
-    items: [item],
-  };
-}
-
 export async function generateCfuCheck(params: {
   componentId: string;
   skill: string;
@@ -80,8 +35,8 @@ export async function generateCfuCheck(params: {
   masteryLooksLike?: string | null;
   misconceptionHints?: string[];
 }): Promise<CfuCheck> {
-  const base = fallbackCfu(params.componentId, params.skill, params.grade);
-  if (!hasLlmKey()) return base;
+  // H4: no template CFU (its "correct" option was always A) — failure is an error.
+  if (!hasLlmKey()) throw new LlmContentError("no LLM key");
 
   try {
     const llm = await callLlmJson<LlmCfu>({
@@ -165,7 +120,7 @@ Return ONLY JSON:
     logError("CFU LLM failed", err);
   }
 
-  return base;
+  throw new LlmContentError("CFU generation failed");
 }
 
 export function matchCfuRoute(
