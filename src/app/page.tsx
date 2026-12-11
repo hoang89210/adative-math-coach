@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { MathText } from "@/components/MathText";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ApiKeyPanel } from "@/components/ApiKeyPanel";
@@ -9,6 +9,7 @@ import { DemoBanner } from "@/components/DemoBanner";
 import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch, getStoredOpenAiKey, isUsingServerTestKey } from "@/lib/client-api-key";
 import { demoPackUrl, nearestDemoGrade } from "@/lib/demo";
+import { clearDemoFlag, readDemoFlag, setDemoFlag, shouldLeaveDemo, subscribeDemoFlag } from "@/lib/demo-flag";
 import { rememberLearnerCode } from "@/lib/learner-code";
 import { GRADE_BANDS, GRADES_K12, gradeLabel } from "@/lib/grades";
 
@@ -47,9 +48,25 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const demoFromUrl = useSyncExternalStore(subscribeNone, readDemoFromUrl, () => false);
-  const [demoStarted, setDemoMode] = useState(false);
-  const demoMode = demoStarted || demoFromUrl;
+  // Demo state lives in sessionStorage (external store), so leaving demo clears it everywhere.
+  const demoFlag = useSyncExternalStore(subscribeDemoFlag, readDemoFlag, () => false);
+  const demoMode = demoFlag || demoFromUrl;
   const [canRetry, setCanRetry] = useState(false);
+  const pathname = usePathname();
+
+  // B-1r: returning to / without ?demo=1 (after "Start another diagnostic" or the logo) leaves
+  // demo mode. The page can be restored from the router cache with its old state, so loading is
+  // reset too, otherwise the main button stays disabled on "Generating…".
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    // Route changed: adjust state during render (React re-renders before painting).
+    setSeenPath(pathname);
+    if (pathname === "/") setLoading(false);
+  }
+  useEffect(() => {
+    if (pathname !== "/" || !shouldLeaveDemo(window.location.search)) return;
+    clearDemoFlag();
+  }, [pathname]);
 
   useEffect(() => {
     void fetch("/api/standards/jurisdictions")
@@ -105,7 +122,7 @@ export default function Home() {
   }
 
   async function startDemo() {
-    setDemoMode(true);
+    setDemoFlag();
     setLoading(true);
     setError(null);
     try {
@@ -113,7 +130,7 @@ export default function Home() {
       const res = await fetch(demoPackUrl(grade));
       if (!res.ok) throw new Error("Demo sample is missing");
       const pack = await res.json();
-      sessionStorage.setItem("demoMode", "1");
+      setDemoFlag();
       sessionStorage.setItem(
         "diagnosticTest",
         JSON.stringify({
@@ -137,7 +154,7 @@ export default function Home() {
     setLoading(true);
     setError(null);
     setCanRetry(false);
-    sessionStorage.removeItem("demoMode");
+    clearDemoFlag();
     try {
       if (!getStoredOpenAiKey() && !isUsingServerTestKey()) {
         setError("A real diagnostic needs a key. Use Demo for a saved sample. This app will not invent questions.");

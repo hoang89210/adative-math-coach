@@ -13,6 +13,7 @@ import { LcMasterySection } from "@/components/LcMasterySection";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
 import { useSessionJson } from "@/lib/use-session-json";
 import { demoStudySheet } from "@/lib/demo";
+import { clearDemoFlag } from "@/lib/demo-flag";
 import { getCoachIntro } from "@/lib/prompts";
 import type { MasteryApiResponse } from "@/components/LcMasterySection";
 import type {
@@ -1207,6 +1208,9 @@ export default function ResultsPage() {
 
       <Link
         href="/"
+        onClick={() => {
+          if (data.demo) clearDemoFlag();
+        }}
         className="text-sm font-medium text-indigo-600 hover:underline"
       >
         ← Start another diagnostic
