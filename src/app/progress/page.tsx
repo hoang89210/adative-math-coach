@@ -198,7 +198,7 @@ export default function ProgressPage() {
           <input
             value={joinCode}
             onChange={(e) => setJoinCode(e.target.value)}
-            placeholder="CLS-XXXXXX"
+            placeholder="CLS-XXXXXXXXXXXX"
             className="rounded-xl border border-zinc-300 px-3 py-2 font-mono text-sm"
           />
           <button

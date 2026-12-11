@@ -67,11 +67,11 @@ async function ensureTables() {
 }
 
 function newJoinCode() {
-  return `CLS-${randomBytes(3).toString("hex").toUpperCase()}`;
+  return `CLS-${randomBytes(6).toString("hex").toUpperCase()}`;
 }
 
 function newTeacherCode() {
-  return `TCH-${randomBytes(4).toString("hex").toUpperCase()}`;
+  return `TCH-${randomBytes(8).toString("hex").toUpperCase()}`;
 }
 
 export async function createClass(input: {

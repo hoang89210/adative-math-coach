@@ -190,7 +190,7 @@ export default function ClassroomPage() {
             value={teacherCode}
             onChange={(e) => setTeacherCode(e.target.value)}
             className="rounded-xl border border-zinc-300 px-3 py-2 font-mono text-sm"
-            placeholder="TCH-XXXXXXXX"
+            placeholder="TCH-XXXXXXXXXXXXXXXX"
           />
           <button
             type="button"
