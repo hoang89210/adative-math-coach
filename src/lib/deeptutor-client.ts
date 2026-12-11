@@ -36,7 +36,7 @@ async function ensurePartner(base: string) {
 
 export async function askDeepTutor(question: string, sheet: TutorSheet) {
   const base = deepTutorBase();
-  const health = await fetch(`${base}/health/ready`).catch(() => null);
+  const health = await fetch(`${base}/health/ready`, { signal: AbortSignal.timeout(5_000) }).catch(() => null);
   if (!health?.ok) {
     return { ok: false as const, status: 503, error: "Tutor is not ready yet.", code: "TUTOR_UNAVAILABLE" };
   }

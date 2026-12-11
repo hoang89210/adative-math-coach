@@ -17,7 +17,12 @@ export function AskTutor({ sheet }: { sheet: StudySheet }) {
       const res = await apiFetch("/api/tutor/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, sheet: sheetForTutor(sheet) }),
+        body: JSON.stringify({
+          question,
+          sheet: sheetForTutor(sheet),
+          learnerId: sessionStorage.getItem("learnerId") || undefined,
+          learnerToken: sessionStorage.getItem("learnerToken") || undefined,
+        }),
       });
       const json = await res.json();
       if (!res.ok) {
