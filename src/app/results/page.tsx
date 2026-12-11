@@ -11,6 +11,7 @@ import { ScaffoldWalk } from "@/components/ScaffoldWalk";
 import { FlowStepper } from "@/components/FlowStepper";
 import { LcMasterySection } from "@/components/LcMasterySection";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
+import { useSessionJson } from "@/lib/use-session-json";
 import { demoStudySheet } from "@/lib/demo";
 import { getCoachIntro } from "@/lib/prompts";
 import type { MasteryApiResponse } from "@/components/LcMasterySection";
@@ -65,23 +66,15 @@ type ActivePanel =
       selectedGroup: DiffGroup;
     };
 
-function readResults(): ResultsPayload | null {
-  if (typeof window === "undefined") return null;
-  const raw = sessionStorage.getItem("resultsPayload");
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as ResultsPayload;
-  } catch {
-    return null;
-  }
-}
-
 function tierStyle(priority: CoachPriority["priority"]) {
   if (priority === "high") return "bg-rose-50 text-rose-800 border-rose-100";
   if (priority === "medium")
     return "bg-amber-50 text-amber-900 border-amber-100";
   return "bg-zinc-100 text-zinc-700 border-zinc-200";
 }
+
+const DEMO_UNAVAILABLE =
+  "Không có trong chế độ Demo — mục này cần AI thật. Not available in Demo Mode: this needs a live AI key. Study sheet and quick quiz use the saved sample.";
 
 function answersMatch(correct: string, given: string) {
   const a = given.trim().toLowerCase().replace(/\s+/g, " ");
@@ -94,11 +87,7 @@ function answersMatch(correct: string, given: string) {
 
 export default function ResultsPage() {
   const router = useRouter();
-  const [data] = useState<ResultsPayload | null>(() => readResults());
-  const [missing] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return readResults() === null;
-  });
+  const { value: data, missing } = useSessionJson<ResultsPayload>("resultsPayload");
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
   const [panel, setPanel] = useState<ActivePanel | null>(null);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
@@ -338,6 +327,12 @@ export default function ResultsPage() {
     setLoadingKey(key);
     resetTransient();
     setPanel(null);
+    if (data?.demo) {
+      // Demo uses saved samples only: no live API call (it would 401 with no key).
+      setError(DEMO_UNAVAILABLE);
+      setLoadingKey(null);
+      return;
+    }
     try {
       const res = await apiFetch("/api/cfu/generate", {
         method: "POST",
@@ -389,6 +384,11 @@ export default function ResultsPage() {
     setLoadingKey(key);
     resetTransient();
     setPanel(null);
+    if (data?.demo) {
+      setError(DEMO_UNAVAILABLE);
+      setLoadingKey(null);
+      return;
+    }
     try {
       const res = await apiFetch("/api/differentiate/generate", {
         method: "POST",
@@ -1074,7 +1074,7 @@ export default function ResultsPage() {
               demo={data.demo}
             />
           )}
-          <AskTutor sheet={panel.sheet} />
+          <AskTutor sheet={panel.sheet} demo={data.demo} />
         </section>
       )}
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   clearStoredOpenAiKey,
   getStoredOpenAiKey,
@@ -8,6 +8,7 @@ import {
   looksLikeOpenAiKey,
   setStoredOpenAiKey,
   setUsingServerTestKey,
+  subscribeKeyStore,
 } from "@/lib/client-api-key";
 
 type Props = {
@@ -16,11 +17,16 @@ type Props = {
 };
 
 export function ApiKeyPanel({ className = "", compact = false }: Props) {
-  const [value, setValue] = useState(() => getStoredOpenAiKey() || "");
-  const [saved, setSaved] = useState(() => Boolean(getStoredOpenAiKey()));
+  // Stored key / server-key mode come from localStorage, which the server cannot see:
+  // read them with useSyncExternalStore (server snapshot = empty) so the first client
+  // render matches the server HTML (fixes the hydration error with a stored key).
+  const storedKey = useSyncExternalStore(subscribeKeyStore, () => getStoredOpenAiKey() || "", () => "");
+  const serverMode = useSyncExternalStore(subscribeKeyStore, isUsingServerTestKey, () => false);
+  const [typed, setValue] = useState<string | null>(null);
+  const value = typed ?? storedKey;
+  const saved = storedKey !== "";
   const [show, setShow] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const [serverMode, setServerMode] = useState(() => isUsingServerTestKey());
   const [serverKeyAvailable, setServerKeyAvailable] = useState(false);
 
   useEffect(() => {
@@ -30,7 +36,6 @@ export function ApiKeyPanel({ className = "", compact = false }: Props) {
         setServerKeyAvailable(Boolean(data.serverTestKeyEnabled));
         if (!data.serverTestKeyEnabled && isUsingServerTestKey()) {
           setUsingServerTestKey(false);
-          setServerMode(false);
         }
       })
       .catch(() => setServerKeyAvailable(false));
@@ -38,13 +43,11 @@ export function ApiKeyPanel({ className = "", compact = false }: Props) {
 
   function useServerKey() {
     setUsingServerTestKey(true);
-    setServerMode(true);
     setMsg("Using the server test key for this browser. Switch back anytime.");
   }
 
   function useOwnKey() {
     setUsingServerTestKey(false);
-    setServerMode(false);
     setMsg("Switched back to your own key (if saved on this device).");
   }
 
@@ -55,16 +58,13 @@ export function ApiKeyPanel({ className = "", compact = false }: Props) {
       return;
     }
     setStoredOpenAiKey(k);
-    setSaved(true);
     setUsingServerTestKey(false);
-    setServerMode(false);
     setMsg("Saved on this device only. Not uploaded to our database.");
   }
 
   function clear() {
     clearStoredOpenAiKey();
     setValue("");
-    setSaved(false);
     setMsg("Key cleared from this browser.");
   }
 

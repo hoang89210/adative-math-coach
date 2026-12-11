@@ -5,31 +5,17 @@ import { useEffect, useMemo, useState } from "react";
 import { DemoBanner } from "@/components/DemoBanner";
 import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
+import { useSessionJson } from "@/lib/use-session-json";
 import { scoreDemoAnswers } from "@/lib/demo";
 import type { DiagnosticQuestion, DiagnosticTest } from "@/lib/types/quiz";
 
-function readTest(): DiagnosticTest | null {
-  if (typeof window === "undefined") return null;
-  const raw = sessionStorage.getItem("diagnosticTest");
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as DiagnosticTest;
-  } catch {
-    return null;
-  }
-}
-
 export default function TestPage() {
   const router = useRouter();
-  const [test] = useState<DiagnosticTest | null>(() => readTest());
+  const { value: test, missing } = useSessionJson<DiagnosticTest>("diagnosticTest");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [index, setIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [missing] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return readTest() === null;
-  });
 
   // Redirect from an effect: calling router.replace during render hangs the page.
   useEffect(() => {
