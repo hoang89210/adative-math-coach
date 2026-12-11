@@ -105,6 +105,15 @@ function resolveApiKey(explicit?: string) {
   return selected.key;
 }
 
+/**
+ * L2: which default model goes with the chosen provider. An xAI endpoint gets grok-3,
+ * unless XAI_MODEL names another model; every other endpoint uses LLM_MODEL / the default.
+ */
+export function modelForBaseUrl(baseUrl: string): string {
+  if (baseUrl.includes("x.ai")) return process.env.XAI_MODEL?.trim() || "grok-3";
+  return getModel();
+}
+
 function getModel() {
   return process.env.LLM_MODEL?.trim() || DEFAULT_MODEL;
 }
@@ -160,7 +169,7 @@ export async function callLlmJson<T>(params: {
   const apiKey = resolveApiKey(params.apiKey);
   const baseUrl = getBaseUrl(apiKey);
   const model =
-    params.model ?? (baseUrl.includes("x.ai") ? "grok-3" : getModel());
+    params.model ?? modelForBaseUrl(baseUrl);
   const temperature = params.temperature ?? 0.4;
   if (params.cache) {
     // The key hashes the prompt + model + temperature only (never `apiKey`).
