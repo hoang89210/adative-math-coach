@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ApiKeyPanel } from "@/components/ApiKeyPanel";
 import { DemoBanner } from "@/components/DemoBanner";
 import { FlowStepper } from "@/components/FlowStepper";
@@ -11,11 +11,28 @@ import { demoPackUrl, nearestDemoGrade } from "@/lib/demo";
 import { rememberLearnerCode } from "@/lib/learner-code";
 import { GRADE_BANDS, GRADES_K12, gradeLabel } from "@/lib/grades";
 
+const subscribeNone = () => () => {};
+
+function readDemoFromUrl() {
+  return new URLSearchParams(window.location.search).get("demo") === "1";
+}
+
+function readSavedJurisdiction() {
+  try {
+    return sessionStorage.getItem("selectedJurisdiction") ?? "";
+  } catch {
+    return "";
+  }
+}
+
 export default function Home() {
   const router = useRouter();
   const [bandId, setBandId] = useState("3-5");
   const [grade, setGrade] = useState("4");
-  const [jurisdiction, setJurisdiction] = useState("Multi-State");
+  // The remembered jurisdiction is read from storage without an effect (hydration-safe).
+  const savedJurisdiction = useSyncExternalStore(subscribeNone, readSavedJurisdiction, () => "");
+  const [pickedJurisdiction, setJurisdiction] = useState<string | null>(null);
+  const jurisdiction = pickedJurisdiction ?? (savedJurisdiction || "Multi-State");
   const [jurisdictions, setJurisdictions] = useState<string[]>(["Multi-State"]);
   const [jurQuery, setJurQuery] = useState("");
   const [standardPreview, setStandardPreview] = useState<
@@ -28,16 +45,12 @@ export default function Home() {
   const [learnerMsg, setLearnerMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [demoMode, setDemoMode] = useState(false);
+  const demoFromUrl = useSyncExternalStore(subscribeNone, readDemoFromUrl, () => false);
+  const [demoStarted, setDemoMode] = useState(false);
+  const demoMode = demoStarted || demoFromUrl;
   const [canRetry, setCanRetry] = useState(false);
 
   useEffect(() => {
-    const saved = sessionStorage.getItem("selectedJurisdiction");
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- owner code (main b5a2666), lint-only suppression during integration
-    if (saved) setJurisdiction(saved);
-    if (new URLSearchParams(window.location.search).get("demo") === "1") {
-      setDemoMode(true);
-    }
     void fetch("/api/standards/jurisdictions")
       .then((res) => res.json())
       .then((json) => {

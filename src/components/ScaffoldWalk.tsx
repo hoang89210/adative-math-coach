@@ -20,11 +20,6 @@ export function ScaffoldWalk({
 }) {
   const [ordered, setOrdered] = useState(steps);
   const [index, setIndex] = useState(0);
-  const [answer, setAnswer] = useState("");
-  const [left, setLeft] = useState(steps[0]?.delaySeconds ?? 45);
-  const [hintOpen, setHintOpen] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [usedHint, setUsedHint] = useState(false);
   const step = ordered[index];
 
   useEffect(() => {
@@ -45,22 +40,56 @@ export function ScaffoldWalk({
       .catch(() => {});
   }, [componentId, demo, steps]);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- owner code (main b5a2666), lint-only suppression during integration
-    setLeft(step?.delaySeconds ?? 45);
-    setHintOpen(false);
-    setUsedHint(false);
-    setAnswer("");
-    setMessage(null);
-  }, [step?.stepId, step?.delaySeconds]);
+  if (!step) return null;
+
+  return (
+    <StepCard
+      // A new step remounts the card: countdown, hint, answer and message start fresh.
+      key={step.stepId}
+      step={step}
+      position={index + 1}
+      total={ordered.length}
+      componentId={componentId}
+      demo={demo}
+      solution={solution}
+      stepKey={stepKey}
+      onCorrect={() => {
+        if (index < ordered.length - 1) setIndex((n) => n + 1);
+      }}
+    />
+  );
+}
+
+function StepCard({
+  step,
+  position,
+  total,
+  componentId,
+  demo,
+  solution,
+  stepKey,
+  onCorrect,
+}: {
+  step: ScaffoldStep;
+  position: number;
+  total: number;
+  componentId: string;
+  demo?: boolean;
+  solution?: string;
+  stepKey?: string;
+  onCorrect: () => void;
+}) {
+  const [answer, setAnswer] = useState("");
+  const [left, setLeft] = useState(step.delaySeconds ?? 45);
+  const [hintOpen, setHintOpen] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [usedHint, setUsedHint] = useState(false);
 
   useEffect(() => {
-    if (!step || hintOpen || left <= 0) return;
+    if (hintOpen || left <= 0) return;
     const timer = window.setTimeout(() => setLeft((n) => n - 1), 1000);
     return () => window.clearTimeout(timer);
-  }, [left, hintOpen, step]);
-
-  if (!step) return null;
+  }, [left, hintOpen]);
 
   async function record(result: "correct" | "wrong") {
     if (demo) return;
@@ -105,15 +134,13 @@ export function ScaffoldWalk({
     }
     setMessage(ok ? "Correct. Next step." : "Not yet. Stay on this step and try again.");
     await record(ok ? "correct" : "wrong");
-    if (ok && index < ordered.length - 1) {
-      setIndex((n) => n + 1);
-    }
+    if (ok) onCorrect();
   }
 
   return (
     <section className="mt-4 rounded-xl border border-zinc-200 bg-white p-4" data-testid="scaffold-walk">
       <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-        Step {index + 1} of {ordered.length}
+        Step {position} of {total}
       </p>
       <p className="mt-2 text-sm font-medium text-zinc-900">{step.instruction}</p>
       <input
@@ -135,7 +162,7 @@ export function ScaffoldWalk({
           }}
           className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
         >
-          {left > 0 ? `Hint in ${left}s` : "Show hint"}
+          {left > 0 ? "Hint in " + left + "s" : "Show hint"}
         </button>
       </div>
       {hintOpen && <p className="mt-3 text-sm text-zinc-700">{step.hint}</p>}

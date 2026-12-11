@@ -175,10 +175,10 @@ export function LcMasterySection({
   onToday,
   timeLabel,
 }: Props) {
-  const [data, setData] = useState<MasteryApiResponse | null>(snapshot ?? null);
-  const [fromSnapshot, setFromSnapshot] = useState(Boolean(snapshot));
+  const [fetched, setData] = useState<MasteryApiResponse | null>(null);
+  const [fetchedFromSnapshot, setFromSnapshot] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(!snapshot);
+  const [fetching, setLoading] = useState(!snapshot);
   const [reload, setReload] = useState(0);
   const [domain, setDomain] = useState("all");
   const [band, setBand] = useState<"all" | GradeBandId>("all");
@@ -192,15 +192,13 @@ export function LcMasterySection({
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<PracticeOutcome | null>(null);
   const reqKey = JSON.stringify(request);
+  // A caller-supplied snapshot is derived, not copied into state by an effect.
+  const data = snapshot ?? fetched;
+  const fromSnapshot = Boolean(snapshot) || fetchedFromSnapshot;
+  const loading = snapshot ? false : fetching;
 
   useEffect(() => {
-    if (snapshot) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- owner code (main b5a2666), lint-only suppression during integration
-      setData(snapshot);
-      setFromSnapshot(true);
-      setLoading(false);
-      return;
-    }
+    if (snapshot) return;
     let cancelled = false;
     (async () => {
       setLoading(true);

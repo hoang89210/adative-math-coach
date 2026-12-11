@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ApiKeyPanel } from "@/components/ApiKeyPanel";
 import { LcMasterySection, type MasteryApiResponse } from "@/components/LcMasterySection";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
@@ -22,8 +22,13 @@ type LearnerView = {
   coverageHistory: Array<{ at: string; sessionId: string; grade: string; overallPct: number }>;
 };
 
+const subscribeNone = () => () => {};
+
 export default function ParentPage() {
-  const [code, setCode] = useState("");
+  // The remembered code is read from storage without an effect (hydration-safe).
+  const savedCode = useSyncExternalStore(subscribeNone, readRememberedLearnerCode, () => "");
+  const [typedCode, setCode] = useState<string | null>(null);
+  const code = typedCode ?? savedCode;
   const [pin, setPin] = useState("");
   const [view, setView] = useState<LearnerView | null>(null);
   const [learnerId, setLearnerId] = useState<string | null>(null);
@@ -37,15 +42,8 @@ export default function ParentPage() {
     timeLabel: string;
     terms: Array<{ en: string; vi: string; inThisPiece: string }>;
   } | null>(null);
-  const [remembered, setRemembered] = useState(false);
-
-  useEffect(() => {
-    const saved = readRememberedLearnerCode();
-    if (!saved) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- owner code (main b5a2666), lint-only suppression during integration
-    setCode(saved);
-    setRemembered(true);
-  }, []);
+  const [rememberedNow, setRemembered] = useState(false);
+  const remembered = rememberedNow || savedCode !== "";
 
   async function openProgress() {
     setLoading(true);
