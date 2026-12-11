@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ApiKeyPanel } from "@/components/ApiKeyPanel";
 import { FlowStepper } from "@/components/FlowStepper";
 import { LcMasterySection } from "@/components/LcMasterySection";
@@ -120,9 +120,10 @@ export default function ResultsPage() {
     }>;
   } | null>(null);
 
-  if (missing) {
-    router.replace("/");
-  }
+  // Redirect from an effect: calling router.replace during render hangs the page.
+  useEffect(() => {
+    if (missing) router.replace("/");
+  }, [missing, router]);
 
   if (!data) {
     return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
 import { gradeDemoAnswers } from "@/lib/demo";
@@ -31,9 +31,10 @@ export default function TestPage() {
     return readTest() === null;
   });
 
-  if (missing) {
-    router.replace("/");
-  }
+  // Redirect from an effect: calling router.replace during render hangs the page.
+  useEffect(() => {
+    if (missing) router.replace("/");
+  }, [missing, router]);
 
   const question = useMemo(
     () => (test ? test.questions[index] : null),
