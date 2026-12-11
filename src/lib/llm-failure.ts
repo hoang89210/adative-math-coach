@@ -19,6 +19,9 @@ export const LLM_QUESTIONS_FAILED_TEXT =
 export const LLM_QUIZ_FAILED_TEXT =
   "AI chưa tạo được bài luyện tập lúc này. Em hãy bấm Thử lại sau ít giây. The AI could not generate the practice quiz right now — please retry in a few seconds.";
 
+export const LLM_CONTENT_FAILED_TEXT =
+  "AI chưa tạo được nội dung lúc này. Em hãy bấm Thử lại sau ít giây. The AI could not generate this content right now — please retry in a few seconds.";
+
 export function llmFailureResponse(
   message: string,
   status: 502 | 503 = 502,
