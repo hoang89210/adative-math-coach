@@ -10,6 +10,15 @@ import { resolveJurisdiction } from "@/lib/jurisdictions";
 import { listJurisdictions } from "@/lib/standards/catalog";
 import { logEvent } from "@/lib/events";
 import { logError } from "@/lib/log-safe";
+import {
+  MIN_DIAGNOSTIC_QUESTIONS,
+  parseDiagnosticQuestions,
+} from "@/lib/diagnostic-questions";
+import {
+  LLM_QUESTIONS_FAILED_TEXT,
+  isNonRetryableLlmError,
+  llmFailureResponse,
+} from "@/lib/llm-failure";
 
 import { callLlmJson, hasLlmKey, withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
 import {
@@ -30,20 +39,6 @@ type GrokDiagnosticResponse = {
     explanation?: string;
   }>;
 };
-
-function fallbackQuestions(
-  grade: string,
-  components: Array<{ id: string; description: string }>,
-): DiagnosticQuestion[] {
-  return components.map((c, i) => ({
-    id: `q${i + 1}`,
-    question: `Grade ${grade}: Show understanding of — ${c.description}`,
-    type: "short_answer" as const,
-    correct_answer: "See explanation",
-    target_component_id: c.id,
-    explanation: `This item targets: ${c.description}`,
-  }));
-}
 
 export async function POST(request: NextRequest) {
   return withLlmRequestKey(request, async () => {
@@ -92,16 +87,22 @@ export async function POST(request: NextRequest) {
         .filter(Boolean),
     }));
 
+    // C1: never fabricate. No key / LLM error / invalid or too-short output
+    // -> 502/503 (retryable), nothing is cached, nothing is returned.
+    if (!hasLlmKey()) {
+      return llmFailureResponse(LLM_QUESTIONS_FAILED_TEXT, 503);
+    }
+    const selectedIds = selected.map((c) => c.id);
+    const isUsable = (r: GrokDiagnosticResponse) =>
+      parseDiagnosticQuestions(r.questions, selectedIds).length >=
+      MIN_DIAGNOSTIC_QUESTIONS;
     let questions: DiagnosticQuestion[] = [];
-
-    if (hasLlmKey()) {
+    for (let attempt = 1; attempt <= 2 && questions.length < MIN_DIAGNOSTIC_QUESTIONS; attempt++) {
       try {
         const grok = await callLlmJson<GrokDiagnosticResponse>({
           cache: true,
-          // never cache an answer we would throw away for the placeholder fallback
-          cacheIf: (r) =>
-            (r.questions ?? []).filter((q) => q.question && q.correct_answer)
-              .length >= 6,
+          // only cache output that passes the same validation we serve
+          cacheIf: isUsable,
           system: buildSystemPrompt(grade, "diagnostic", { jurisdiction }),
           user: JSON.stringify({
             grade,
@@ -110,54 +111,33 @@ export async function POST(request: NextRequest) {
             learning_components: componentPayload,
           }),
         });
-
-        questions = (grok.questions ?? [])
-          .map((q, i) => {
-            const target =
-              q.target_component_id &&
-              selected.some((c) => c.id === q.target_component_id)
-                ? q.target_component_id
-                : selected[i % selected.length].id;
-            const type =
-              q.type === "short_answer" ? "short_answer" : "multiple_choice";
-            return {
-              id: `q${i + 1}`,
-              question: String(q.question ?? "").trim(),
-              type,
-              options:
-                type === "multiple_choice"
-                  ? (q.options ?? []).map(String).slice(0, 4)
-                  : undefined,
-              correct_answer: String(q.correct_answer ?? "").trim(),
-              target_component_id: target,
-              explanation: String(q.explanation ?? "").trim(),
-            } satisfies DiagnosticQuestion;
-          })
-          .filter((q) => q.question && q.correct_answer);
+        questions = parseDiagnosticQuestions(grok.questions, selectedIds);
+        if (questions.length < MIN_DIAGNOSTIC_QUESTIONS) {
+          logError(
+            "diagnostic LLM output unusable",
+            new Error(`usable questions: ${questions.length} (attempt ${attempt})`),
+          );
+          setLlmCacheRefresh(true); // a retry must not re-read a cached bad answer
+        }
       } catch (err) {
-        logError("Grok diagnostic failed, using fallback", err);
-        questions = fallbackQuestions(
-          grade,
-          selected.map((c) => ({ id: c.id, description: c.description })),
-        );
+        logError("diagnostic LLM failed", err);
+        if (isNonRetryableLlmError(err)) break;
+        setLlmCacheRefresh(true);
       }
-    } else {
-      questions = fallbackQuestions(
-        grade,
-        selected.map((c) => ({ id: c.id, description: c.description })),
-      );
     }
-
-    if (questions.length < 6) {
-      questions = fallbackQuestions(
+    if (questions.length < MIN_DIAGNOSTIC_QUESTIONS) {
+      await logEvent({
+        kind: "diagnostic_generate",
         grade,
-        selected.map((c) => ({ id: c.id, description: c.description })),
-      );
+        ok: false,
+        message: "llm_unavailable",
+      });
+      return llmFailureResponse(LLM_QUESTIONS_FAILED_TEXT, 502);
     }
 
     const test: DiagnosticTest = {
       grade,
-      questions: questions.slice(0, 8),
+      questions,
       components: selected.map((c) => ({
         id: c.id,
         description: c.description,

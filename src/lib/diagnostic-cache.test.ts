@@ -119,9 +119,11 @@ describe("POST /api/diagnostic/generate hits the shared cache", () => {
       );
     }) as typeof fetch;
     const body = { grade: "5", jurisdiction: "Texas" };
-    await route.POST(req(body));
-    await route.POST(req(body));
-    assert.equal(network, 2);
+    // C1: unusable output is now a 502 (never placeholder questions); each
+    // request tries twice, and nothing is stored.
+    assert.equal((await route.POST(req(body))).status, 502);
+    assert.equal((await route.POST(req(body))).status, 502);
+    assert.equal(network, 4);
     assert.equal(rows.size, 0);
   });
 
