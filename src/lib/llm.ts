@@ -234,6 +234,5 @@ async function requestLlmJson<T>(
 }
 
 /** @deprecated use callLlmJson */
-export const callGrokJson = callLlmJson;
 
 export { buildSystemPrompt } from "./prompts";

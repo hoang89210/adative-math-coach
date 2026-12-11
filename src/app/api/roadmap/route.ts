@@ -328,9 +328,6 @@ export async function POST(request: NextRequest) {
           .map((p, i) => {
             const id = String(p.componentId ?? "");
             const base = byId.get(id);
-            if (!base && orderedWeak.length > 0) {
-              // allow extension-only ids when no weak skills
-            }
             const tier =
               p.priority === "medium" || p.priority === "later"
                 ? p.priority
