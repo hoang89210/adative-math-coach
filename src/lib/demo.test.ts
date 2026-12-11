@@ -46,7 +46,8 @@ describe("demoStudySheet", () => {
     });
     assert.equal(sheet.title, "Find a fraction of a whole that is left");
     assert.match(sheet.keyIdea, /fraction that is left/);
-    assert.equal(sheet.workedExample.problem, "Name the whole.");
+    // N11: study moves are instructions, not the worked example
+    assert.match(sheet.workedExample.problem, /No saved worked example/);
   });
 });
 
