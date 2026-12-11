@@ -188,6 +188,8 @@ before(async () => {
                   explanation: "e",
                 })),
                 title: "t",
+                keyIdea: "idea",
+                workedExample: { problem: "1+1", solution: "2" },
                 focus: "f",
                 rigor: "mixed",
                 items: [],
