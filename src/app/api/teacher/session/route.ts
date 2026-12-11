@@ -1,3 +1,4 @@
+import { limitShortSessionLookup } from "@/lib/session-lookup-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api-errors";
 import {
@@ -19,6 +20,8 @@ export async function GET(request: NextRequest) {
         { status: 400 },
       );
     }
+    const limited = await limitShortSessionLookup(request, q);
+    if (limited) return limited;
     const sessionId = await resolveSessionId(q);
     if (!sessionId) {
       return NextResponse.json(

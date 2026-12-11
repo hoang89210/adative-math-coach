@@ -110,9 +110,11 @@ async function pgResolveByPrefix(prefix: string): Promise<string | null> {
   const r = await dbQuery(
     `select id from amc_sessions
      where short_code ilike $1 or replace(id::text, '-', '') ilike $2
-     order by created_at desc limit 1`,
+     order by created_at desc limit 2`,
     [prefix.toUpperCase(), `${prefix}%`],
   );
+  // H5: an ambiguous short code never silently picks one learner's session.
+  if (r.rows.length > 1) return null;
   return r.rows[0] ? String(r.rows[0].id) : null;
 }
 

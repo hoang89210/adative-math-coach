@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { limitShortSessionLookup } from "@/lib/session-lookup-limit";
 import { errorResponse } from "@/lib/api-errors";
 import { listLabArtifacts } from "@/lib/lab/artifacts";
 
@@ -14,6 +15,8 @@ export async function GET(request: NextRequest) {
         { status: 400 },
       );
     }
+    const limited = await limitShortSessionLookup(request, session.trim());
+    if (limited) return limited;
     const data = await listLabArtifacts(session);
     return NextResponse.json(data);
   } catch (err) {
