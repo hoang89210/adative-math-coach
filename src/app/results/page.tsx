@@ -298,7 +298,7 @@ export default function ResultsPage() {
           kind: "sheet",
           componentId: p.componentId,
           skill: p.skill,
-          sheet: withScaffoldSteps(demoStudySheet(p)),
+          sheet: withScaffoldSteps(demoStudySheet(p, data.demoPractice?.[p.componentId]?.[0])),
         });
         return;
       }

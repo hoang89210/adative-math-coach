@@ -17,23 +17,44 @@ export function demoPackUrl(grade: string) {
   return `/demo/demo-grade-${nearestDemoGrade(grade)}.json`;
 }
 
-export function demoStudySheet(priority: {
-  skill: string;
-  whyNow?: string;
-  masteryLooksLike?: string;
-  studyMoves?: string[];
-}) {
+export type DemoSampleQuestion = {
+  question: string;
+  correct_answer: string;
+  explanation?: string;
+};
+
+/**
+ * N11: the demo study sheet is built ONLY from the saved sample practice question of that
+ * skill (a real math problem with its saved answer and explanation). The roadmap study moves
+ * are instructions, not a math problem, so they are no longer shown as the worked example.
+ * A skill with no saved sample question gets a sheet that says so (no steps, nothing invented).
+ */
+export function demoStudySheet(
+  priority: {
+    skill: string;
+    whyNow?: string;
+    masteryLooksLike?: string;
+    studyMoves?: string[];
+  },
+  sample?: DemoSampleQuestion,
+) {
   const moves = priority.studyMoves?.filter(Boolean) ?? [];
+  const answer = sample?.correct_answer.replace(/^[A-D]\)\s*/, "") ?? "";
   return {
     title: priority.skill,
-    skillSummary: priority.whyNow || `Saved sample for ${priority.skill}.`,
+    skillSummary: priority.whyNow || "Saved sample for " + priority.skill + ".",
     keyIdea:
       priority.masteryLooksLike ||
-      `This saved sample is about ${priority.skill}. It is not a live model result.`,
-    workedExample: {
-      problem: moves[0] || `Work one short example of: ${priority.skill}.`,
-      solution: moves[1] || "Restate what you know, do one step, then check the result.",
-    },
+      "This saved sample is about " + priority.skill + ". It is not a live model result.",
+    workedExample: sample
+      ? {
+          problem: sample.question,
+          solution: (sample.explanation ? sample.explanation + " " : "") + "Answer: " + answer + ".",
+        }
+      : {
+          problem: "No saved worked example for this skill in the demo.",
+          solution: "Demo Mode only shows saved samples. It does not create new problems.",
+        },
     commonMistakes: ["Rushing past the first step", "Skipping the check"],
     tryOnYourOwnTips: moves.length ? moves.slice(0, 3) : ["Retry the example without looking."],
     encouragement: "This is a saved sample sheet. It opens on this page, not in a new screen.",
