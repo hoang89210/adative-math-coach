@@ -9,6 +9,17 @@ export function readRememberedLearnerCode() {
   }
 }
 
+/** N10: forget the remembered code (shared device: "Not you?"). */
+export function forgetLearnerCode() {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(CODE_KEY);
+    sessionStorage.removeItem("learnerCode");
+  } catch {
+    // storage blocked: nothing remembered anyway
+  }
+}
+
 export function rememberLearnerCode(code: string) {
   const value = code.trim();
   if (!value || typeof window === "undefined") return;

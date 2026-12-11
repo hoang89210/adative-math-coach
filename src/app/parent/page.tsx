@@ -11,7 +11,7 @@ import {
   downloadMarkdown,
   studySheetMarkdown,
 } from "@/lib/parent-export";
-import { readRememberedLearnerCode, rememberLearnerCode } from "@/lib/learner-code";
+import { forgetLearnerCode, readRememberedLearnerCode, rememberLearnerCode } from "@/lib/learner-code";
 import { estimateStudyMinutes, formatStudyTime } from "@/lib/study-time";
 
 type LearnerView = {
@@ -202,7 +202,19 @@ export default function ParentPage() {
         </div>
         {remembered && !view && (
           <p className="mt-3 text-sm text-zinc-600">
-            Mã học sinh đã được điền lại từ lần trước. PIN không được lưu, hãy nhập PIN rồi bấm Mở tiến độ.
+            Mã học sinh đã được điền lại từ lần trước. PIN không được lưu, hãy nhập PIN rồi bấm Mở tiến độ.{" "}
+            <button
+              type="button"
+              data-testid="forget-learner-code"
+              onClick={() => {
+                forgetLearnerCode();
+                setCode("");
+                setRemembered(false);
+              }}
+              className="font-semibold text-indigo-700 underline"
+            >
+              Không phải bạn? Xoá mã này / Not you? Forget this code
+            </button>
           </p>
         )}
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
