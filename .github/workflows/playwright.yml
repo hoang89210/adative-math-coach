@@ -1,0 +1,100 @@
+name: Playwright E2E (PR preview)
+
+# Vercel creates a `deployment_status` event for every PR preview deployment.
+# We wait for that event to reach `success` before testing, so the check always
+# runs against the exact preview of the PR that was deployed. Production
+# deployments are ignored (environment != Preview). A manual dispatch is
+# available for re-running against a specific preview URL.
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      preview_url:
+        description: "Preview URL to test (manual runs only)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  deployments: read
+  statuses: read
+
+concurrency:
+  group: e2e-${{ github.event.deployment.id || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: E2E against Vercel Preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'deployment_status' &&
+       github.event.deployment_status.state == 'success' &&
+       github.event.deployment_status.environment == 'Preview')
+    env:
+      PREVIEW_URL: ${{ github.event.deployment_status.target_url || inputs.preview_url }}
+      E2E_ALLOW_REMOTE: "1"
+      # Secret is supplied by the repo; it is only ever sent as a request
+      # header by playwright.config.ts and is never printed or archived.
+      E2E_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - name: Check out the deployed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha || github.sha }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Wait for preview health
+        run: |
+          for i in $(seq 1 30); do
+            if [ -n "$E2E_BYPASS_SECRET" ]; then
+              code=$(curl -sS -o /dev/null -w "%{http_code}" \
+                -H "x-vercel-protection-bypass: $E2E_BYPASS_SECRET" \
+                "$PREVIEW_URL/api/health" || true)
+            else
+              code=$(curl -sS -o /dev/null -w "%{http_code}" \
+                "$PREVIEW_URL/api/health" || true)
+            fi
+            if [ "$code" = "200" ]; then
+              echo "Preview is ready"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Preview did not become ready at $PREVIEW_URL"
+          exit 1
+
+      - name: Run Playwright E2E
+        env:
+          BASE_URL: ${{ env.PREVIEW_URL }}
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: ignore

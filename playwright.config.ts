@@ -33,6 +33,9 @@ const baseURL = rawBaseUrl || DEFAULT_LOCAL_URL;
 const runE2E = process.env.RUN_E2E === "1";
 const useExternalServer = Boolean(rawBaseUrl);
 const useEnvDb = process.env.E2E_USE_ENV_DB === "1";
+// Vercel Deployment Protection bypass for the CI preview run. Never logged,
+// never written to a file — only sent as a request header when provided.
+const bypassSecret = process.env.E2E_BYPASS_SECRET?.trim() || "";
 
 if (runE2E) {
   process.env.PLAYWRIGHT_NO_COPY_PROMPT = "1";
@@ -45,6 +48,9 @@ function buildLocalServerEnv(): Record<string, string> {
   }
   if (!useEnvDb) {
     // Isolate from any DB / Blob env vars so local-fs is used by default.
+    // AMC_DATABASE_URL is the Preview override; clear it too so a local run
+    // can never pick up the preview database.
+    env.AMC_DATABASE_URL = "";
     env.DATABASE_URL = "";
     env.POSTGRES_URL = "";
     env.POSTGRES_PRISMA_URL = "";
@@ -77,6 +83,11 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   use: {
     baseURL,
+    // CI sends the Vercel automation bypass as a header so the preview is
+    // reachable without exposing the secret in logs or artifacts.
+    ...(bypassSecret
+      ? { extraHTTPHeaders: { "x-vercel-protection-bypass": bypassSecret } }
+      : {}),
     // Traces/screenshots/videos can capture a pasted API key. Keep off during RUN_E2E=1.
     trace: "off",
     screenshot: runE2E ? "off" : "only-on-failure",
