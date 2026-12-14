@@ -3,7 +3,6 @@ import {
   fillApiKeyPanelWithKey,
   isRemoteTarget,
   startBlackholeTcpServer,
-  startDiagnosticAndWaitForTest,
   startEphemeralAppServer,
   trackCreatedLearner,
 } from "./helpers";
@@ -17,7 +16,7 @@ import {
  * - Hung DB -> 503 with Retry-After + health ok:false, okContent:true, okDb:false, sanitized dbError
  */
 test.describe("Key gating, server-test-key, PIN lock, and hung DB", () => {
-  test("no personal key + no header returns 401 OPENAI_KEY_REQUIRED (API + UI red error)", async ({
+  test("no personal key + no header returns 401 OPENAI_KEY_REQUIRED (API + UI refusal)", async ({
     page,
     request,
   }) => {
@@ -46,7 +45,7 @@ test.describe("Key gating, server-test-key, PIN lock, and hung DB", () => {
     expect(body.serverTestKeyEnabled).toBe(Boolean(cfg.serverTestKeyEnabled));
     expect(body.error).toMatch(/OpenAI API key required/i);
 
-    // 2) UI check: confirm missing-key prompt -> red error banner appears
+    // 2) UI check: no key -> the app refuses up front and never invents a quiz.
     await page.goto("/");
     await page.evaluate(() => {
       localStorage.removeItem("amc_openai_api_key");
@@ -57,9 +56,11 @@ test.describe("Key gating, server-test-key, PIN lock, and hung DB", () => {
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: /Start Grade 4 diagnostic/ }).click();
 
-    const errorBanner = page.locator("p.text-red-700");
-    await expect(errorBanner).toBeVisible();
-    await expect(errorBanner).toContainText(/OpenAI API key required/i);
+    const refusal = page
+      .getByRole("alert")
+      .filter({ hasText: /will not invent questions/i });
+    await expect(refusal).toBeVisible();
+    await expect(page).not.toHaveURL(/\/test/);
   });
 
   test("x-use-server-key returns 403 and Không có key button is hidden when flag is off", async ({
@@ -90,24 +91,23 @@ test.describe("Key gating, server-test-key, PIN lock, and hung DB", () => {
     expect(body.error).toMatch(/Server test key is not enabled/i);
   });
 
-  test("canary fake personal key falls back cleanly without calling real OpenAI", async ({
+  test("canary fake personal key shows a retry error without fabricating questions", async ({
     page,
   }) => {
     test.skip(
       isRemoteTarget(),
-      "Canary fallback test runs against local server (LLM_BASE_URL isolated)",
+      "Canary test runs against local server (LLM_BASE_URL isolated)",
     );
 
     await page.goto("/");
     await fillApiKeyPanelWithKey(page, "sk-canary-fake-key-for-local-e2e-0000");
-    await startDiagnosticAndWaitForTest(page, /Start Grade 4 diagnostic/);
+    await page.getByRole("button", { name: /Start Grade 4 diagnostic/ }).click();
 
+    // A rejected key must produce an error + retry, never a fabricated quiz.
     await expect(
-      page.getByRole("heading", { name: /Question 1 of \d+/ }),
-    ).toBeVisible();
-    await expect(
-      page.getByText(/Grade 4: Show understanding of —/),
-    ).toBeVisible();
+      page.getByRole("button", { name: /Thử lại \/ Retry/i }),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(page).not.toHaveURL(/\/test/);
   });
 
   test("Không có key button + x-use-server-key + 429 Retry-After limit", async ({
@@ -155,6 +155,7 @@ test.describe("Key gating, server-test-key, PIN lock, and hung DB", () => {
       expect(cfg).toEqual({
         serverTestKeyEnabled: true,
         serverKeyFallbackEnabled: false,
+        timeLogging: false,
       });
 
       // Without x-use-server-key or personal key, even when OPENAI_API_KEY is set -> 401
@@ -183,12 +184,14 @@ test.describe("Key gating, server-test-key, PIN lock, and hung DB", () => {
         page.getByRole("button", { name: "Dùng key của tôi" }),
       ).toBeVisible();
 
-      await startDiagnosticAndWaitForTest(page, /Start Grade 4 diagnostic/);
+      // With a canary (invalid) server key the app must show a retry, never a quiz.
+      await page.getByRole("button", { name: /Start Grade 4 diagnostic/ }).click();
       await expect(
-        page.getByRole("heading", { name: /Question 1 of \d+/ }),
-      ).toBeVisible();
+        page.getByRole("button", { name: /Thử lại \/ Retry/i }),
+      ).toBeVisible({ timeout: 30_000 });
+      await expect(page).not.toHaveURL(/\/test/);
 
-      // Call #2 with x-use-server-key succeeds (max=2)
+      // Call #2 passes the limiter (max=2) but the LLM is unreachable -> 502, no fabrication.
       const call2 = await fetch(`${srv.baseUrl}/api/diagnostic/generate`, {
         method: "POST",
         headers: {
@@ -197,7 +200,10 @@ test.describe("Key gating, server-test-key, PIN lock, and hung DB", () => {
         },
         body: JSON.stringify({ grade: "4", jurisdiction: "Multi-State" }),
       });
-      expect(call2.status).toBe(200);
+      expect(call2.status).toBe(502);
+      const body2 = (await call2.json()) as { code?: string; error?: string };
+      expect(body2.code || body2.error).toBeTruthy();
+      expect(JSON.stringify(body2)).not.toContain("correct_answer");
 
       // Call #3 exceeds SERVER_TEST_KEY_MAX_CALLS=2 -> 429 + Retry-After
       const call3 = await fetch(`${srv.baseUrl}/api/diagnostic/generate`, {

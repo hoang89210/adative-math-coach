@@ -2,6 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { gradeScaffoldAnswer, orderSteps, type StepAttempt } from "@/lib/scaffolding";
+import {
+  useTimeIdentity,
+  useTimeLoggingEnabled,
+  useTimeOnTask,
+} from "@/lib/use-time-on-task";
 import type { ScaffoldStep } from "@/lib/types/quiz";
 
 export function ScaffoldWalk({
@@ -84,6 +89,16 @@ function StepCard({
   const [hintOpen, setHintOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [usedHint, setUsedHint] = useState(false);
+  const timeEnabled = useTimeLoggingEnabled();
+  const timeIdentity = useTimeIdentity();
+  const time = useTimeOnTask({
+    surface: "scaffold",
+    itemKey: `${componentId}:${step.stepId}`,
+    lcId: componentId,
+    itemNo: position,
+    ...timeIdentity,
+    enabled: timeEnabled && !demo,
+  });
 
   useEffect(() => {
     if (hintOpen || left <= 0) return;
@@ -92,6 +107,7 @@ function StepCard({
   }, [left, hintOpen]);
 
   async function record(result: "correct" | "wrong") {
+    time.markOutcome(result, usedHint);
     if (demo) return;
     const learnerId = sessionStorage.getItem("learnerId");
     const learnerToken = sessionStorage.getItem("learnerToken");
