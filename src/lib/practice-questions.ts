@@ -1,4 +1,5 @@
 import { resolveOptionKey } from "@/lib/diagnostic-questions";
+import { hasBannedString } from "@/lib/qbank-fingerprint";
 import type { PracticeQuestion, PublicPracticeQuestion } from "@/lib/types/quiz";
 
 /** A practice quiz needs at least this many valid items, else it is a failure (never padded). */
@@ -72,14 +73,14 @@ export function parsePracticeQuestions(
 /**
  * Legacy placeholder quizzes ("Quick check n … See explanation") were cached
  * by older builds. They must never be graded or turned into mastery evidence.
+ * Uses the same banned-string list as the question-bank gate so the two checks
+ * cannot drift apart.
  */
 export function isPlaceholderQuiz(
   questions: Array<{ question?: string; correct_answer?: string }> | undefined,
 ): boolean {
   if (!questions?.length) return false;
-  return questions.some(
-    (q) =>
-      /^see explanation$/i.test((q.correct_answer ?? "").trim()) ||
-      /^Quick check \d+ \(Grade [^)]*\): Show you understand/.test(q.question ?? ""),
+  return questions.some((q) =>
+    hasBannedString(`${q.question ?? ""} ${q.correct_answer ?? ""}`),
   );
 }
