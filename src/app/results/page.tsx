@@ -12,6 +12,11 @@ import { FlowStepper } from "@/components/FlowStepper";
 import { LcMasterySection } from "@/components/LcMasterySection";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
 import { useSessionJson } from "@/lib/use-session-json";
+import {
+  useTimeIdentity,
+  useTimeLoggingEnabled,
+  useTimeOnTask,
+} from "@/lib/use-time-on-task";
 import { demoStudySheet } from "@/lib/demo";
 import { exitDemo } from "@/lib/demo-flag";
 import { getCoachIntro } from "@/lib/prompts";
@@ -147,6 +152,28 @@ export default function ResultsPage() {
   useEffect(() => {
     if (missing) router.replace("/");
   }, [missing, router]);
+
+  // T1: practice questions are answered in one panel and graded as a batch.
+  const timeEnabled = useTimeLoggingEnabled();
+  const timeIdentity = useTimeIdentity();
+  const timedQuiz = panel?.kind === "quiz" ? panel : null;
+  const time = useTimeOnTask({
+    surface: "practice",
+    itemKey: timedQuiz ? `quiz:${timedQuiz.componentId}` : "none",
+    lcId: timedQuiz?.componentId ?? null,
+    itemNo: 1,
+    ...timeIdentity,
+    enabled: timeEnabled && !Boolean(data?.demo),
+  });
+  const timedSheet = panel?.kind === "sheet" ? panel : null;
+  useTimeOnTask({
+    surface: "study_sheet",
+    itemKey: timedSheet ? `sheet:${timedSheet.componentId}` : "none",
+    lcId: timedSheet?.componentId ?? null,
+    itemNo: 1,
+    ...timeIdentity,
+    enabled: timeEnabled && !Boolean(data?.demo),
+  });
 
   if (!data) {
     return (
@@ -299,6 +326,14 @@ export default function ResultsPage() {
         if (!res.ok) throw new Error(apiErrorMessage(json, "Could not check answers"));
         for (const r of (json.results ?? []) as PracticeItemResult[]) results[r.questionId] = r;
       }
+      // T1: one timed panel -> one row per question, graded outcome from the server.
+      time.recordBatch(
+        panel.questions.map((q, i) => ({
+          outcome: results[q.id]?.correct ? ("correct" as const) : ("wrong" as const),
+          lcId: panel.componentId,
+          itemNo: i + 1,
+        })),
+      );
       setQuizResults(results);
       setQuizChecked(true);
     } catch (err) {

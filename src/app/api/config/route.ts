@@ -3,6 +3,7 @@ import {
   isServerKeyFallbackEnabled,
   isServerTestKeyEnabled,
 } from "@/lib/server-test-key";
+import { isTimeLoggingEnabled } from "@/lib/time-events";
 
 /** Public client config. Only booleans — never expose key material. */
 export async function GET() {
@@ -10,5 +11,6 @@ export async function GET() {
   return NextResponse.json({
     serverTestKeyEnabled: isServerTestKeyEnabled(),
     serverKeyFallbackEnabled: isServerKeyFallbackEnabled(),
+    timeLogging: isTimeLoggingEnabled(),
   });
 }

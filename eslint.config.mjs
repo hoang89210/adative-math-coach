@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // DeepTutor is a separate local Python service, not part of this Next app.
+    "services/deeptutor/.venv/**",
+    "services/deeptutor/runtime/**",
   ]),
 ]);
 

@@ -112,9 +112,11 @@ test.describe("Smoke (read-only)", () => {
     const cfg = (await cfgRes.json()) as {
       serverTestKeyEnabled?: unknown;
       serverKeyFallbackEnabled?: unknown;
+      timeLogging?: unknown;
     };
     expect(typeof cfg.serverTestKeyEnabled).toBe("boolean");
     expect(typeof cfg.serverKeyFallbackEnabled).toBe("boolean");
+    expect(typeof cfg.timeLogging).toBe("boolean");
     expect(cfg.serverTestKeyEnabled).toBe(health.body.serverTestKeyEnabled);
     expect(cfg.serverKeyFallbackEnabled).toBe(
       health.body.serverKeyFallbackEnabled,

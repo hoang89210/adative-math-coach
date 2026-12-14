@@ -6,6 +6,11 @@ import { DemoBanner } from "@/components/DemoBanner";
 import { FlowStepper } from "@/components/FlowStepper";
 import { apiErrorMessage, apiFetch } from "@/lib/client-api-key";
 import { useSessionJson } from "@/lib/use-session-json";
+import {
+  useTimeIdentity,
+  useTimeLoggingEnabled,
+  useTimeOnTask,
+} from "@/lib/use-time-on-task";
 import { scoreDemoAnswers } from "@/lib/demo";
 import type { DiagnosticQuestion, DiagnosticTest } from "@/lib/types/quiz";
 
@@ -41,6 +46,19 @@ export default function TestPage() {
     [test, index],
   );
 
+  // T1: time-on-task for real diagnostics only (Demo must not call APIs).
+  const timeEnabled = useTimeLoggingEnabled();
+  const timeIdentity = useTimeIdentity();
+  const timedQuestion = question;
+  const time = useTimeOnTask({
+    surface: "diagnostic",
+    itemKey: timedQuestion?.id ?? "none",
+    lcId: timedQuestion?.target_component_id ?? null,
+    itemNo: index + 1,
+    ...timeIdentity,
+    enabled: timeEnabled && !Boolean((test as { demo?: boolean } | null)?.demo),
+  });
+
   if (!test || !question) {
     return (
       <main className="mx-auto max-w-2xl px-6 py-16 text-zinc-500">
@@ -60,6 +78,7 @@ export default function TestPage() {
   }
 
   async function submitAll() {
+    time.markOutcome("viewed");
     setSubmitting(true);
     setError(null);
     const demoTest = currentTest as DiagnosticTest & {
@@ -151,6 +170,7 @@ export default function TestPage() {
 
   function next() {
     if (index < currentTest.questions.length - 1) {
+      time.markOutcome("viewed");
       setIndex((i) => i + 1);
       return;
     }
