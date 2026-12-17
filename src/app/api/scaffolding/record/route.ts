@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     // `result` is ignored. No valid key -> nothing is recorded.
     const keys = openScaffoldKeys(body.stepKey);
     const step = keys?.steps.find((s) => s.id === stepId);
-    if (!keys || !step) {
+    if (!keys || !step || (keys.c && keys.c !== componentId)) {
       return NextResponse.json({ error: "Step key expired. Reload the study sheet." }, { status: 400 });
     }
     const answer = String(body.answer ?? "").slice(0, 200);

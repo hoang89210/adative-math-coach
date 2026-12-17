@@ -51,3 +51,9 @@ Q1 adds the verified question bank but **does not change any route behavior**.
 - Preview A/B: set `x-qbank: off|fill|on` on a request against a Vercel Preview
   deployment. The header is ignored when `VERCEL_ENV=production`.
 - No backfill is enabled here. Any `--write` backfill needs explicit owner approval.
+
+## Learner goals (F3)
+
+`supabase/migrations/012_amc_learner_goals.sql` stores one active standard + deadline
+per learner. Apply with 011, still only after approval. Blob mode keeps goals off.
+T4 can extend this table (parent PIN, daily minutes); do not add a second goals table.

@@ -110,6 +110,15 @@ function quizSubmissionKey(componentId: string, questions: PracticeQuestion[]) {
   return `${componentId}:${quizFingerprint(questions)}`;
 }
 
+/** True when this skill already has a counted submission in the session. */
+export function componentAlreadyRecorded(
+  submissions: Record<string, { at: string }> | undefined,
+  componentId: string,
+): boolean {
+  const prefix = `${componentId}:`;
+  return Object.keys(submissions ?? {}).some((key) => key.startsWith(prefix));
+}
+
 /**
  * True for exactly one submission of this quiz (the first). The answer key is
  * revealed after it, so later submissions are graded but never recorded.

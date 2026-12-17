@@ -1,3 +1,4 @@
+import { parseNumber } from "@/lib/answer-match";
 import { resolveOptionKey } from "@/lib/diagnostic-questions";
 import { getStandardIndex } from "@/lib/data/learning-components";
 import {
@@ -24,35 +25,17 @@ import { takeModelSteps } from "@/lib/scaffolding";
 const BAD_OPTION_PATTERN =
   /^(all of the above|none of the above|both [ab]|option [a-d]|choice \d+)$/i;
 
-/** Numeric canonicalisation so 1/2, 0.5 and .5 are the same answer. */
-function numericValue(raw: string): number | null {
-  const s = stripOptionPrefix(raw)
-    .replace(/[$,\s]/g, "")
-    .toLowerCase();
-  if (!s) return null;
-  const percent = s.endsWith("%");
-  const body = percent ? s.slice(0, -1) : s;
-  const fraction = /^(-?\d+)\/(\d+)$/.exec(body);
-  let value: number;
-  if (fraction) {
-    const denominator = Number(fraction[2]);
-    if (!denominator) return null;
-    value = Number(fraction[1]) / denominator;
-  } else if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(body)) {
-    value = Number(body);
-  } else {
-    return null;
-  }
-  if (!Number.isFinite(value)) return null;
-  return percent ? value / 100 : value;
+/** Same Western number rules as the shared grader (1/2 = 0.5, 1,5 is not a number). */
+function optionNumber(raw: string): number | null {
+  return parseNumber(stripOptionPrefix(raw));
 }
 
 function sameOption(a: string, b: string): boolean {
   const left = normalizeText(stripOptionPrefix(a));
   const right = normalizeText(stripOptionPrefix(b));
   if (left === right) return true;
-  const na = numericValue(a);
-  const nb = numericValue(b);
+  const na = optionNumber(a);
+  const nb = optionNumber(b);
   return na !== null && nb !== null && na === nb;
 }
 
@@ -137,7 +120,7 @@ export function validateQuestion(
     if (duplicate) fail("duplicate_option");
     else pass("duplicate_option");
   } else if (raw.kind === "short") {
-    if (numericValue(answer) === null) fail("short_not_numeric");
+    if (parseNumber(answer) === null) fail("short_not_numeric");
     else pass("short_not_numeric");
   } else if (raw.kind === "scaffold") {
     const body = raw.body as
@@ -161,7 +144,7 @@ export function validateQuestion(
   const normalizedAnswer =
     raw.kind === "mcq"
       ? normalizeText(stripOptionPrefix(answer))
-      : normalizeText(numericValue(answer)?.toString() ?? answer);
+      : normalizeText(parseNumber(answer)?.toString() ?? answer);
   const value: ValidQbankItem = {
     ...raw,
     id: options.id ?? crypto.randomUUID(),

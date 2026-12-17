@@ -8,7 +8,11 @@ import { isDbTimeoutError } from "@/lib/db/client";
 import { logError } from "@/lib/log-safe";
 import { verifyLearnerToken } from "@/lib/learner-token";
 import { logEvent } from "@/lib/events";
-import { labeledPracticeQueue } from "@/lib/practice-followup";
+import { labeledPracticeQueue, lcDescription } from "@/lib/practice-followup";
+import { buildTodayPlan } from "@/lib/today-plan";
+import { planTowardGoal } from "@/lib/goal-plan";
+import { loadGoal } from "@/lib/goal-store";
+import { selectPracticeQueue } from "@/lib/practice-schedule";
 import { isValidSessionRef, loadMastery, resolveSessionId } from "@/lib/mastery";
 
 export const maxDuration = 30;
@@ -119,12 +123,46 @@ export async function POST(request: NextRequest) {
     // Spaced practice queue from the same posteriors (+ last-practiced times
     // when the learner's rows are available; session-only data has none).
     const practiceQueue = labeledPracticeQueue({ posteriors, lastPracticedAt, limit: 5 });
+    let todayPlan = null;
+    let goal = null;
+    if (mode === "learner" && body.learnerId && isValidLearnerId(body.learnerId)) {
+      const stored = await loadGoal(body.learnerId.trim());
+      const planned = stored
+        ? planTowardGoal({
+            standardId: stored.targetId,
+            deadline: stored.deadline,
+            posteriors,
+          })
+        : null;
+      const foundation = report.rootGaps.find((gap) => gap.kind === "review" && gap.root?.lcId)?.root?.lcId ?? null;
+      const candidates = selectPracticeQueue({
+        posteriors,
+        lastPracticedAt,
+        limit: 8,
+      }).map((c) => ({ lcId: c.lcId, state: c.state, due: c.due, score: c.score }));
+      const built = buildTodayPlan({
+        candidates,
+        foundationLcId: foundation,
+        goalLcIds: planned?.remainingLcIds,
+        lastPracticedAt,
+      });
+      todayPlan = {
+        ...built,
+        items: built.items.map((item) => ({
+          ...item,
+          description: lcDescription(item.lcId),
+        })),
+      };
+      goal = stored ? { ...stored, plan: planned } : null;
+    }
     return NextResponse.json({
       mode,
       store,
       persisted: store === "db",
       sessionId,
       practiceQueue,
+      todayPlan,
+      goal,
       ...report,
     });
   } catch (err) {

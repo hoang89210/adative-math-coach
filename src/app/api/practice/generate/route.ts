@@ -19,7 +19,7 @@ import {
   tagMisconceptionItems,
 } from "@/lib/practice-misconceptions";
 
-import { cacheQuiz, loadMastery } from "@/lib/mastery";
+import { cacheQuiz, componentAlreadyRecorded, loadMastery } from "@/lib/mastery";
 import { resolveSkillLabel } from "@/lib/session-skill";
 import { getStandardIndex } from "@/lib/data/learning-components";
 import { publicPracticeQuestion } from "@/lib/practice-questions";
@@ -73,6 +73,14 @@ export async function POST(request: NextRequest) {
     const session = await loadMastery(sessionId);
     if (!session) {
       return NextResponse.json({ error: "session not found" }, { status: 404 });
+    }
+    // A counted submission of this skill would make the cached quiz a resubmit
+    // (no new evidence). Force a fresh quiz so the next attempt can count.
+    if (
+      body.refresh ||
+      componentAlreadyRecorded(session.artifacts?.quizSubmissions, componentId)
+    ) {
+      setLlmCacheRefresh(true);
     }
 
     const hinted = String(body.skill ?? "").trim().slice(0, 240);

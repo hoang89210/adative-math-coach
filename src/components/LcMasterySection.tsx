@@ -58,6 +58,17 @@ export type MasteryApiResponse = {
   rootGaps: RootGapReport[];
   /** spaced-review queue (older cached snapshots may not have it) */
   practiceQueue?: PracticeQueueItem[];
+  todayPlan?: {
+    restart: boolean;
+    emptyNote: string | null;
+    items: Array<{ lcId: string; kind: string; reason: string; estMinutes: number; needsRefresh: boolean; description: string }>;
+  } | null;
+  goal?: {
+    targetCode: string;
+    targetLabel: string;
+    deadline: string;
+    plan: { status: string; daysLeft: number } | null;
+  } | null;
   lcCount: number;
   thresholds: {
     masteredMinMean: number;
@@ -75,7 +86,7 @@ export type MasteryApiResponse = {
 };
 
 type Props = {
-  request: { learnerId?: string; learnerToken?: string; sessionId?: string; jurisdiction?: string };
+  request: { learnerId?: string; learnerToken?: string; sessionId?: string; jurisdiction?: string; refreshToken?: number };
   storageKey?: string;
   showHeatmap?: boolean;
   showRootGaps?: boolean;
@@ -280,7 +291,7 @@ export function LcMasterySection({
     return true;
   });
 
-  async function startPractice(componentId: string, skill: string) {
+  async function startPractice(componentId: string, skill: string, refresh = false) {
     if (!practice?.sessionId) return;
     setBusy(true);
     setQuiz(null);
@@ -297,6 +308,7 @@ export function LcMasterySection({
           componentId,
           skill,
           mode: "quiz",
+          refresh,
         }),
       });
       const json = await res.json();
@@ -392,6 +404,39 @@ export function LcMasterySection({
           onToday={onToday}
           timeLabel={timeLabel}
         />
+      )}
+      {data.mode === "learner" && data.todayPlan && (
+        <section className="rounded-2xl border border-indigo-100 bg-white p-4" data-testid="today-plan">
+          <h3 className="font-semibold text-zinc-900">Hôm nay</h3>
+          {data.goal && (
+            <p className="mt-1 text-sm text-zinc-600">
+              Mục tiêu {data.goal.targetCode} · hạn {data.goal.deadline}
+              {data.goal.plan ? ` · ${data.goal.plan.status}` : ""}
+            </p>
+          )}
+          {data.todayPlan.items.length === 0 ? (
+            <p className="mt-2 text-sm text-zinc-500">{data.todayPlan.emptyNote}</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {data.todayPlan.items.map((item) => (
+                <li key={item.lcId} className="flex items-center justify-between gap-3 text-sm">
+                  <span>
+                    <span className="font-medium">{item.description}</span>
+                    <span className="block text-zinc-500">{item.reason} · {item.estMinutes} phút</span>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busy || !practice?.sessionId}
+                    onClick={() => void startPractice(item.lcId, item.description, item.needsRefresh)}
+                    className="min-h-11 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  >
+                    Bắt đầu
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
       {practice?.sessionId && !quiz && (
         <DuePracticePanel
