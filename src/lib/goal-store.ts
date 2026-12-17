@@ -12,6 +12,8 @@ export type StoredGoal = {
   jurisdiction: string;
   deadline: string;
   createdBy: "student" | "parent" | "teacher";
+  /** Never send this to the browser. */
+  parentPinHash?: string | null;
 };
 
 const memory = new Map<string, StoredGoal>();
@@ -34,6 +36,7 @@ function fromRow(row: {
   jurisdiction: string;
   deadline: string | Date;
   created_by: StoredGoal["createdBy"];
+  parent_pin_hash?: string | null;
 }): StoredGoal {
   const deadline = row.deadline instanceof Date
     ? row.deadline.toISOString().slice(0, 10)
@@ -47,7 +50,14 @@ function fromRow(row: {
     jurisdiction: row.jurisdiction,
     deadline,
     createdBy: row.created_by,
+    parentPinHash: row.parent_pin_hash ?? null,
   };
+}
+
+export function publicGoal(goal: StoredGoal | null) {
+  if (!goal) return null;
+  const { parentPinHash, ...rest } = goal;
+  return { ...rest, lockedByParent: Boolean(parentPinHash) };
 }
 
 async function localPath(learnerId: string): Promise<string> {
@@ -80,7 +90,7 @@ export async function loadGoal(learnerId: string): Promise<StoredGoal | null> {
       deadline: string;
       created_by: StoredGoal["createdBy"];
     }>(
-      `select learner_id, target_id, target_code, target_label, jurisdiction, deadline, created_by
+      `select learner_id, target_id, target_code, target_label, jurisdiction, deadline, created_by, parent_pin_hash
          from amc_learner_goals where learner_id = $1::uuid and status = 'active'`,
       [key],
     );
@@ -105,17 +115,28 @@ export async function saveGoal(goal: StoredGoal): Promise<boolean> {
   try {
     await dbQuery(
       `insert into amc_learner_goals (
-         learner_id, target_kind, target_id, target_code, target_label, jurisdiction, deadline, created_by, updated_at
-       ) values ($1::uuid, 'standard', $2, $3, $4, $5, $6::date, 'student', now())
+         learner_id, target_kind, target_id, target_code, target_label, jurisdiction, deadline, created_by, parent_pin_hash, updated_at
+       ) values ($1::uuid, 'standard', $2, $3, $4, $5, $6::date, $7, $8, now())
        on conflict (learner_id) do update set
          target_id = excluded.target_id,
          target_code = excluded.target_code,
          target_label = excluded.target_label,
          jurisdiction = excluded.jurisdiction,
          deadline = excluded.deadline,
+         created_by = excluded.created_by,
+         parent_pin_hash = excluded.parent_pin_hash,
          status = 'active',
          updated_at = now()`,
-      [key, goal.targetId, goal.targetCode, goal.targetLabel, goal.jurisdiction, goal.deadline],
+      [
+        key,
+        goal.targetId,
+        goal.targetCode,
+        goal.targetLabel,
+        goal.jurisdiction,
+        goal.deadline,
+        goal.createdBy,
+        goal.parentPinHash ?? null,
+      ],
     );
     return true;
   } catch (err) {

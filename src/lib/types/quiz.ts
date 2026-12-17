@@ -178,6 +178,8 @@ export type StudySheet = {
   commonMistakes: string[];
   tryOnYourOwnTips: string[];
   encouragement: string;
+  /** True when the sheet is a short bank fallback, not a full LLM sheet. */
+  partial?: boolean;
   /** Optional support layer. The sheet still stands without these. */
   steps?: ScaffoldStep[];
   /** Opaque server-sealed answer keys for steps (M4). Present => step.expected is "" in the browser. */

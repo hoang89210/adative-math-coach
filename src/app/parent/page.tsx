@@ -262,6 +262,40 @@ export default function ParentPage() {
                 )}
               </section>
             )}
+            {learnerId && learnerToken && (
+              <form
+                className="rounded-2xl border border-zinc-200 bg-white p-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const data = new FormData(e.currentTarget);
+                  void (async () => {
+                    const res = await fetch("/api/goals", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        action: "set",
+                        learnerId,
+                        learnerToken,
+                        standardCode: String(data.get("code") ?? ""),
+                        deadline: String(data.get("deadline") ?? ""),
+                        parentPin: String(data.get("parentPin") ?? ""),
+                      }),
+                    });
+                    const json = await res.json();
+                    setNote(res.ok ? `Đã khóa mục tiêu ${json.goal?.targetCode}.` : json.error);
+                  })();
+                }}
+              >
+                <h2 className="font-semibold">Mục tiêu của phụ huynh</h2>
+                <p className="mt-1 text-sm text-zinc-600">PIN riêng để con không tự đổi mục tiêu.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <input name="code" placeholder="8.EE.B.5" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+                  <input name="deadline" type="date" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+                  <input name="parentPin" inputMode="numeric" placeholder="PIN 4–6 số" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+                  <button type="submit" className="min-h-11 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Lưu</button>
+                </div>
+              </form>
+            )}
             <LcMasterySection
               request={{ learnerId, learnerToken: learnerToken ?? undefined }}
               snapshot={mastery}

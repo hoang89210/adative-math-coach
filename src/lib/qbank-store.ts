@@ -15,6 +15,7 @@ export interface QuestionBankStore {
   recentQuestionsForLc(lcId: string, limit?: number): Promise<string[]>;
   countsByStatus(): Promise<Record<QbankStatus, number>>;
   listVerified(lcIds: string[], limit?: number): Promise<VerifiedBankRow[]>;
+  verifiedScaffold(lcId: string): Promise<{ question: string; body: unknown } | null>;
 }
 
 export type VerifiedBankRow = {
@@ -71,6 +72,12 @@ export const memoryQbankStore: QuestionBankStore = {
         explanation: x.item.explanation,
         difficultyEst: x.item.difficultyEst,
       }));
+  },
+  async verifiedScaffold(lcId) {
+    const found = [...memoryItems.values()].find(
+      (x) => x.status === "verified" && x.item.kind === "scaffold" && x.item.lcId === lcId,
+    );
+    return found ? { question: found.item.question, body: found.item.body ?? null } : null;
   },
 };
 
@@ -173,6 +180,16 @@ export const pgQbankStore: QuestionBankStore = {
       difficultyEst: r.difficulty_est,
     }));
   },
+  async verifiedScaffold(lcId) {
+    const res = await dbQuery<{ question: string; body: unknown }>(
+      `select question, body from amc_question_bank
+        where status = 'verified' and kind = 'scaffold' and lc_id = $1
+        order by verified_at desc nulls last
+        limit 1`,
+      [lcId],
+    );
+    return res.rows[0] ?? null;
+  },
 };
 
 let override: QuestionBankStore | null = null;
@@ -259,6 +276,14 @@ export const qbank = {
       return await activeStore().listVerified(lcIds, limit);
     } catch (err) {
       return failOpen([], "listVerified", err);
+    }
+  },
+  async verifiedScaffold(lcId: string) {
+    if (!(await ready())) return null;
+    try {
+      return await activeStore().verifiedScaffold(lcId);
+    } catch (err) {
+      return failOpen(null, "verifiedScaffold", err);
     }
   },
 };

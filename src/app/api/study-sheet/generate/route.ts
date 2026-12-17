@@ -16,6 +16,7 @@ import {
   resolveSkillLabel,
 } from "@/lib/session-skill";
 import { sealScaffoldKeys } from "@/lib/scaffold-key";
+import { partialSheetFromBank } from "@/lib/qbank-serve";
 import { SCAFFOLD_STEP_RULES, takeModelSteps, withScaffoldSteps } from "@/lib/scaffolding";
 import type { StudySheet } from "@/lib/types/quiz";
 
@@ -150,7 +151,11 @@ Rules:
       }
     }
 
-    if (!sheet) return llmFailureResponse(LLM_CONTENT_FAILED_TEXT, 502);
+    if (!sheet) {
+      const partial = await partialSheetFromBank(componentId, skill);
+      if (!partial) return llmFailureResponse(LLM_CONTENT_FAILED_TEXT, 502);
+      sheet = partial;
+    }
     sheet = withScaffoldSteps(sheet);
     await cacheStudySheet(sessionId, componentId, sheet);
     return NextResponse.json({

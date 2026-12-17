@@ -1,7 +1,7 @@
 import { callLlmJson, hasLlmKey } from "@/lib/llm";
 import { logError } from "@/lib/log-safe";
 import { logEvent } from "@/lib/events";
-import type { DiagnosticQuestion } from "@/lib/types/quiz";
+import type { DiagnosticQuestion, StudySheet } from "@/lib/types/quiz";
 import { validateQuestion } from "./qbank-validate";
 import { qbank } from "./qbank-store";
 import { reSolvePassed, selectBankItems, type SolverVerdict } from "./qbank-select";
@@ -120,4 +120,36 @@ export async function serveDiagnosticFromBank(input: {
     logError("question bank serve failed", err);
     return null;
   }
+}
+
+/** Q5: a short study sheet from a verified scaffold when the LLM is down. */
+export function partialSheetFromScaffold(
+  skill: string,
+  row: { question: string; body: unknown },
+): StudySheet | null {
+  const body = row.body as {
+    workedExample?: { problem?: string; solution?: string };
+    steps?: StudySheet["steps"];
+  } | null;
+  const problem = String(body?.workedExample?.problem ?? "").trim();
+  const solution = String(body?.workedExample?.solution ?? "").trim();
+  const steps = Array.isArray(body?.steps) ? body.steps : [];
+  if (!problem || !solution || steps.length < 2) return null;
+  return {
+    title: skill,
+    skillSummary: "Bản rút gọn",
+    keyIdea: "",
+    workedExample: { problem, solution },
+    commonMistakes: [],
+    tryOnYourOwnTips: [],
+    encouragement: "",
+    steps,
+    partial: true,
+  };
+}
+
+export async function partialSheetFromBank(lcId: string, skill: string): Promise<StudySheet | null> {
+  const row = await qbank.verifiedScaffold(lcId);
+  if (!row) return null;
+  return partialSheetFromScaffold(skill, row);
 }

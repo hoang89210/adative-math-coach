@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, HttpError, readJsonBody } from "@/lib/api-errors";
 import { planTowardGoal, resolveStandardCode } from "@/lib/goal-plan";
-import { clearGoal, goalsEnabled, loadGoal, saveGoal } from "@/lib/goal-store";
+import { clearGoal, goalsEnabled, loadGoal, publicGoal, saveGoal } from "@/lib/goal-store";
+import { hashParentPin, isParentPin, parentPinMatches } from "@/lib/parent-pin";
 import { isValidLearnerId, loadLcMastery } from "@/lib/lc-mastery-store";
 import { loadLearnerById } from "@/lib/learners";
 import { verifyLearnerToken } from "@/lib/learner-token";
@@ -22,6 +23,7 @@ export async function POST(request: NextRequest) {
       learnerToken?: string;
       standardCode?: string;
       deadline?: string;
+      parentPin?: string;
     };
     const learnerId = String(body.learnerId ?? "").trim();
     if (!isValidLearnerId(learnerId) || !verifyLearnerToken(learnerId, body.learnerToken).ok) {
@@ -44,14 +46,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const existing = await loadGoal(learnerId);
+    const pin = String(body.parentPin ?? "").trim();
+    const changing = body.action === "set" || body.action === "clear";
+    if (
+      changing &&
+      existing?.parentPinHash &&
+      !parentPinMatches(learnerId, pin, existing.parentPinHash)
+    ) {
+      return NextResponse.json(
+        { error: "A parent PIN is required to change this goal." },
+        { status: 403 },
+      );
+    }
+
     if (body.action === "clear") {
       await clearGoal(learnerId);
       return NextResponse.json({ goal: null });
     }
 
-    const existing = await loadGoal(learnerId);
     if (body.action !== "set") {
-      return NextResponse.json({ enabled: true, goal: existing });
+      return NextResponse.json({ enabled: true, goal: publicGoal(existing) });
     }
 
     const code = String(body.standardCode ?? "").trim();
@@ -71,6 +86,7 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+    const asParent = isParentPin(pin);
     const saved = await saveGoal({
       learnerId,
       targetKind: "standard",
@@ -79,7 +95,8 @@ export async function POST(request: NextRequest) {
       targetLabel: resolved.match.label,
       jurisdiction: resolved.match.jurisdiction,
       deadline,
-      createdBy: "student",
+      createdBy: asParent ? "parent" : existing?.createdBy ?? "student",
+      parentPinHash: asParent ? hashParentPin(learnerId, pin) : existing?.parentPinHash ?? null,
     });
     if (!saved) {
       return NextResponse.json({ error: "Could not save the goal. Try again." }, { status: 503 });
@@ -90,7 +107,7 @@ export async function POST(request: NextRequest) {
       deadline,
       posteriors: loaded.posteriors,
     });
-    return NextResponse.json({ enabled: true, goal: await loadGoal(learnerId), plan });
+    return NextResponse.json({ enabled: true, goal: publicGoal(await loadGoal(learnerId)), plan });
   } catch (err) {
     return errorResponse(err);
   }

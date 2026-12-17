@@ -28,6 +28,7 @@ export default function TestPage() {
   const [index, setIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reportNote, setReportNote] = useState<string | null>(null);
   // Once the server has graded (and saved) this attempt, a retry after a
   // roadmap failure must only retry the roadmap: grading again wrote a second
   // session and duplicate mastery evidence. Answers are locked from then on.
@@ -270,6 +271,32 @@ export default function TestPage() {
           )}
         </div>
       </div>
+
+      {answers[currentQuestion.id] && currentTest.answerKey && !(currentTest as { demo?: boolean }).demo && (
+        <button
+          type="button"
+          data-testid="report-question"
+          className="min-h-11 self-start rounded-full border border-zinc-300 px-4 py-2 text-sm text-zinc-700"
+          onClick={() => {
+            void (async () => {
+              setReportNote(null);
+              const res = await fetch("/api/question/report", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  answerKey: currentTest.answerKey,
+                  questionId: currentQuestion.id,
+                  reason: "unclear",
+                }),
+              });
+              setReportNote(res.ok ? "Đã ghi nhận." : "Câu này không lưu báo lỗi được.");
+            })();
+          }}
+        >
+          Báo lỗi câu hỏi
+        </button>
+      )}
+      {reportNote && <p className="text-sm text-zinc-600">{reportNote}</p>}
 
       <div className="flex items-center justify-between gap-3">
         <button
