@@ -14,7 +14,19 @@ export interface QuestionBankStore {
   findByHashes(hashes: string[]): Promise<Set<string>>;
   recentQuestionsForLc(lcId: string, limit?: number): Promise<string[]>;
   countsByStatus(): Promise<Record<QbankStatus, number>>;
+  listVerified(lcIds: string[], limit?: number): Promise<VerifiedBankRow[]>;
 }
+
+export type VerifiedBankRow = {
+  id: string;
+  lcId: string;
+  kind: string;
+  question: string;
+  options: string[] | null;
+  answer: string;
+  explanation: string;
+  difficultyEst: number;
+};
 
 const EMPTY_COUNTS = (): Record<QbankStatus, number> => ({
   candidate: 0,
@@ -43,6 +55,22 @@ export const memoryQbankStore: QuestionBankStore = {
     const out = EMPTY_COUNTS();
     for (const { status } of memoryItems.values()) out[status] += 1;
     return out;
+  },
+  async listVerified(lcIds, limit = 60) {
+    const want = new Set(lcIds);
+    return [...memoryItems.values()]
+      .filter((x) => x.status === "verified" && want.has(x.item.lcId))
+      .slice(0, limit)
+      .map((x) => ({
+        id: x.item.id,
+        lcId: x.item.lcId,
+        kind: x.item.kind,
+        question: x.item.question,
+        options: x.item.options,
+        answer: x.item.answer,
+        explanation: x.item.explanation,
+        difficultyEst: x.item.difficultyEst,
+      }));
   },
 };
 
@@ -114,6 +142,36 @@ export const pgQbankStore: QuestionBankStore = {
       }
     }
     return out;
+  },
+  async listVerified(lcIds, limit = 60) {
+    if (!lcIds.length) return [];
+    const res = await dbQuery<{
+      id: string;
+      lc_id: string;
+      kind: string;
+      question: string;
+      options: string[] | null;
+      answer: string;
+      explanation: string;
+      difficulty_est: number;
+    }>(
+      `select id, lc_id, kind, question, options, answer, explanation, difficulty_est
+         from amc_question_bank
+        where status = 'verified' and lc_id = any($1::text[])
+        order by created_at desc
+        limit $2`,
+      [lcIds, Math.max(1, Math.min(200, limit))],
+    );
+    return res.rows.map((r) => ({
+      id: r.id,
+      lcId: r.lc_id,
+      kind: r.kind,
+      question: r.question,
+      options: Array.isArray(r.options) ? r.options : null,
+      answer: r.answer,
+      explanation: r.explanation,
+      difficultyEst: r.difficulty_est,
+    }));
   },
 };
 
@@ -193,6 +251,14 @@ export const qbank = {
       return await activeStore().countsByStatus();
     } catch (err) {
       return failOpen(EMPTY_COUNTS(), "countsByStatus", err);
+    }
+  },
+  async listVerified(lcIds: string[], limit = 60) {
+    if (!lcIds.length || !(await ready())) return [];
+    try {
+      return await activeStore().listVerified(lcIds, limit);
+    } catch (err) {
+      return failOpen([], "listVerified", err);
     }
   },
 };

@@ -52,7 +52,7 @@ describe("LLM cache policy (static audit)", () => {
       .filter((f) => {
         const s = fs.readFileSync(f, "utf8");
         // `cache:` inside a callLlmJson({...}) argument object
-        return /callLlmJson<[^>]*>\(\{[\s\S]{0,400}?\bcache:\s*(true|resolved)/.test(s);
+        return /callLlmJson<[^>]*>\(\{[\s\S]{0,500}?\bcache:\s*(true|resolved|mode|qmode)/.test(s);
       })
       .map((f) => path.relative(root, f).split(path.sep).join("/"))
       .sort();

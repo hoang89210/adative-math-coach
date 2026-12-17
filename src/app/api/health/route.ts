@@ -100,6 +100,8 @@ export async function GET() {
     serverKeyFallbackEnabled: isServerKeyFallbackEnabled(),
     // Per-instance counters since this serverless instance started.
     llmCache: { enabled: llmCacheEnabled(), ...getLlmCacheStats() },
+    qbank: { mode: process.env.QBANK_MODE || "off" },
+    ttm: { mode: process.env.TTM || "off" },
     env: {
       hasOpenAiKey: Boolean(process.env.OPENAI_API_KEY?.trim()),
       hasXaiKey: Boolean(process.env.XAI_API_KEY?.trim()),

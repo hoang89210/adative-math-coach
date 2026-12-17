@@ -20,6 +20,8 @@ import {
 } from "@/lib/practice-misconceptions";
 
 import { cacheQuiz, componentAlreadyRecorded, loadMastery } from "@/lib/mastery";
+import { qbankMode } from "@/lib/qbank-flags";
+import { ingestQuestions, reSolveBatch, serveDiagnosticFromBank, toRawQuestion } from "@/lib/qbank-serve";
 import { resolveSkillLabel } from "@/lib/session-skill";
 import { getStandardIndex } from "@/lib/data/learning-components";
 import { publicPracticeQuestion } from "@/lib/practice-questions";
@@ -50,15 +52,25 @@ Rules:
 - If "targetMisconceptions" is non-empty, write one question per misconception (the LAST questions). Make the wrong options include the answer a student holding that misconception would choose, and set "misconception_id" to that misconception's id. Do not mention the misconception inside the question text.`;
 
 export async function POST(request: NextRequest) {
+  const qmode = qbankMode(request.headers);
+  let body: {
+    sessionId?: string;
+    componentId?: string;
+    mode?: string;
+    skill?: string;
+    refresh?: boolean;
+  };
+  try {
+    body = (await readJsonBody(request)) as typeof body;
+  } catch (err) {
+    return errorResponse(err);
+  }
+  if (qmode === "on") {
+    const served = await practiceFromBank(body);
+    if (served) return served;
+  }
   return withLlmRequestKey(request, async () => {
   try {
-    const body = (await readJsonBody(request)) as {
-      sessionId?: string;
-      componentId?: string;
-      mode?: string;
-      skill?: string;
-      refresh?: boolean;
-    };
     setLlmCacheRefresh(body.refresh);
 
     const sessionId = String(body.sessionId ?? "").trim();
@@ -112,7 +124,7 @@ export async function POST(request: NextRequest) {
         const llm = await callLlmJson<LlmQuiz>({
           // Shared cache only for catalog-only prompts: grade + skill + mode.
           // Never when the skill text came from the client (`body.skill`).
-          cache: resolved !== componentId,
+          cache: qmode !== "on" && resolved !== componentId,
           cacheIf: isUsable,
           system: QUIZ_SYSTEM_PROMPT,
           user: JSON.stringify({
@@ -154,6 +166,24 @@ export async function POST(request: NextRequest) {
       parsed.map((q) => q.llmMisconceptionId),
     );
 
+    if (qmode !== "off") {
+      await ingestQuestions(
+        questions.map((q) =>
+          toRawQuestion({
+            kind: q.type === "short_answer" ? "short" : "mcq",
+            lcId: q.target_component_id,
+            grade: session.grade,
+            question: q.question,
+            options: q.options,
+            answer: q.correct_answer,
+            explanation: q.explanation,
+            origin: "practice",
+            genSource: "server",
+          }),
+        ),
+        await reSolveBatch(questions),
+      ).catch((err) => logError("qbank ingest failed", err));
+    }
     await cacheQuiz(sessionId, componentId, { description, questions });
     return NextResponse.json({
       sessionId,
@@ -168,4 +198,31 @@ export async function POST(request: NextRequest) {
     return errorResponse(err);
   }
 });
+}
+
+async function practiceFromBank(body: { sessionId?: string; componentId?: string }) {
+  const sessionId = String(body.sessionId ?? "").trim();
+  const componentId = String(body.componentId ?? "").trim();
+  if (!sessionId || !componentId) return null;
+  const session = await loadMastery(sessionId);
+  if (!session) return null;
+  const served = await serveDiagnosticFromBank({
+    lcIds: [componentId],
+    components: [{ id: componentId, description: componentId }],
+    grade: session.grade,
+    seed: `${sessionId}:${componentId}`,
+    min: MIN_PRACTICE_QUESTIONS,
+  });
+  if (!served) return null;
+  const questions = served.questions.map((q, i) => ({ ...q, id: `p${i + 1}` }));
+  const description = resolveSkillLabel(session, componentId);
+  await cacheQuiz(sessionId, componentId, { description, questions });
+  return NextResponse.json({
+    sessionId,
+    componentId,
+    description,
+    mode: "quiz",
+    source: "bank",
+    questions: questions.map(publicPracticeQuestion),
+  });
 }
