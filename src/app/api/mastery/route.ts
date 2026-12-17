@@ -17,10 +17,10 @@ export const maxDuration = 30;
  * POST /api/mastery
  *   { learnerId, learnerToken } -> learner's cumulative LC mastery (/progress);
  *                               token from /api/learners create/login
- *   { sessionId | code }     -> mastery for that session (/results, /teacher):
- *                               the linked learner's cumulative posteriors when
- *                               the session belongs to a learner, else the
- *                               session's own diagnostic evidence.
+ *   { sessionId | code }     -> mastery for that session only (/results,
+ *                               /teacher): the session's own diagnostic
+ *                               evidence, never the learner's cumulative
+ *                               posteriors (those need learnerToken).
  * POST (not GET) so learnerId never lands in URLs / access logs.
  * Statistics only (Beta posteriors); never calls an LLM or evaluator.
  */
@@ -95,18 +95,12 @@ export async function POST(request: NextRequest) {
       }
       jurisdiction = jurisdiction || session.jurisdiction;
       grade = session.grade;
-      if (session.learnerId && isValidLearnerId(session.learnerId)) {
-        const loaded = await loadLcMastery(session.learnerId);
-        posteriors = loaded.posteriors;
-        lastPracticedAt = loaded.updatedAt;
-        store = loaded.source;
-        mode = "learner";
-      }
-      if (posteriors.size === 0) {
-        posteriors = posteriorsFromTallies(session.result.byComponent);
-        store = "session";
-        mode = "session";
-      }
+      // Bug 7: an 8-character session code is shareable and guessable; it
+      // shows THIS session's evidence only. The learner's cumulative
+      // posteriors need the learner code + PIN (/progress -> learnerToken).
+      posteriors = posteriorsFromTallies(session.result.byComponent);
+      store = "session";
+      mode = "session";
     }
 
     const report = buildLcMasteryReport(posteriors, jurisdiction, grade);

@@ -1,4 +1,4 @@
-import { dbEnabled, dbQuery, noteDbTimeout } from "@/lib/db/client";
+import { dbEnabled, dbQuery, getDbQueryTimeoutMs, noteDbTimeout, withDbClient } from "@/lib/db/client";
 import { type BetaDelta, type BetaParams, prior } from "@/lib/lc-mastery";
 import { logError } from "@/lib/log-safe";
 
@@ -21,6 +21,16 @@ import { logError } from "@/lib/log-safe";
  */
 
 export const LC_MASTERY_QUERY_TIMEOUT_MS = 2_000;
+
+/**
+ * Server-side cap for the evidence upsert: at most LC_MASTERY_QUERY_TIMEOUT_MS
+ * and always 500ms under the pool's client-side query_timeout, so Postgres
+ * decides (cancel = rollback) before the client could give up on a statement
+ * that might still commit.
+ */
+export function lcMasteryWriteTimeoutMs(): number {
+  return Math.max(100, Math.min(LC_MASTERY_QUERY_TIMEOUT_MS, getDbQueryTimeoutMs() - 500));
+}
 export const LC_MASTERY_ENSURE_BACKOFF_MS = 30_000;
 const MAX_ROWS_PER_LEARNER = 2_000;
 
@@ -148,25 +158,37 @@ export async function recordLcEvidence(
   // never reached Postgres.
   await ensureTable();
   try {
-    await withTimeout(
-      dbQuery(
-        `insert into amc_lc_mastery (learner_id, lc_id, alpha, beta, updated_at)
-         select $1::uuid, d.lc_id, 1 + d.da, 1 + d.db, now()
-         from unnest($2::text[], $3::float8[], $4::float8[]) as d(lc_id, da, db)
-         on conflict (learner_id, lc_id) do update set
-           alpha = amc_lc_mastery.alpha + (excluded.alpha - 1),
-           beta = amc_lc_mastery.beta + (excluded.beta - 1),
-           updated_at = now()`,
-        [
-          learnerId,
-          clean.map((d) => d.lcId),
-          clean.map((d) => d.dAlpha),
-          clean.map((d) => d.dBeta),
-        ],
-      ),
-      LC_MASTERY_QUERY_TIMEOUT_MS,
-      "lcMasteryUpsert",
-    );
+    // Phase D: no client-side Promise.race on a WRITE. A client cap shorter
+    // than the server's let Postgres commit an upsert after the route had
+    // already answered 503, so a retry counted the evidence twice. The cap
+    // is enforced by Postgres itself (SET LOCAL statement_timeout, below the
+    // pool's client-side query_timeout): a timed-out upsert is cancelled and
+    // rolled back, so "rejected" always means "not written".
+    await withDbClient(async (client) => {
+      await client.query("begin");
+      try {
+        await client.query(`set local statement_timeout = ${lcMasteryWriteTimeoutMs()}`);
+        await client.query(
+          `insert into amc_lc_mastery (learner_id, lc_id, alpha, beta, updated_at)
+           select $1::uuid, d.lc_id, 1 + d.da, 1 + d.db, now()
+           from unnest($2::text[], $3::float8[], $4::float8[]) as d(lc_id, da, db)
+           on conflict (learner_id, lc_id) do update set
+             alpha = amc_lc_mastery.alpha + (excluded.alpha - 1),
+             beta = amc_lc_mastery.beta + (excluded.beta - 1),
+             updated_at = now()`,
+          [
+            learnerId,
+            clean.map((d) => d.lcId),
+            clean.map((d) => d.dAlpha),
+            clean.map((d) => d.dBeta),
+          ],
+        );
+        await client.query("commit");
+      } catch (err) {
+        await client.query("rollback").catch(() => undefined);
+        throw err;
+      }
+    });
     memApply(learnerId, clean);
     return "db";
   } catch (err) {

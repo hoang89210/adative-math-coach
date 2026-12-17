@@ -1,4 +1,5 @@
 import type { ScaffoldStep, StudySheet } from "@/lib/types/quiz";
+import { answersEquivalent, parseNumber } from "@/lib/answer-match";
 
 export type StepResult = "correct" | "wrong";
 
@@ -17,15 +18,6 @@ function firstCheckable(text: string) {
   if (number) return number[0];
   const line = text.split(/[.\n]/).map((s) => s.trim()).filter(Boolean).at(-1);
   return (line || "checked").slice(0, 40);
-}
-
-function compact(text: string) {
-  return text.toLowerCase().replace(/\s+/g, "");
-}
-
-function factorParts(text: string) {
-  const parts = [...text.matchAll(/\(([^()]+)\)/g)].map((match) => compact(match[1]));
-  return parts.length >= 2 ? parts.sort() : null;
 }
 
 function bareNumber(value: string) {
@@ -98,51 +90,13 @@ export function withScaffoldSteps(sheet: StudySheet): StudySheet {
   return rest;
 }
 
-/** "x = 6" -> "6"; "$1,200" -> "1200" (only a single leading variable is dropped). */
-function stripDecor(text: string) {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/^[a-z]\s*=\s*/, "")
-    .replace(/[$,]/g, "")
-    .replace(/\.$/, "")
-    .trim();
-}
-
-/** Numeric value of "6", "6.0", "1/2", "-3/4", "1 1/2", else null. */
-export function numericValue(text: string): number | null {
-  const t = stripDecor(text);
-  const mixed = /^(-?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/.exec(t);
-  if (mixed) {
-    const d = Number(mixed[4]);
-    if (d === 0) return null;
-    const v = Number(mixed[2]) + Number(mixed[3]) / d;
-    return mixed[1] ? -v : v;
-  }
-  const frac = /^(-?\d+)\s*\/\s*(\d+)$/.exec(t);
-  if (frac) {
-    const d = Number(frac[2]);
-    return d === 0 ? null : Number(frac[1]) / d;
-  }
-  if (/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return Number(t);
-  return null;
-}
-
-export function answersMatch(expected: string, given: string) {
-  const a = compact(given);
-  const b = compact(expected);
-  if (!a || !b) return false;
-  if (a === b) return true;
-  // N3: equivalent forms — x=6 vs 6, 6.0 vs 6, 0.5 vs 1/2.
-  if (compact(stripDecor(given)) === compact(stripDecor(expected))) return true;
-  const nv = numericValue(given);
-  const ne = numericValue(expected);
-  if (nv !== null && ne !== null) return Math.abs(nv - ne) < 1e-9;
-  const givenFactors = factorParts(given);
-  const expectedFactors = factorParts(expected);
-  if (!givenFactors || !expectedFactors || givenFactors.length !== expectedFactors.length) return false;
-  return givenFactors.every((part, index) => part === expectedFactors[index]);
-}
+/**
+ * N3: equivalent forms (x=6 vs 6, 6.0 vs 6, 0.5 vs 1/2, swapped factors).
+ * Shared with the diagnostic / practice graders (lib/answer-match). Western
+ * number format: "1,200" = 1200, and "1,5" is not a number (never 15).
+ */
+export const numericValue = parseNumber;
+export const answersMatch = answersEquivalent;
 
 /** Accept the step answer, or the worked solution, including swapped factors. */
 export function gradeScaffoldAnswer(expected: string, given: string, solution?: string) {

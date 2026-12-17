@@ -1,3 +1,5 @@
+import { gradeAnswer } from "./answer-match";
+
 export const DEMO_GRADES = ["4", "7", "10"] as const;
 export type DemoGrade = (typeof DEMO_GRADES)[number];
 
@@ -61,16 +63,13 @@ export function demoStudySheet(
   };
 }
 
-export function answersMatch(correct: string, given: string) {
-  const a = given.trim().toLowerCase().replace(/\s+/g, " ");
-  const c = correct.trim().toLowerCase().replace(/\s+/g, " ");
-  if (!a) return false;
-  if (a === c) return true;
-  return /^[a-d]$/.test(a) && c.toLowerCase().startsWith(`${a})`);
+/** Demo grades exactly like the server (lib/answer-match). */
+export function answersMatch(correct: string, given: string, options?: string[]) {
+  return gradeAnswer({ correct_answer: correct, options }, given);
 }
 
 export function scoreDemoAnswers(
-  questions: Array<{ id: string; correct_answer: string; target_component_id: string }>,
+  questions: Array<{ id: string; correct_answer: string; target_component_id: string; options?: string[] }>,
   answers: Array<{ questionId: string; answer: string }>,
   components: Array<{ id: string; description: string }>,
 ) {
@@ -79,7 +78,7 @@ export function scoreDemoAnswers(
   const tallies = new Map<string, { correct: number; total: number }>();
   let score = 0;
   for (const q of questions) {
-    const ok = answersMatch(q.correct_answer, byId.get(q.id) ?? "");
+    const ok = answersMatch(q.correct_answer, byId.get(q.id) ?? "", q.options);
     if (ok) score += 1;
     const row = tallies.get(q.target_component_id) ?? { correct: 0, total: 0 };
     row.total += 1;

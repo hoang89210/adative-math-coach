@@ -216,3 +216,65 @@ describe("/api/mastery by learnerId requires the learner token", () => {
     assert.equal(body.mode, "learner");
   });
 });
+
+describe("/api/learners lookup/create are rate limited per IP (bug 8)", () => {
+  test("lookup: the request after the cap is 429, another IP still works", async () => {
+    const ip = "203.0.113.201";
+    let i = 0;
+    let last: Response | null = null;
+    for (; i < 200; i++) {
+      last = await learners.POST(post("/api/learners", { action: "lookup", code: `MATH-${String(i).padStart(6, "0")}` }, ip));
+      if (last.status === 429) break;
+      assert.equal(last.status, 404, `request ${i + 1}`);
+    }
+    assert.equal(last?.status, 429, "code lookup is never rate limited (code enumeration)");
+    assert.ok(last?.headers.get("Retry-After"));
+    assert.ok(i >= 10 && i <= 60, `cap ${i} out of range`);
+    const other = await learners.POST(post("/api/learners", { action: "lookup", code: "MATH-000000" }, "203.0.113.202"));
+    assert.equal(other.status, 404);
+  });
+
+  test("create: the request after the cap is 429", async () => {
+    const ip = "203.0.113.203";
+    let i = 0;
+    let last: Response | null = null;
+    for (; i < 60; i++) {
+      last = await learners.POST(post("/api/learners", { action: "create", pin: "1234", grade: "4" }, ip));
+      if (last.status === 429) break;
+      assert.equal(last.status, 200, `request ${i + 1}`);
+    }
+    assert.equal(last?.status, 429, "learner creation is never rate limited");
+    assert.ok(i >= 3 && i <= 20, `cap ${i} out of range`);
+  });
+});
+
+describe("/api/mastery by session code shows only that session (bug 7)", () => {
+  test("a learner's session code does not expose cumulative mastery", async () => {
+    const a = await createLearner();
+    const graded = await grade.POST(
+      post("/api/diagnostic/grade", {
+        grade: "4",
+        learnerId: a.learnerId,
+        learnerToken: a.learnerToken,
+        questions: [q("q0", realLc)],
+        answers: [{ questionId: "q0", answer: "4" }],
+      }),
+    );
+    assert.equal(graded.status, 200);
+    const { sessionId } = (await graded.json()) as { sessionId: string };
+    // cumulative evidence from elsewhere (other sessions / practice)
+    await store.recordLcEvidence(a.learnerId, [{ lcId: realLc, dAlpha: 9, dBeta: 0 }]);
+
+    const res = await masteryRoute.POST(post("/api/mastery", { sessionId }));
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as { mode: string; store: string; sessionId: string };
+    assert.equal(body.mode, "session", "session code must not read the learner's cumulative posteriors");
+    assert.equal(body.store, "session");
+    assert.equal(body.sessionId, sessionId);
+    // the learner's own sign-in still returns the cumulative view
+    const own = await masteryRoute.POST(
+      post("/api/mastery", { learnerId: a.learnerId, learnerToken: a.learnerToken }),
+    );
+    assert.equal(((await own.json()) as { mode: string }).mode, "learner");
+  });
+});

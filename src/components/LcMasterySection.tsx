@@ -361,6 +361,8 @@ export function LcMasterySection({
           ? `You got ${json.correct}/${json.total}. Demo Mode — nothing is saved.`
           : json.recorded
           ? `Saved ${json.correct}/${json.total}. The map will refresh.`
+          : json.alreadyRecorded
+          ? `You got ${json.correct}/${json.total}. Only your first try on this quiz counts on the map — generate a new quiz to practice more.`
           : `You got ${json.correct}/${json.total}. Sign in to save this on your map.`,
       );
       setOutcome({

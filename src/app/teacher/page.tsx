@@ -340,6 +340,12 @@ function TeacherPageInner() {
           Classroom →
         </Link>
         <Link
+          href="/progress"
+          className="text-sm font-medium text-violet-700 hover:underline"
+        >
+          Learner progress →
+        </Link>
+        <Link
           href="/"
           className="text-sm font-medium text-indigo-600 hover:underline"
         >
@@ -393,11 +399,22 @@ function TeacherPageInner() {
       )}
 
       {session && (
+        <p className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">
+          This map shows <strong>this session only</strong>. A learner&apos;s
+          cumulative progress across all sessions and practice is private: open{" "}
+          <Link href="/progress" className="font-semibold underline">
+            Learner progress
+          </Link>{" "}
+          and sign in with the learner code + PIN (together with the student or
+          parent).
+        </p>
+      )}
+
+      {session && (
         <LcMasterySection
           key={session.sessionId}
           request={{ sessionId: session.sessionId }}
-          title="Mastery map — main view"
-          aggregationNote="Aggregates ALL diagnostic sessions of this learner (not only the session code above). Cells and root gaps use the learner's cumulative answers. Lesson and prep tools below are secondary."
+          title="Mastery map — this session"
           practice={{ sessionId: session.sessionId }}
         />
       )}

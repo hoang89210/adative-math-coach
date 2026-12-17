@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiKeyPanel } from "@/components/ApiKeyPanel";
 import { withScaffoldSteps } from "@/lib/scaffolding";
+import { gradeAnswer } from "@/lib/answer-match";
 import { AskTutor } from "@/components/AskTutor";
 import { DemoBanner } from "@/components/DemoBanner";
 import { ScaffoldWalk } from "@/components/ScaffoldWalk";
@@ -82,14 +83,6 @@ function tierStyle(priority: CoachPriority["priority"]) {
 const DEMO_UNAVAILABLE =
   "Không có trong chế độ Demo — mục này cần AI thật. Not available in Demo Mode: this needs a live AI key. Study sheet and quick quiz use the saved sample.";
 
-function answersMatch(correct: string, given: string) {
-  const a = given.trim().toLowerCase().replace(/\s+/g, " ");
-  const c = correct.trim().toLowerCase().replace(/\s+/g, " ");
-  if (!a) return false;
-  if (a === c) return true;
-  if (/^[a-d]$/.test(a) && c.startsWith(`${a})`)) return true;
-  return false;
-}
 
 export default function ResultsPage() {
   const router = useRouter();
@@ -306,7 +299,7 @@ export default function ResultsPage() {
           if (!given.trim() || q.correct_answer === undefined) continue;
           results[q.id] = {
             questionId: q.id,
-            correct: answersMatch(q.correct_answer, given),
+            correct: gradeAnswer({ correct_answer: q.correct_answer, options: q.options }, given),
             correct_answer: q.correct_answer,
             explanation: q.explanation ?? "",
           };

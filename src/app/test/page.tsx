@@ -14,6 +14,13 @@ import {
 import { scoreDemoAnswers } from "@/lib/demo";
 import type { DiagnosticQuestion, DiagnosticTest } from "@/lib/types/quiz";
 
+type GradeResponse = {
+  sessionId: string;
+  result: unknown;
+  coverage?: unknown;
+  learnerLinked?: boolean;
+};
+
 export default function TestPage() {
   const router = useRouter();
   const { value: test, missing } = useSessionJson<DiagnosticTest>("diagnosticTest");
@@ -21,6 +28,10 @@ export default function TestPage() {
   const [index, setIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Once the server has graded (and saved) this attempt, a retry after a
+  // roadmap failure must only retry the roadmap: grading again wrote a second
+  // session and duplicate mastery evidence. Answers are locked from then on.
+  const [graded, setGraded] = useState<GradeResponse | null>(null);
 
   // B-2: /test can be restored from the router cache with the state of an earlier test (demo:
   // last question, "Scoring…" stuck). Reset the per-test state whenever the stored test changes.
@@ -33,6 +44,7 @@ export default function TestPage() {
       setIndex(0);
       setSubmitting(false);
       setError(null);
+      setGraded(null);
     }
   }
 
@@ -117,31 +129,37 @@ export default function TestPage() {
       return;
     }
     try {
-      const payload = {
-        grade: currentTest.grade,
-        jurisdiction:
-          (currentTest as { jurisdiction?: string }).jurisdiction ||
-          undefined,
-        learnerId:
-          (currentTest as { learnerId?: string }).learnerId ||
-          sessionStorage.getItem("learnerId") ||
-          undefined,
-        learnerToken: sessionStorage.getItem("learnerToken") || undefined,
-        questions: currentTest.questions,
-        answerKey: currentTest.answerKey,
-        components: currentTest.components,
-        answers: Object.entries(answers).map(([questionId, answer]) => ({
-          questionId,
-          answer,
-        })),
-      };
-      const res = await apiFetch("/api/diagnostic/grade", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(apiErrorMessage(data, "Grading failed"));
+      const learnerId =
+        (currentTest as { learnerId?: string }).learnerId ||
+        sessionStorage.getItem("learnerId") ||
+        undefined;
+      let data = graded;
+      if (!data) {
+        const payload = {
+          grade: currentTest.grade,
+          jurisdiction:
+            (currentTest as { jurisdiction?: string }).jurisdiction ||
+            undefined,
+          learnerId,
+          learnerToken: sessionStorage.getItem("learnerToken") || undefined,
+          questions: currentTest.questions,
+          answerKey: currentTest.answerKey,
+          components: currentTest.components,
+          answers: Object.entries(answers).map(([questionId, answer]) => ({
+            questionId,
+            answer,
+          })),
+        };
+        const res = await apiFetch("/api/diagnostic/grade", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(apiErrorMessage(json, "Grading failed"));
+        data = json as GradeResponse;
+        setGraded(data);
+      }
 
       const roadRes = await apiFetch("/api/roadmap", {
         method: "POST",
@@ -158,7 +176,7 @@ export default function TestPage() {
           result: data.result,
           roadmap: roadData.roadmap,
           coverage: data.coverage ?? null,
-          learnerNotSaved: payload.learnerId && data.learnerLinked === false ? true : undefined,
+          learnerNotSaved: learnerId && data.learnerLinked === false ? true : undefined,
         }),
       );
       router.push("/results");
@@ -229,6 +247,7 @@ export default function TestPage() {
                 <button
                   key={opt}
                   type="button"
+                  disabled={Boolean(graded)}
                   onClick={() => setAnswer(opt)}
                   className={`block w-full rounded-xl border px-4 py-3 text-left text-sm transition ${
                     selected
@@ -242,6 +261,7 @@ export default function TestPage() {
             })
           ) : (
             <input
+              disabled={Boolean(graded)}
               value={answers[currentQuestion.id] ?? ""}
               onChange={(e) => setAnswer(e.target.value)}
               placeholder="Type your answer"
@@ -254,7 +274,7 @@ export default function TestPage() {
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
-          disabled={index === 0 || submitting}
+          disabled={index === 0 || submitting || Boolean(graded)}
           onClick={() => setIndex((i) => Math.max(0, i - 1))}
           className="rounded-xl border border-zinc-300 px-4 py-2 text-sm font-medium disabled:opacity-40"
         >
@@ -268,11 +288,24 @@ export default function TestPage() {
         >
           {submitting
             ? "Scoring…"
-            : index === currentTest.questions.length - 1
-              ? "Submit"
-              : "Next"}
+            : graded
+              ? "Thử lại lộ trình · Retry roadmap"
+              : index === currentTest.questions.length - 1
+                ? "Submit"
+                : "Next"}
         </button>
       </div>
+
+      {graded && (
+        <p
+          role="status"
+          data-testid="graded-retry-note"
+          className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        >
+          Bài đã được chấm và lưu. Bấm nút để chỉ thử lại bước tạo lộ trình, bài không bị chấm lại.
+          Your answers are graded and saved; the button only retries the roadmap.
+        </p>
+      )}
 
       {error && (
         <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">

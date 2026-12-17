@@ -21,6 +21,7 @@ import {
 
 import { cacheQuiz, loadMastery } from "@/lib/mastery";
 import { resolveSkillLabel } from "@/lib/session-skill";
+import { getStandardIndex } from "@/lib/data/learning-components";
 import { publicPracticeQuestion } from "@/lib/practice-questions";
 import type { PracticeQuestion } from "@/lib/types/quiz";
 
@@ -76,6 +77,12 @@ export async function POST(request: NextRequest) {
 
     const hinted = String(body.skill ?? "").trim().slice(0, 240);
     const resolved = resolveSkillLabel(session, componentId);
+    // Bug 11: only real skills — catalog LCs (mastery map) or ids this
+    // session already names (results / roadmap). A made-up id would spend an
+    // LLM call and store a junk quiz on the session.
+    if (resolved === componentId && !getStandardIndex().components.has(componentId)) {
+      return NextResponse.json({ error: "unknown skill" }, { status: 400 });
+    }
     const description = resolved === componentId && hinted ? hinted : resolved;
     // Known misconceptions for this skill (misconception-index): up to 2
     // items in the quiz target them.
