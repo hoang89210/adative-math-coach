@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { HttpError, errorResponse, readJsonBody } from "@/lib/api-errors";
 import { randomUUID } from "crypto";
 import { openAnswerKey, questionsFromKey } from "@/lib/answer-key";
+import { gradeAnswer } from "@/lib/answer-match";
 import { computeCoverage } from "@/lib/analytics/coverage";
 import {
   getComponentsByIds,
@@ -41,31 +42,9 @@ export const maxDuration = 60;
 export const GRADE_RATE_LIMIT_PER_IP = 60;
 export const GRADE_RATE_LIMIT_PER_LEARNER = 30;
 
-function normalizeAnswer(value: string) {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
+/** Shared grader: option text/letter for multiple choice, equivalent forms otherwise. */
 function isCorrect(question: DiagnosticQuestion, answer: string) {
-  const a = normalizeAnswer(answer);
-  const correct = normalizeAnswer(question.correct_answer);
-  if (!a) return false;
-  if (a === correct) return true;
-  if (question.options?.length) {
-    const idx = question.options.findIndex(
-      (opt) => normalizeAnswer(opt) === correct,
-    );
-    if (idx >= 0) {
-      const letter = String.fromCharCode(65 + idx).toLowerCase();
-      if (a === letter || a === `${letter}.` || a === correct) return true;
-    }
-    const ansIdx = question.options.findIndex(
-      (opt) => normalizeAnswer(opt) === a,
-    );
-    if (ansIdx >= 0 && normalizeAnswer(question.options[ansIdx]) === correct) {
-      return true;
-    }
-  }
-  return false;
+  return gradeAnswer(question, answer);
 }
 
 export async function POST(request: NextRequest) {

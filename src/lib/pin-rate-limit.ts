@@ -1,4 +1,5 @@
-import { dbEnabled, dbQuery, noteDbTimeout } from "@/lib/db/client";
+import type { QueryResult, QueryResultRow } from "pg";
+import { dbEnabled, dbQuery, getDbQueryTimeoutMs, noteDbTimeout, withDbClient } from "@/lib/db/client";
 import { logError } from "@/lib/log-safe";
 import {
   PIN_CODE_MAX_FAILURES,
@@ -183,15 +184,36 @@ async function dbCheck(
   }
 }
 
-async function dbRecordFailure(key: string): Promise<boolean> {
-  const ok = await ensureRateLimitTable();
-  if (!ok) return false;
-  try {
-    const now = new Date();
-    const windowStartCutoff = new Date(now.getTime() - PIN_LOGIN_WINDOW_MS);
-    await withTimeout(
-      dbQuery(
-        `insert into amc_rate_limits (rate_key, window_started_at, fail_count, updated_at)
+/**
+ * Server-side cap for rate-limit WRITES (bug 10): at most
+ * RATE_LIMIT_QUERY_TIMEOUT_MS and 500ms under the pool's client-side
+ * query_timeout, so Postgres cancels (= rolls back) a slow write instead of
+ * the client abandoning a statement that may still commit.
+ */
+function rateLimitWriteTimeoutMs(): number {
+  return Math.max(100, Math.min(RATE_LIMIT_QUERY_TIMEOUT_MS, getDbQueryTimeoutMs() - 500));
+}
+
+type TxQuery = <R extends QueryResultRow = QueryResultRow>(sql: string, params?: unknown[]) => Promise<QueryResult<R>>;
+
+async function inWriteTx<T>(fn: (q: TxQuery) => Promise<T>): Promise<T> {
+  return withDbClient(async (client) => {
+    await client.query("begin");
+    try {
+      await client.query(`set local statement_timeout = ${rateLimitWriteTimeoutMs()}`);
+      const out = await fn(<R extends QueryResultRow>(sql: string, params?: unknown[]) =>
+        client.query<R>(sql, params),
+      );
+      await client.query("commit");
+      return out;
+    } catch (err) {
+      await client.query("rollback").catch(() => undefined);
+      throw err;
+    }
+  });
+}
+
+const INCREMENT_SQL = `insert into amc_rate_limits (rate_key, window_started_at, fail_count, updated_at)
          values ($1, $2, 1, $2)
          on conflict (rate_key) do update set
            fail_count = case
@@ -202,12 +224,76 @@ async function dbRecordFailure(key: string): Promise<boolean> {
              when amc_rate_limits.window_started_at <= $3 then $2
              else amc_rate_limits.window_started_at
            end,
-           updated_at = $2`,
-        [key, now, windowStartCutoff],
-      ),
-      RATE_LIMIT_QUERY_TIMEOUT_MS,
-      "rateLimitIncrement",
-    );
+           updated_at = $2`;
+
+/**
+ * Bug 10: check-and-increment as ONE conditional upsert per bucket, all
+ * buckets in one transaction. The upsert locks the row, so concurrent
+ * callers serialise; a bucket at its limit returns no row -> the whole
+ * transaction rolls back (a refused request is counted nowhere).
+ * Returns null when the DB is unavailable (caller falls back to memory).
+ */
+async function dbConsume(
+  buckets: Array<{ key: string; max: number }>,
+): Promise<PinRateLimitResult | null> {
+  const ok = await ensureRateLimitTable();
+  if (!ok) return null;
+  class Refused extends Error {
+    constructor(readonly result: PinRateLimitResult) {
+      super("rate limited");
+    }
+  }
+  try {
+    return await inWriteTx(async (query) => {
+      const now = new Date();
+      const cutoff = new Date(now.getTime() - PIN_LOGIN_WINDOW_MS);
+      const passed: PinRateLimitResult[] = [];
+      for (const b of buckets) {
+        const r = await query<{ window_started_at: Date | string; fail_count: number }>(
+          `${INCREMENT_SQL}
+           where amc_rate_limits.window_started_at <= $3 or amc_rate_limits.fail_count < $4
+           returning window_started_at, fail_count`,
+          [b.key, now, cutoff, b.max],
+        );
+        if (!r.rows[0]) {
+          const cur = await query<{ window_started_at: Date | string; fail_count: number }>(
+            `select window_started_at, fail_count from amc_rate_limits where rate_key = $1`,
+            [b.key],
+          );
+          const row = cur.rows[0];
+          const seen = toRateLimitResult(
+            Number(row?.fail_count ?? b.max),
+            row ? new Date(row.window_started_at).getTime() : now.getTime(),
+            now.getTime(),
+            b.max,
+          );
+          // the upsert refused it: report limited even if the window just rolled over
+          throw new Refused({ ...seen, limited: true, remaining: 0, retryAfterSec: Math.max(1, seen.retryAfterSec) });
+        }
+        // count before this request, so the result reads like a pre-check
+        const row = r.rows[0];
+        passed.push(
+          toRateLimitResult(Number(row.fail_count) - 1, new Date(row.window_started_at).getTime(), now.getTime(), b.max),
+        );
+      }
+      return combineRateLimitResults(...passed);
+    });
+  } catch (err) {
+    if (err instanceof Refused) return err.result;
+    nextEnsureAt = Date.now() + RATE_LIMIT_ENSURE_BACKOFF_MS;
+    noteDbTimeout(err);
+    logError("amc_rate_limits consume failed", err);
+    return null;
+  }
+}
+
+async function dbRecordFailure(key: string): Promise<boolean> {
+  const ok = await ensureRateLimitTable();
+  if (!ok) return false;
+  try {
+    const now = new Date();
+    const windowStartCutoff = new Date(now.getTime() - PIN_LOGIN_WINDOW_MS);
+    await inWriteTx((query) => query(INCREMENT_SQL, [key, now, windowStartCutoff]));
     return true;
   } catch (err) {
     nextEnsureAt = Date.now() + RATE_LIMIT_ENSURE_BACKOFF_MS;
@@ -221,11 +307,7 @@ async function dbClear(key: string): Promise<boolean> {
   const ok = await ensureRateLimitTable();
   if (!ok) return false;
   try {
-    await withTimeout(
-      dbQuery(`delete from amc_rate_limits where rate_key = $1`, [key]),
-      RATE_LIMIT_QUERY_TIMEOUT_MS,
-      "rateLimitClear",
-    );
+    await inWriteTx((query) => query(`delete from amc_rate_limits where rate_key = $1`, [key]));
     return true;
   } catch (err) {
     nextEnsureAt = Date.now() + RATE_LIMIT_ENSURE_BACKOFF_MS;
@@ -301,10 +383,16 @@ export async function clearPinLoginFailures(
 export async function consumeRequestRateLimit(
   buckets: Array<{ key: string; max: number }>,
 ): Promise<PinRateLimitResult> {
-  const checks = await Promise.all(buckets.map((b) => checkOne(b.key, b.max)));
-  const combined = combineRateLimitResults(...checks);
+  const fromDb = await dbConsume(buckets);
+  if (fromDb) {
+    // keep this isolate's memory in step for a later DB outage
+    if (!fromDb.limited) for (const b of buckets) recordMemoryFailure(b.key, Date.now(), b.max);
+    return fromDb;
+  }
+  // Memory fallback: check + record with no await in between (atomic per isolate).
+  const now = Date.now();
+  const combined = combineRateLimitResults(...buckets.map((b) => inspectMemoryRateLimit(b.key, now, b.max)));
   if (combined.limited) return combined;
-  await Promise.all(buckets.map((b) => dbRecordFailure(b.key)));
-  for (const b of buckets) recordMemoryFailure(b.key, Date.now(), b.max);
+  for (const b of buckets) recordMemoryFailure(b.key, now, b.max);
   return combined;
 }

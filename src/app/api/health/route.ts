@@ -6,6 +6,7 @@ import { NODES_PATH, RELATIONSHIPS_PATH } from "@/lib/data/paths";
 import { readJsonlFirstLine } from "@/lib/data/read-jsonl";
 import { getLlmCacheStats, llmCacheEnabled } from "@/lib/llm-cache";
 import { sanitizeDbError } from "@/lib/sanitize-error";
+import { learnerTokenKeySource, learnerTokenKeyWarning } from "@/lib/learner-token";
 import {
   isServerKeyFallbackEnabled,
   isServerTestKeyEnabled,
@@ -85,6 +86,7 @@ export async function GET() {
       relationshipsExists &&
       sampleNode !== null);
   const ok = Boolean(okContent && (okDb === true || (okDb === null && storeFallbackOk)));
+  const tokenWarning = learnerTokenKeyWarning();
 
   return NextResponse.json({
     // Deploy commit (short SHA) so QA can tell which build answered; null outside Vercel. Not a secret.
@@ -93,6 +95,7 @@ export async function GET() {
     okContent,
     okDb,
     ...(dbError ? { dbError } : {}),
+    ...(tokenWarning ? { warnings: [tokenWarning] } : {}),
     serverTestKeyEnabled: isServerTestKeyEnabled(),
     serverKeyFallbackEnabled: isServerKeyFallbackEnabled(),
     // Per-instance counters since this serverless instance started.
@@ -107,6 +110,8 @@ export async function GET() {
       hasBlobToken: Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim()),
       sessionStore: store,
       dbOk,
+      // bug 12: where learner sign-in tokens are signed from (a name, never the key)
+      learnerTokenKey: learnerTokenKeySource(),
       llmModel: process.env.LLM_MODEL || "gpt-4o-mini",
       onVercel: Boolean(process.env.VERCEL),
     },

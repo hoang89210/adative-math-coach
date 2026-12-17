@@ -17,9 +17,10 @@ import { isValidLearnerId } from "@/lib/lc-mastery-store";
  *
  * Key: HKDF-SHA256 over AMC_LEARNER_TOKEN_SECRET if set, else over the
  * database URL (already a server secret; rotating the DB password therefore
- * invalidates outstanding tokens -> learners sign in again). With neither,
- * a random per-process key (local dev / no-DB demo). The key and tokens are
- * never logged.
+ * invalidates outstanding tokens -> learners sign in again), else over the
+ * Blob store token (same property). With none, a random per-process key
+ * (local dev / no-DB demo; /api/health warns). The key and tokens are never
+ * logged.
  */
 
 export const LEARNER_TOKEN_TTL_SEC = 7 * 24 * 60 * 60;
@@ -28,8 +29,37 @@ const INFO = "amc-learner-token-v1";
 let cachedKey: { source: string; key: Buffer } | null = null;
 let processKey: Buffer | null = null;
 
+export type LearnerTokenKeySource = "secret" | "database" | "blob" | "ephemeral";
+
+/**
+ * Bug 12: where the signing key comes from. Without the explicit secret and
+ * without a DB, the Blob token (a server secret shared by every instance of
+ * the deployment) is the fallback; only a bare local run keeps a random
+ * per-process key (tokens then fail across instances / restarts).
+ */
+function keyMaterial(): { source: LearnerTokenKeySource; secret: string } {
+  const explicit = process.env.AMC_LEARNER_TOKEN_SECRET?.trim();
+  if (explicit) return { source: "secret", secret: explicit };
+  const db = getDatabaseUrl();
+  if (db) return { source: "database", secret: db };
+  const blob = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  if (blob) return { source: "blob", secret: `blob:${blob}` };
+  return { source: "ephemeral", secret: "" };
+}
+
+export function learnerTokenKeySource(): LearnerTokenKeySource {
+  return keyMaterial().source;
+}
+
+/** Shown by /api/health when tokens cannot work across instances. */
+export function learnerTokenKeyWarning(): string | null {
+  return learnerTokenKeySource() === "ephemeral"
+    ? "Learner sign-in tokens use a per-instance random key (no AMC_LEARNER_TOKEN_SECRET, database or Blob store): set AMC_LEARNER_TOKEN_SECRET so learners stay signed in across instances and restarts."
+    : null;
+}
+
 function signingKey(): Buffer {
-  const secret = process.env.AMC_LEARNER_TOKEN_SECRET?.trim() || getDatabaseUrl() || "";
+  const { secret } = keyMaterial();
   if (!secret) {
     processKey ??= randomBytes(32);
     return processKey;

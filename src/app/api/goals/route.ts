@@ -1,0 +1,97 @@
+import { NextRequest, NextResponse } from "next/server";
+import { errorResponse, HttpError, readJsonBody } from "@/lib/api-errors";
+import { planTowardGoal, resolveStandardCode } from "@/lib/goal-plan";
+import { clearGoal, goalsEnabled, loadGoal, saveGoal } from "@/lib/goal-store";
+import { isValidLearnerId, loadLcMastery } from "@/lib/lc-mastery-store";
+import { loadLearnerById } from "@/lib/learners";
+import { verifyLearnerToken } from "@/lib/learner-token";
+import { consumeRequestRateLimit, getClientIp } from "@/lib/pin-rate-limit";
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function todayUtc(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/** POST /api/goals — one active standard + deadline. Blob mode is off. */
+export async function POST(request: NextRequest) {
+  try {
+    const body = (await readJsonBody(request, 4 * 1024)) as {
+      action?: string;
+      learnerId?: string;
+      learnerToken?: string;
+      standardCode?: string;
+      deadline?: string;
+    };
+    const learnerId = String(body.learnerId ?? "").trim();
+    if (!isValidLearnerId(learnerId) || !verifyLearnerToken(learnerId, body.learnerToken).ok) {
+      return NextResponse.json({ error: "Sign in to use goals." }, { status: 401 });
+    }
+    if (!goalsEnabled()) {
+      return NextResponse.json(
+        { error: "Goals are off until private storage is configured.", enabled: false },
+        { status: 403 },
+      );
+    }
+    const limit = await consumeRequestRateLimit([
+      { key: "goal:ip:" + getClientIp(request), max: 60 },
+      { key: "goal:learner:" + learnerId.toLowerCase(), max: 30 },
+    ]);
+    if (limit.limited) {
+      return NextResponse.json(
+        { error: "Too many requests. Please wait and try again." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } },
+      );
+    }
+
+    if (body.action === "clear") {
+      await clearGoal(learnerId);
+      return NextResponse.json({ goal: null });
+    }
+
+    const existing = await loadGoal(learnerId);
+    if (body.action !== "set") {
+      return NextResponse.json({ enabled: true, goal: existing });
+    }
+
+    const code = String(body.standardCode ?? "").trim();
+    const deadline = String(body.deadline ?? "").trim();
+    if (!code || !DATE_RE.test(deadline) || deadline < todayUtc()) {
+      throw new HttpError(400, "A standard code and a deadline today or later are required.");
+    }
+    const learner = await loadLearnerById(learnerId);
+    const jurisdiction = learner?.jurisdiction || "Multi-State";
+    const resolved = resolveStandardCode(code, jurisdiction);
+    if (!resolved.match) {
+      return NextResponse.json(
+        {
+          error: "That standard code is not available for this jurisdiction.",
+          suggestions: resolved.suggestions,
+        },
+        { status: 400 },
+      );
+    }
+    const saved = await saveGoal({
+      learnerId,
+      targetKind: "standard",
+      targetId: resolved.match.id,
+      targetCode: resolved.match.code,
+      targetLabel: resolved.match.label,
+      jurisdiction: resolved.match.jurisdiction,
+      deadline,
+      createdBy: "student",
+    });
+    if (!saved) {
+      return NextResponse.json({ error: "Could not save the goal. Try again." }, { status: 503 });
+    }
+    const loaded = await loadLcMastery(learnerId);
+    const plan = planTowardGoal({
+      standardId: resolved.match.id,
+      deadline,
+      posteriors: loaded.posteriors,
+    });
+    return NextResponse.json({ enabled: true, goal: await loadGoal(learnerId), plan });
+  } catch (err) {
+    return errorResponse(err);
+  }
+}

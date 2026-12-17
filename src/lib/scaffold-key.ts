@@ -11,15 +11,27 @@ import type { StudySheet } from "@/lib/types/quiz";
  */
 export const SCAFFOLD_KEY_TTL_SEC = 24 * 60 * 60;
 
-type Payload = { v: 1; exp: number; solution: string; steps: { id: number; e: string }[] };
+type Payload = {
+  v: 1;
+  exp: number;
+  solution: string;
+  steps: { id: number; e: string }[];
+  /** Skill this key was sealed for. Absent on tokens sealed before the bind. */
+  c?: string;
+};
 
-export function sealScaffoldKeys(sheet: StudySheet, nowMs = Date.now()): StudySheet {
+export function sealScaffoldKeys(
+  sheet: StudySheet,
+  nowMs = Date.now(),
+  componentId?: string,
+): StudySheet {
   if (!sheet.steps?.length) return sheet;
   const payload: Payload = {
     v: 1,
     exp: Math.floor(nowMs / 1000) + SCAFFOLD_KEY_TTL_SEC,
     solution: sheet.workedExample?.solution ?? "",
     steps: sheet.steps.map((s) => ({ id: s.stepId, e: s.expected })),
+    ...(componentId ? { c: componentId } : {}),
   };
   const iv = randomBytes(12);
   const c = createCipheriv("aes-256-gcm", key(), iv);

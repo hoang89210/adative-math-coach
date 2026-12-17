@@ -108,7 +108,9 @@ function StepCard({
 
   async function record(result: "correct" | "wrong") {
     time.markOutcome(result, usedHint);
-    if (demo) return;
+    // history is graded on the server from the sealed key; without one
+    // (demo / sample data) nothing is saved
+    if (demo || !stepKey) return;
     const learnerId = sessionStorage.getItem("learnerId");
     const learnerToken = sessionStorage.getItem("learnerToken");
     if (!learnerId || !learnerToken) return;
@@ -120,7 +122,8 @@ function StepCard({
         learnerToken,
         componentId,
         stepId: step.stepId,
-        result,
+        stepKey,
+        answer,
         usedHint,
       }),
     }).catch(() => {});

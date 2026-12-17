@@ -1,9 +1,9 @@
-import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "crypto";
+import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "crypto";
 import fs from "fs";
 import path from "path";
 import { get, list, put } from "@vercel/blob";
 import type { CoverageReport } from "./analytics/coverage";
-import { dbEnabled, dbQuery, isDbTimeoutError } from "./db/client";
+import { dbEnabled, dbQuery, isDbTimeoutError, withDbClient } from "./db/client";
 import { logError } from "./log-safe";
 
 import type { GradeResult } from "./types/quiz";
@@ -58,7 +58,14 @@ function hashPin(pin: string, salt: string) {
   return scryptSync(pin, salt, 32).toString("hex");
 }
 
+let publicCodeForTests: (() => string) | null = null;
+/** Test-only: force the generated public codes (collision tests). */
+export function setPublicCodeGeneratorForTests(fn: (() => string) | null) {
+  publicCodeForTests = fn;
+}
+
 function makePublicCode() {
+  if (publicCodeForTests) return publicCodeForTests();
   const raw = randomBytes(3).toString("hex").toUpperCase();
   return `MATH-${raw}`;
 }
@@ -67,7 +74,63 @@ function blobPath(id: string) {
   return `learners/${id}.json`;
 }
 
+/** Blob SDK calls used here; swappable in tests (no network). */
+type LearnerBlobApi = { get: typeof get; list: typeof list; put: typeof put };
+let blobApi: LearnerBlobApi = { get, list, put };
+export function setLearnerBlobApiForTests(api: LearnerBlobApi) {
+  blobApi = api;
+}
+
+/**
+ * Bug 8: code -> id index so a lookup reads two small files instead of
+ * downloading every learner. The path is an HMAC of the code keyed by the
+ * (server-only) Blob token, so public URLs cannot be enumerated from codes.
+ */
+function codeIndexPath(code: string) {
+  const digest = createHmac("sha256", process.env.BLOB_READ_WRITE_TOKEN?.trim() ?? "")
+    .update(`amc-learner-code:${code.trim().toUpperCase()}`)
+    .digest("hex")
+    .slice(0, 40);
+  return `learner-codes/${digest}.json`;
+}
+
+/** One full scan per instance backfills the index for pre-index learners. */
+let blobIndexBackfilled = false;
+
+export function resetLearnersMemoryForTests() {
+  memory.clear();
+  blobIndexBackfilled = false;
+}
+
+async function blobReadJson<T>(pathname: string): Promise<T | null> {
+  const result = await blobApi.get(pathname, {
+    access: "public",
+    useCache: false,
+    token: process.env.BLOB_READ_WRITE_TOKEN,
+  });
+  if (!result || result.statusCode !== 200 || !result.stream) return null;
+  return JSON.parse(await new Response(result.stream).text()) as T;
+}
+
+async function blobWriteJson(pathname: string, value: unknown) {
+  await blobApi.put(pathname, JSON.stringify(value), {
+    access: "public",
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    contentType: "application/json",
+    cacheControlMaxAge: 60,
+    token: process.env.BLOB_READ_WRITE_TOKEN,
+  });
+}
+
+/**
+ * Per-instance cache, ONLY without a DB (Blob / local-fs). With a DB the row
+ * is the source of truth: a serverless instance holding a stale copy used to
+ * read it back and write it over sessions / mastery saved by another
+ * instance (same rule as session-store).
+ */
 function cacheProfile(p: LearnerProfile) {
+  if (dbEnabled()) return;
   memory.set(p.id, p);
   memory.set(p.publicCode.toUpperCase(), p);
 }
@@ -155,16 +218,9 @@ async function saveLearner(profile: LearnerProfile) {
     return profile;
   }
 
-  const body = JSON.stringify(profile);
   if (blobEnabled()) {
-    await put(blobPath(profile.id), body, {
-      access: "public",
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/json",
-      cacheControlMaxAge: 60,
-      token: process.env.BLOB_READ_WRITE_TOKEN,
-    });
+    await blobWriteJson(blobPath(profile.id), profile);
+    await blobWriteJson(codeIndexPath(profile.publicCode), { id: profile.id });
     return profile;
   }
 
@@ -185,13 +241,9 @@ async function saveLearner(profile: LearnerProfile) {
 }
 
 async function loadById(id: string): Promise<LearnerProfile | null> {
-  if (memory.has(id)) return memory.get(id)!;
-
   if (dbEnabled()) {
     try {
-      const p = await pgLoadById(id);
-      if (p) cacheProfile(p);
-      return p;
+      return await pgLoadById(id);
     } catch (err) {
       if (isDbTimeoutError(err)) throw err;
       logError("pg learner load failed", err);
@@ -199,16 +251,12 @@ async function loadById(id: string): Promise<LearnerProfile | null> {
     }
   }
 
+  if (memory.has(id)) return memory.get(id)!;
+
   if (blobEnabled()) {
     try {
-      const result = await get(blobPath(id), {
-        access: "public",
-        useCache: false,
-        token: process.env.BLOB_READ_WRITE_TOKEN,
-      });
-      if (!result || result.statusCode !== 200 || !result.stream) return null;
-      const text = await new Response(result.stream).text();
-      const p = JSON.parse(text) as LearnerProfile;
+      const p = await blobReadJson<LearnerProfile>(blobPath(id));
+      if (!p) return null;
       cacheProfile(p);
       return p;
     } catch {
@@ -244,36 +292,52 @@ export async function findLearnerByCode(
   code: string,
 ): Promise<LearnerProfile | null> {
   const key = code.trim().toUpperCase();
-  if (memory.has(key)) return memory.get(key)!;
 
   if (dbEnabled()) {
     try {
-      const p = await pgLoadByCode(key);
-      if (p) cacheProfile(p);
-      return p;
+      return await pgLoadByCode(key);
     } catch (err) {
       if (isDbTimeoutError(err)) throw err;
       return null;
     }
   }
 
+  if (memory.has(key)) return memory.get(key)!;
+
   if (blobEnabled()) {
     try {
-      const listed = await list({
-        prefix: "learners/",
-        token: process.env.BLOB_READ_WRITE_TOKEN,
-      });
-      for (const b of listed.blobs) {
-        const res = await fetch(b.url, { cache: "no-store" });
-        if (!res.ok) continue;
-        const p = (await res.json()) as LearnerProfile;
-        cacheProfile(p);
-        if (p.publicCode.toUpperCase() === key) return p;
+      const entry = await blobReadJson<{ id?: string }>(codeIndexPath(key));
+      if (entry?.id) {
+        const p = await loadById(String(entry.id));
+        if (p && p.publicCode.toUpperCase() === key) return p;
       }
+      if (blobIndexBackfilled) return null;
+      // Learners saved before the index existed: one full scan per instance,
+      // writing their index entries, then misses are answered from the index.
+      let hit: LearnerProfile | null = null;
+      let cursor: string | undefined;
+      do {
+        const listed = await blobApi.list({
+          prefix: "learners/",
+          cursor,
+          token: process.env.BLOB_READ_WRITE_TOKEN,
+        });
+        for (const b of listed.blobs) {
+          const p = await blobReadJson<LearnerProfile>(b.pathname).catch(() => null);
+          if (!p?.publicCode) continue;
+          cacheProfile(p);
+          await blobWriteJson(codeIndexPath(p.publicCode), { id: p.id }).catch((err) =>
+            logError("learner code index backfill failed", err),
+          );
+          if (p.publicCode.toUpperCase() === key) hit = p;
+        }
+        cursor = listed.hasMore ? listed.cursor : undefined;
+      } while (cursor);
+      blobIndexBackfilled = true;
+      return hit;
     } catch {
       return null;
     }
-    return null;
   }
 
   try {
@@ -305,7 +369,7 @@ export async function createLearner(params: {
   const id = randomUUID();
   const profile: LearnerProfile = {
     id,
-    publicCode: makePublicCode(),
+    publicCode: "",
     pinHash: hashPin(pin, salt),
     pinSalt: salt,
     createdAt: new Date().toISOString(),
@@ -316,8 +380,29 @@ export async function createLearner(params: {
     componentMastery: {},
     coverageHistory: [],
   };
-  await saveLearner(profile);
-  return { profile, pin };
+  // Bug 9: codes are 3 random bytes, so collisions happen. A taken code gets
+  // a fresh one (DB: unique violation on public_code; other stores: checked
+  // first so another learner's code is never re-pointed).
+  for (let attempt = 1; ; attempt++) {
+    profile.publicCode = makePublicCode();
+    if (!dbEnabled() && (await findLearnerByCode(profile.publicCode))) {
+      if (attempt >= PUBLIC_CODE_ATTEMPTS) throw new Error("Could not allocate a learner code. Try again.");
+      continue;
+    }
+    try {
+      await saveLearner(profile);
+      return { profile, pin };
+    } catch (err) {
+      if (!isPublicCodeConflict(err) || attempt >= PUBLIC_CODE_ATTEMPTS) throw err;
+    }
+  }
+}
+
+const PUBLIC_CODE_ATTEMPTS = 5;
+
+function isPublicCodeConflict(err: unknown) {
+  const e = err as { code?: string; constraint?: string; message?: string };
+  return e?.code === "23505" && /public_code/.test(String(e.constraint ?? e.message ?? ""));
 }
 
 export async function verifyLearnerPin(
@@ -333,16 +418,67 @@ export async function verifyLearnerPin(
   return profile;
 }
 
-export async function mergeDiagnosticIntoLearner(params: {
+type MergeParams = {
   learnerId: string;
   sessionId: string;
   grade: string;
   result: GradeResult;
   coverage?: CoverageReport | null;
-}) {
+};
+
+/**
+ * With a DB: read the row FOR UPDATE, apply the diagnostic and write it back
+ * in one transaction, so concurrent merges for the same learner (two
+ * instances, two tabs) never overwrite each other. Only the fields a merge
+ * changes are written.
+ */
+async function pgMergeDiagnostic(params: MergeParams): Promise<LearnerProfile> {
+  return withDbClient(async (client) => {
+    await client.query("begin");
+    try {
+      const r = await client.query(
+        `select * from amc_learners where id = $1::uuid for update`,
+        [params.learnerId],
+      );
+      if (!r.rows[0]) throw new Error("learner not found");
+      const profile = applyDiagnostic(rowToProfile(r.rows[0] as Record<string, unknown>), params);
+      await client.query(
+        `update amc_learners
+            set current_grade = $2,
+                component_mastery = $3::jsonb,
+                coverage_history = $4::jsonb,
+                session_ids = $5::jsonb,
+                updated_at = now()
+          where id = $1::uuid`,
+        [
+          profile.id,
+          profile.currentGrade || null,
+          JSON.stringify(profile.componentMastery || {}),
+          JSON.stringify(profile.coverageHistory || []),
+          JSON.stringify(profile.sessionIds || []),
+        ],
+      );
+      await client.query("commit");
+      return profile;
+    } catch (err) {
+      await client.query("rollback").catch(() => undefined);
+      throw err;
+    }
+  });
+}
+
+export async function mergeDiagnosticIntoLearner(params: MergeParams) {
+  if (dbEnabled()) return pgMergeDiagnostic(params);
+
   const profile = await loadById(params.learnerId);
   if (!profile) throw new Error("learner not found");
+  applyDiagnostic(profile, params);
+  await saveLearner(profile);
+  return profile;
+}
 
+/** Pure: fold one graded diagnostic into a learner profile (mutates and returns it). */
+function applyDiagnostic(profile: LearnerProfile, params: MergeParams): LearnerProfile {
   if (!profile.sessionIds.includes(params.sessionId)) {
     profile.sessionIds.push(params.sessionId);
   }
@@ -376,7 +512,6 @@ export async function mergeDiagnosticIntoLearner(params: {
     profile.coverageHistory = profile.coverageHistory.slice(-20);
   }
 
-  await saveLearner(profile);
   return profile;
 }
 

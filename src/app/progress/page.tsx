@@ -64,6 +64,10 @@ export default function ProgressPage() {
       return undefined; // ignore a bad snapshot
     }
   }, [resultsPayloadRaw]);
+  const [goalCode, setGoalCode] = useState("");
+  const [goalDate, setGoalDate] = useState("");
+  const [goalNote, setGoalNote] = useState<string | null>(null);
+  const [goalTick, setGoalTick] = useState(0);
   const [joinCode, setJoinCode] = useState("");
   const [classNote, setClassNote] = useState<string | null>(null);
   const [assignments, setAssignments] = useState<
@@ -222,12 +226,51 @@ export default function ProgressPage() {
         )}
       </div>
 
+      {learnerId && learnerToken && (
+        <form
+          className="rounded-2xl border border-zinc-200 bg-white p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void (async () => {
+              setGoalNote(null);
+              const res = await fetch("/api/goals", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "set",
+                  learnerId,
+                  learnerToken,
+                  standardCode: goalCode,
+                  deadline: goalDate,
+                }),
+              });
+              const json = await res.json();
+              if (!res.ok) {
+                setGoalNote(json.suggestions?.length ? `${json.error} ${json.suggestions.join(", ")}` : json.error);
+                return;
+              }
+              setGoalNote(`Đã lưu mục tiêu ${json.goal?.targetCode}.`);
+              setGoalTick((n) => n + 1);
+            })();
+          }}
+        >
+          <h2 className="font-semibold">Mục tiêu</h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <input value={goalCode} onChange={(e) => setGoalCode(e.target.value)} placeholder="4.NF.A.1" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+            <input value={goalDate} onChange={(e) => setGoalDate(e.target.value)} type="date" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+            <button type="submit" className="min-h-11 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Lưu</button>
+          </div>
+          {goalNote && <p className="mt-2 text-sm text-zinc-700">{goalNote}</p>}
+        </form>
+      )}
+
       {learnerId && !view && (
         <LcMasterySection
           request={{
             learnerId,
             learnerToken: learnerToken ?? undefined,
             jurisdiction: savedJurisdiction ?? undefined,
+            refreshToken: goalTick,
           }}
           storageKey={`amc.lcMastery.v1.${learnerId}`}
           title="Your mastery map"
@@ -258,6 +301,7 @@ export default function ProgressPage() {
                 learnerId,
                 learnerToken: learnerToken ?? undefined,
                 jurisdiction: savedJurisdiction ?? undefined,
+                refreshToken: goalTick,
               }}
               storageKey={`amc.lcMastery.v1.${learnerId}`}
               title="Your mastery map"

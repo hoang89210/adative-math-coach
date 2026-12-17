@@ -10,9 +10,12 @@ import type {
   TeacherPrepState,
 } from "./types/skills";
 import type { MasteryRecord } from "./mastery-types";
+import { createHash } from "crypto";
 import {
+  storeClaimQuizSubmission,
   storeLoad,
   storePatchArtifact,
+  storeReleaseQuizSubmission,
   storeResolveSessionId,
   storeSave,
   storeSetRoadmap,
@@ -93,6 +96,47 @@ export async function cacheQuiz(
   payload: { description: string; questions: PracticeQuestion[] },
 ) {
   return storePatchArtifact(sessionId, "quizzes", componentId, payload);
+}
+
+/** Fingerprint of a quiz's content: a regenerated quiz gets a new one. */
+export function quizFingerprint(questions: PracticeQuestion[]): string {
+  return createHash("sha256")
+    .update(JSON.stringify(questions.map((q) => [q.id, q.question, q.correct_answer])))
+    .digest("hex")
+    .slice(0, 16);
+}
+
+function quizSubmissionKey(componentId: string, questions: PracticeQuestion[]) {
+  return `${componentId}:${quizFingerprint(questions)}`;
+}
+
+/** True when this skill already has a counted submission in the session. */
+export function componentAlreadyRecorded(
+  submissions: Record<string, { at: string }> | undefined,
+  componentId: string,
+): boolean {
+  const prefix = `${componentId}:`;
+  return Object.keys(submissions ?? {}).some((key) => key.startsWith(prefix));
+}
+
+/**
+ * True for exactly one submission of this quiz (the first). The answer key is
+ * revealed after it, so later submissions are graded but never recorded.
+ */
+export async function claimQuizSubmission(
+  sessionId: string,
+  componentId: string,
+  questions: PracticeQuestion[],
+): Promise<boolean> {
+  return storeClaimQuizSubmission(sessionId, quizSubmissionKey(componentId, questions));
+}
+
+export async function releaseQuizSubmission(
+  sessionId: string,
+  componentId: string,
+  questions: PracticeQuestion[],
+): Promise<void> {
+  return storeReleaseQuizSubmission(sessionId, quizSubmissionKey(componentId, questions));
 }
 
 export async function cacheTeacherLesson(

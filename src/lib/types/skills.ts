@@ -102,4 +102,10 @@ export type SessionArtifacts = {
   >;
   teacherLessons?: Record<string, TeacherLesson>;
   teacherPrep?: Record<string, TeacherPrepState>;
+  /**
+   * First-submission markers for practice quizzes, keyed by
+   * `<componentId>:<quiz fingerprint>`. Only the submission that sets the
+   * marker writes LC evidence (the key is revealed after it).
+   */
+  quizSubmissions?: Record<string, { at: string }>;
 };

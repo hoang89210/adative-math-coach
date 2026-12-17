@@ -324,15 +324,94 @@ export async function storePatchArtifact(
     if (!r.rowCount) throw new Error(`Session not found: ${id}`);
     return;
   }
-  const existing = await storeLoad(id);
-  if (!existing) throw new Error(`Session not found: ${id}`);
-  const artifacts = (existing.artifacts ?? {}) as Record<
-    string,
-    Record<string, unknown>
-  >;
-  artifacts[kind] = { ...(artifacts[kind] ?? {}), [componentId]: value };
-  existing.artifacts = artifacts as MasteryRecord["artifacts"];
-  await storeSave(existing);
+  await withLocalLock(id, async () => {
+    const existing = await storeLoad(id);
+    if (!existing) throw new Error(`Session not found: ${id}`);
+    const artifacts = (existing.artifacts ?? {}) as Record<
+      string,
+      Record<string, unknown>
+    >;
+    artifacts[kind] = { ...(artifacts[kind] ?? {}), [componentId]: value };
+    existing.artifacts = artifacts as MasteryRecord["artifacts"];
+    await storeSave(existing);
+  });
+}
+
+/** Serialises read-modify-write on one session in the no-DB stores (one process). */
+const localLocks = new Map<string, Promise<unknown>>();
+async function withLocalLock<T>(id: string, fn: () => Promise<T>): Promise<T> {
+  const prev = localLocks.get(id) ?? Promise.resolve();
+  const run = prev.then(fn, fn);
+  const tail = run.catch(() => undefined);
+  localLocks.set(id, tail);
+  try {
+    return await run;
+  } finally {
+    if (localLocks.get(id) === tail) localLocks.delete(id);
+  }
+}
+
+/**
+ * Atomically set `artifacts.quizSubmissions[key]` only if it is not set yet.
+ * Returns true for exactly one caller per key (with a DB: one conditional
+ * UPDATE; a concurrent claimer re-checks the WHERE after the row lock and
+ * gets 0 rows). Throws when the session does not exist.
+ */
+export async function storeClaimQuizSubmission(id: string, key: string): Promise<boolean> {
+  const marker = { at: new Date().toISOString() };
+  if (dbEnabled()) {
+    const r = await dbQuery(
+      `update amc_sessions
+         set artifacts = jsonb_set(
+               coalesce(artifacts, '{}'::jsonb),
+               array['quizSubmissions'],
+               coalesce(artifacts -> 'quizSubmissions', '{}'::jsonb)
+                 || jsonb_build_object($2::text, $3::jsonb),
+               true
+             ),
+             updated_at = now()
+       where id = $1::uuid
+         and not coalesce(artifacts -> 'quizSubmissions' ? $2::text, false)`,
+      [id, key, JSON.stringify(marker)],
+    );
+    if (r.rowCount) return true;
+    const exists = await dbQuery(`select 1 from amc_sessions where id = $1::uuid`, [id]);
+    if (!exists.rowCount) throw new Error(`Session not found: ${id}`);
+    return false;
+  }
+  return withLocalLock(id, async () => {
+    const existing = await storeLoad(id);
+    if (!existing) throw new Error(`Session not found: ${id}`);
+    const subs = existing.artifacts?.quizSubmissions ?? {};
+    if (subs[key]) return false;
+    existing.artifacts = { ...(existing.artifacts ?? {}), quizSubmissions: { ...subs, [key]: marker } };
+    await storeSave(existing);
+    return true;
+  });
+}
+
+/** Undo a claim (the evidence write after it failed, so a retry may count). */
+export async function storeReleaseQuizSubmission(id: string, key: string): Promise<void> {
+  if (dbEnabled()) {
+    await dbQuery(
+      `update amc_sessions
+         set artifacts = jsonb_set(artifacts, array['quizSubmissions'],
+                                   (artifacts -> 'quizSubmissions') - $2::text, true),
+             updated_at = now()
+       where id = $1::uuid and coalesce(artifacts -> 'quizSubmissions' ? $2::text, false)`,
+      [id, key],
+    );
+    return;
+  }
+  await withLocalLock(id, async () => {
+    const existing = await storeLoad(id);
+    const subs = existing?.artifacts?.quizSubmissions;
+    if (!existing || !subs?.[key]) return;
+    const rest = { ...subs };
+    delete rest[key];
+    existing.artifacts = { ...existing.artifacts, quizSubmissions: rest };
+    await storeSave(existing);
+  });
 }
 
 /** Replace only the roadmap column (never rewrites artifacts / result). */

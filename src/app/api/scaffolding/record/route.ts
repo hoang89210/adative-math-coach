@@ -5,7 +5,8 @@ import { isValidLearnerId } from "@/lib/lc-mastery-store";
 import { getStandardIndex } from "@/lib/data/learning-components";
 import { consumeRequestRateLimit, getClientIp } from "@/lib/pin-rate-limit";
 import { loadStepAttempts, recordStepAttempt } from "@/lib/scaffold-store";
-import type { StepResult } from "@/lib/scaffolding";
+import { gradeScaffoldAnswer, type StepResult } from "@/lib/scaffolding";
+import { openScaffoldKeys } from "@/lib/scaffold-key";
 
 export const SCAFFOLD_MAX_STEP_ID = 12;
 /** Per 15-minute window. A learner works through a handful of steps per sheet. */
@@ -20,7 +21,8 @@ export async function POST(request: NextRequest) {
       learnerToken?: string;
       componentId?: string;
       stepId?: number;
-      result?: string;
+      stepKey?: string;
+      answer?: string;
       usedHint?: boolean;
     };
     const learnerId = String(body.learnerId ?? "").trim();
@@ -49,19 +51,28 @@ export async function POST(request: NextRequest) {
       const attempts = await loadStepAttempts(learnerId, componentId);
       return NextResponse.json({ attempts });
     }
-    const result = body.result === "correct" ? "correct" : body.result === "wrong" ? "wrong" : "";
     const stepId = Number(body.stepId);
-    if (!result || !Number.isInteger(stepId) || stepId < 1 || stepId > SCAFFOLD_MAX_STEP_ID) {
-      return NextResponse.json({ error: "stepId and result are required" }, { status: 400 });
+    if (!Number.isInteger(stepId) || stepId < 1 || stepId > SCAFFOLD_MAX_STEP_ID) {
+      return NextResponse.json({ error: "stepId is required" }, { status: 400 });
     }
+    // Bug 11: grade on the server with the sealed step key; a client-sent
+    // `result` is ignored. No valid key -> nothing is recorded.
+    const keys = openScaffoldKeys(body.stepKey);
+    const step = keys?.steps.find((s) => s.id === stepId);
+    if (!keys || !step || (keys.c && keys.c !== componentId)) {
+      return NextResponse.json({ error: "Step key expired. Reload the study sheet." }, { status: 400 });
+    }
+    const answer = String(body.answer ?? "").slice(0, 200);
+    const correct = gradeScaffoldAnswer(step.e, answer, keys.solution);
+    const result: StepResult = correct ? "correct" : "wrong";
     await recordStepAttempt({
       learnerId,
       componentId,
       stepId,
-      result: result as StepResult,
+      result,
       usedHint: Boolean(body.usedHint),
     });
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, correct });
   } catch (err) {
     return errorResponse(err);
   }

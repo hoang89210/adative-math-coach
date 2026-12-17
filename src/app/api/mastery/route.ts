@@ -8,7 +8,11 @@ import { isDbTimeoutError } from "@/lib/db/client";
 import { logError } from "@/lib/log-safe";
 import { verifyLearnerToken } from "@/lib/learner-token";
 import { logEvent } from "@/lib/events";
-import { labeledPracticeQueue } from "@/lib/practice-followup";
+import { labeledPracticeQueue, lcDescription } from "@/lib/practice-followup";
+import { buildTodayPlan } from "@/lib/today-plan";
+import { planTowardGoal } from "@/lib/goal-plan";
+import { loadGoal } from "@/lib/goal-store";
+import { selectPracticeQueue } from "@/lib/practice-schedule";
 import { isValidSessionRef, loadMastery, resolveSessionId } from "@/lib/mastery";
 
 export const maxDuration = 30;
@@ -17,10 +21,10 @@ export const maxDuration = 30;
  * POST /api/mastery
  *   { learnerId, learnerToken } -> learner's cumulative LC mastery (/progress);
  *                               token from /api/learners create/login
- *   { sessionId | code }     -> mastery for that session (/results, /teacher):
- *                               the linked learner's cumulative posteriors when
- *                               the session belongs to a learner, else the
- *                               session's own diagnostic evidence.
+ *   { sessionId | code }     -> mastery for that session only (/results,
+ *                               /teacher): the session's own diagnostic
+ *                               evidence, never the learner's cumulative
+ *                               posteriors (those need learnerToken).
  * POST (not GET) so learnerId never lands in URLs / access logs.
  * Statistics only (Beta posteriors); never calls an LLM or evaluator.
  */
@@ -95,18 +99,12 @@ export async function POST(request: NextRequest) {
       }
       jurisdiction = jurisdiction || session.jurisdiction;
       grade = session.grade;
-      if (session.learnerId && isValidLearnerId(session.learnerId)) {
-        const loaded = await loadLcMastery(session.learnerId);
-        posteriors = loaded.posteriors;
-        lastPracticedAt = loaded.updatedAt;
-        store = loaded.source;
-        mode = "learner";
-      }
-      if (posteriors.size === 0) {
-        posteriors = posteriorsFromTallies(session.result.byComponent);
-        store = "session";
-        mode = "session";
-      }
+      // Bug 7: an 8-character session code is shareable and guessable; it
+      // shows THIS session's evidence only. The learner's cumulative
+      // posteriors need the learner code + PIN (/progress -> learnerToken).
+      posteriors = posteriorsFromTallies(session.result.byComponent);
+      store = "session";
+      mode = "session";
     }
 
     const report = buildLcMasteryReport(posteriors, jurisdiction, grade);
@@ -125,12 +123,46 @@ export async function POST(request: NextRequest) {
     // Spaced practice queue from the same posteriors (+ last-practiced times
     // when the learner's rows are available; session-only data has none).
     const practiceQueue = labeledPracticeQueue({ posteriors, lastPracticedAt, limit: 5 });
+    let todayPlan = null;
+    let goal = null;
+    if (mode === "learner" && body.learnerId && isValidLearnerId(body.learnerId)) {
+      const stored = await loadGoal(body.learnerId.trim());
+      const planned = stored
+        ? planTowardGoal({
+            standardId: stored.targetId,
+            deadline: stored.deadline,
+            posteriors,
+          })
+        : null;
+      const foundation = report.rootGaps.find((gap) => gap.kind === "review" && gap.root?.lcId)?.root?.lcId ?? null;
+      const candidates = selectPracticeQueue({
+        posteriors,
+        lastPracticedAt,
+        limit: 8,
+      }).map((c) => ({ lcId: c.lcId, state: c.state, due: c.due, score: c.score }));
+      const built = buildTodayPlan({
+        candidates,
+        foundationLcId: foundation,
+        goalLcIds: planned?.remainingLcIds,
+        lastPracticedAt,
+      });
+      todayPlan = {
+        ...built,
+        items: built.items.map((item) => ({
+          ...item,
+          description: lcDescription(item.lcId),
+        })),
+      };
+      goal = stored ? { ...stored, plan: planned } : null;
+    }
     return NextResponse.json({
       mode,
       store,
       persisted: store === "db",
       sessionId,
       practiceQueue,
+      todayPlan,
+      goal,
       ...report,
     });
   } catch (err) {

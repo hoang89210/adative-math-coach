@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
           sessionId,
           componentId,
           skill,
-          sheet: sealScaffoldKeys(withScaffoldSteps(cached)),
+          sheet: sealScaffoldKeys(withScaffoldSteps(cached), Date.now(), componentId),
           cached: true,
         });
       }
@@ -157,7 +157,7 @@ Rules:
       sessionId,
       componentId,
       skill,
-      sheet: sealScaffoldKeys(sheet),
+      sheet: sealScaffoldKeys(sheet, Date.now(), componentId),
       cached: false,
     });
   } catch (err) {

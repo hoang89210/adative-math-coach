@@ -10,20 +10,28 @@ import path from "node:path";
  * installed, so DB-backed tests can skip instead of fail. Never connects to
  * any real database.
  */
+const IS_WIN = process.platform === "win32";
+const INITDB = IS_WIN ? "initdb.exe" : "initdb";
+
 function findBinDir(): string | null {
-  const roots = ["/usr/lib/postgresql", "/opt/homebrew/opt/postgresql@17/bin"];
+  const roots = IS_WIN
+    ? [path.join(process.env.ProgramFiles || "C:\\Program Files", "PostgreSQL")]
+    : ["/usr/lib/postgresql", "/opt/homebrew/opt/postgresql@17/bin"];
   const found: string[] = [];
   for (const r of roots) {
-    if (r.endsWith("/bin") && fs.existsSync(path.join(r, "initdb"))) found.push(r);
+    if (r.endsWith("/bin") && fs.existsSync(path.join(r, INITDB))) found.push(r);
     else if (fs.existsSync(r) && fs.statSync(r).isDirectory()) {
       for (const v of fs.readdirSync(r).sort().reverse()) {
         const b = path.join(r, v, "bin");
-        if (fs.existsSync(path.join(b, "initdb"))) found.push(b);
+        if (fs.existsSync(path.join(b, INITDB))) found.push(b);
       }
     }
   }
-  const onPath = spawnSync("which", ["initdb"]);
-  if (onPath.status === 0) found.push(path.dirname(String(onPath.stdout).trim()));
+  const onPath = spawnSync(IS_WIN ? "where" : "which", ["initdb"]);
+  if (onPath.status === 0) {
+    const first = String(onPath.stdout).split(/\r?\n/)[0]?.trim();
+    if (first) found.push(path.dirname(first));
+  }
   return found[0] ?? null;
 }
 
@@ -51,7 +59,17 @@ export async function startScratchPg(): Promise<ScratchPg | null> {
     });
     execFileSync(
       path.join(bin, "pg_ctl"),
-      ["-D", dir, "-o", `-p ${port} -k ${dir} -c listen_addresses=127.0.0.1`, "-l", path.join(dir, "log"), "-w", "start"],
+      [
+        "-D",
+        dir,
+        "-o",
+        // no unix socket dir on Windows (TCP only)
+        IS_WIN ? `-p ${port} -c listen_addresses=127.0.0.1` : `-p ${port} -k ${dir} -c listen_addresses=127.0.0.1`,
+        "-l",
+        path.join(dir, "log"),
+        "-w",
+        "start",
+      ],
       { stdio: "ignore" },
     );
   } catch {

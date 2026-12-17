@@ -157,6 +157,29 @@ describe("POST /api/practice/generate never fabricates", () => {
   });
 });
 
+describe("POST /api/practice/generate validates componentId (bug 11)", () => {
+  test("an id that is neither in the catalog nor in the session -> 400, no LLM call", async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls++;
+      return ok(good);
+    }) as typeof fetch;
+    const res = await generate.POST(
+      post("/api/practice/generate", { sessionId: SID, componentId: "made-up-skill-123", skill: "anything", mode: "quiz" }),
+    );
+    assert.equal(res.status, 400);
+    assert.equal(calls, 0, "LLM called for an unknown skill");
+    assert.equal(await mastery.getCachedQuiz(SID, "made-up-skill-123"), null, "junk quiz stored on the session");
+  });
+  test("a catalog id not in this session, or a session id not in the catalog, still works", async () => {
+    globalThis.fetch = (async () => ok(good)) as typeof fetch;
+    const catalog = await generate.POST(post("/api/practice/generate", { sessionId: SID, componentId: realLcId, skill: "x", mode: "quiz" }));
+    assert.equal(catalog.status, 200);
+    const inSession = await generate.POST(post("/api/practice/generate", { sessionId: SID, componentId: CID, mode: "quiz" }));
+    assert.equal(inSession.status, 200);
+  });
+});
+
 describe("POST /api/practice/record H1: blank answers", () => {
   test("only blank answers -> 400 NO_ANSWERS; a real answer is graded", async () => {
     globalThis.fetch = (async () => ok(good)) as typeof fetch;

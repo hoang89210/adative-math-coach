@@ -126,6 +126,8 @@ function countingStore() {
 
 const SID = "11111111-2222-4333-8444-555555555555";
 const CID = "lc-test-1";
+let catalogLc = "";
+const catalogLcNotInSession = () => catalogLc;
 
 before(async () => {
   for (const k of ["VERCEL", "POSTGRES_URL", "DATABASE_URL", "POSTGRES_PRISMA_URL", "OPENAI_API_KEY"]) {
@@ -141,6 +143,7 @@ before(async () => {
   cfu = await import("../app/api/cfu/generate/route");
   sheet = await import("../app/api/study-sheet/generate/route");
   ({ saveMastery } = await import("./mastery"));
+  catalogLc = (await import("./data/learning-components")).getStandardIndex().components.keys().next().value as string;
   await saveMastery({
     id: SID,
     createdAt: new Date().toISOString(),
@@ -269,7 +272,8 @@ describe("LLM cache policy (behaviour)", () => {
     const r = await practice.POST(
       post("/api/practice/generate", {
         sessionId: SID,
-        componentId: "not-in-session",
+        // a real catalog skill that is not in this session (bug 11: made-up ids are refused)
+        componentId: catalogLcNotInSession(),
         skill: "free text typed by a user",
         mode: "quiz",
       }),

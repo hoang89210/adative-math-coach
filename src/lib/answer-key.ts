@@ -29,6 +29,8 @@ export function key(): Buffer {
     process.env.AMC_ANSWER_KEY_SECRET?.trim() ||
     process.env.AMC_LEARNER_TOKEN_SECRET?.trim() ||
     getDatabaseUrl() ||
+    // bug 12: shared by every instance of a Blob deployment (no per-instance key)
+    (process.env.BLOB_READ_WRITE_TOKEN?.trim() ? `blob:${process.env.BLOB_READ_WRITE_TOKEN.trim()}` : "") ||
     "";
   if (!secret) {
     processKey ??= randomBytes(32);
@@ -38,6 +40,12 @@ export function key(): Buffer {
   const k = Buffer.from(hkdfSync("sha256", secret, "amc-answer-key", INFO, 32));
   cached = { source: secret, key: k };
   return k;
+}
+
+/** Test-only: forget cached keys (simulates another instance's cold start). */
+export function resetAnswerKeyForTests() {
+  cached = null;
+  processKey = null;
 }
 
 export type AnswerKeyItem = {
