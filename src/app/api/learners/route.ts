@@ -9,6 +9,7 @@ import {
 import { dbFailFastResponseInit, isDbTimeoutError } from "@/lib/db/client";
 import { sanitizeDbError } from "@/lib/sanitize-error";
 import { issueLearnerToken } from "@/lib/learner-token";
+import { issueParentSetupToken } from "@/lib/parent-pin";
 import {
   checkPinLoginLimits,
   clearPinLoginFailures,
@@ -39,6 +40,7 @@ export async function POST(request: NextRequest) {
       code?: string;
       grade?: string;
       jurisdiction?: string;
+      role?: "student" | "parent";
     };
     const action = body.action ?? "create";
 
@@ -94,9 +96,11 @@ export async function POST(request: NextRequest) {
         );
       }
       await clearPinLoginFailures(ip, code);
+      const parentSetupToken = body.role === "parent" ? issueParentSetupToken(profile.id) : null;
       return NextResponse.json({
         learnerId: profile.id,
         learnerToken: issueLearnerToken(profile.id),
+        ...(parentSetupToken ? { parentSetupToken } : {}),
         publicCode: profile.publicCode,
         view: publicLearnerView(profile),
       });

@@ -89,9 +89,11 @@ create table if not exists amc_question_reports (
   session_id uuid null,
   reason text not null check (reason in
     ('wrong_answer','unclear','typo','too_easy','too_hard','other')),
-  created_at timestamptz not null default now(),
-  unique (item_id, (coalesce(learner_id, session_id)))
+  created_at timestamptz not null default now()
 );
+
+create unique index if not exists amc_question_reports_item_actor_uidx
+  on amc_question_reports (item_id, coalesce(learner_id, session_id));
 
 do $$
 begin

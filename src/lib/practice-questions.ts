@@ -1,4 +1,5 @@
 import { resolveOptionKey } from "@/lib/diagnostic-questions";
+import { questionQualityIssue } from "@/lib/question-quality";
 import { hasBannedString } from "@/lib/qbank-fingerprint";
 import type { PracticeQuestion, PublicPracticeQuestion } from "@/lib/types/quiz";
 
@@ -9,7 +10,8 @@ export const MAX_PRACTICE_QUESTIONS = 5;
 /** M4: what the browser may see before answering: no key, no explanation. */
 export function publicPracticeQuestion(q: PracticeQuestion): PublicPracticeQuestion {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { correct_answer, explanation, ...rest } = q;
+  const { correct_answer, explanation, bankId, ...rest } = q;
+  void bankId;
   return rest;
 }
 
@@ -52,6 +54,8 @@ export function parsePracticeQuestions(
       correct = resolved;
     }
     if (!question || !correct) continue;
+    // P13-B3: drop duplicate/equivalent MCQ choices and unseen-visual prompts.
+    if (questionQualityIssue({ question, options, correct_answer: correct })) continue;
     out.push({
       id: "",
       question,

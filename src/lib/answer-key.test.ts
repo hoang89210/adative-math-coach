@@ -17,7 +17,7 @@ for (const v of ["POSTGRES_PRISMA_URL", "POSTGRES_URL", "DATABASE_URL", "POSTGRE
 
 const qs: DiagnosticQuestion[] = Array.from({ length: 7 }, (_, i) => ({
   id: `q${i + 1}`,
-  question: `What is ${i}+1?`,
+  question: `Fixture item number ${i}: choose the option marked C.`,
   type: "multiple_choice" as const,
   options: ["A) 0", "B) 1", "C) 2", "D) 3"],
   correct_answer: "C) 2",
@@ -65,7 +65,7 @@ describe("answer key token", () => {
     const p = publicQuestion(qs[0]) as Record<string, unknown>;
     assert.equal("correct_answer" in p, false);
     assert.equal("explanation" in p, false);
-    assert.equal(p.question, "What is 0+1?");
+    assert.equal(p.question, "Fixture item number 0: choose the option marked C.");
     assert.equal(p.target_component_id, "lc-0");
   });
 });
@@ -77,7 +77,7 @@ describe("generate -> grade flow keeps answers server-side", () => {
   const realFetch = globalThis.fetch;
   let ipSeq = 100;
   const llm = Array.from({ length: 7 }, (_, i) => ({
-    question: `What is ${i}+1?`,
+    question: `Fixture item number ${i}: choose the option marked C.`,
     type: "multiple_choice",
     options: ["A) 0", "B) 1", "C) 2", "D) 3"],
     correct_answer: "C) 2",

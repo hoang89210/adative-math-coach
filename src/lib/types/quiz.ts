@@ -128,6 +128,8 @@ export type Roadmap = {
 };
 
 export type PracticeQuestion = {
+  /** Question bank UUID when served from amc_question_bank. Server-only. */
+  bankId?: string;
   id: string;
   question: string;
   type: QuestionType;
@@ -145,7 +147,7 @@ export type PracticeQuestion = {
  * explanation until the learner has answered; /api/practice/record reveals
  * them per answered question in its grading response.
  */
-export type PublicPracticeQuestion = Omit<PracticeQuestion, "correct_answer" | "explanation"> & {
+export type PublicPracticeQuestion = Omit<PracticeQuestion, "correct_answer" | "explanation" | "bankId"> & {
   correct_answer?: string;
   explanation?: string;
 };
@@ -178,6 +180,8 @@ export type StudySheet = {
   commonMistakes: string[];
   tryOnYourOwnTips: string[];
   encouragement: string;
+  /** True when the sheet is a short bank fallback, not a full LLM sheet. */
+  partial?: boolean;
   /** Optional support layer. The sheet still stands without these. */
   steps?: ScaffoldStep[];
   /** Opaque server-sealed answer keys for steps (M4). Present => step.expected is "" in the browser. */

@@ -33,6 +33,7 @@ export default function ParentPage() {
   const [view, setView] = useState<LearnerView | null>(null);
   const [learnerId, setLearnerId] = useState<string | null>(null);
   const [learnerToken, setLearnerToken] = useState<string | null>(null);
+  const [parentSetupToken, setParentSetupToken] = useState<string | null>(null);
   const [mastery, setMastery] = useState<MasteryApiResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -53,13 +54,14 @@ export default function ParentPage() {
       const res = await fetch("/api/learners", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "login", code, pin }),
+        body: JSON.stringify({ action: "login", role: "parent", code, pin }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not open this learner");
       setView(json.view);
       setLearnerId(json.learnerId);
       setLearnerToken(json.learnerToken);
+      setParentSetupToken(json.parentSetupToken ?? null);
       const savedCode = String(json.view?.publicCode || code).trim();
       if (savedCode) {
         setCode(savedCode);
@@ -261,6 +263,41 @@ export default function ParentPage() {
                   </ul>
                 )}
               </section>
+            )}
+            {learnerId && learnerToken && (
+              <form
+                className="rounded-2xl border border-zinc-200 bg-white p-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const data = new FormData(e.currentTarget);
+                  void (async () => {
+                    const res = await fetch("/api/goals", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        action: "set",
+                        learnerId,
+                        learnerToken,
+                        standardCode: String(data.get("code") ?? ""),
+                        deadline: String(data.get("deadline") ?? ""),
+                        parentPin: String(data.get("parentPin") ?? ""),
+                        parentSetupToken: parentSetupToken ?? undefined,
+                      }),
+                    });
+                    const json = await res.json();
+                    setNote(res.ok ? `Đã khóa mục tiêu ${json.goal?.targetCode}.` : json.error);
+                  })();
+                }}
+              >
+                <h2 className="font-semibold">Mục tiêu của phụ huynh</h2>
+                <p className="mt-1 text-sm text-zinc-600">PIN riêng để con không tự đổi mục tiêu.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <input name="code" placeholder="8.EE.B.5" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+                  <input name="deadline" type="date" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+                  <input name="parentPin" inputMode="numeric" placeholder="PIN 4–6 số" className="rounded-xl border border-zinc-300 px-3 py-2 text-sm" />
+                  <button type="submit" className="min-h-11 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Lưu</button>
+                </div>
+              </form>
             )}
             <LcMasterySection
               request={{ learnerId, learnerToken: learnerToken ?? undefined }}

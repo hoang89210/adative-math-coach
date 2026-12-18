@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, readJsonBody } from "@/lib/api-errors";
 
 export const maxDuration = 60;
-import { callLlmJson, hasLlmKey, withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
+import { callLlmJson, currentLlmSource, hasLlmKey, withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
 import { logError } from "@/lib/log-safe";
 import {
   LLM_QUIZ_FAILED_TEXT,
@@ -10,6 +10,7 @@ import {
   llmFailureResponse,
 } from "@/lib/llm-failure";
 import {
+  MAX_PRACTICE_QUESTIONS,
   MIN_PRACTICE_QUESTIONS,
   parsePracticeQuestions,
 } from "@/lib/practice-questions";
@@ -20,6 +21,10 @@ import {
 } from "@/lib/practice-misconceptions";
 
 import { cacheQuiz, componentAlreadyRecorded, loadMastery } from "@/lib/mastery";
+import { qbankMode } from "@/lib/qbank-flags";
+import { ingestQuestions, reSolveBatch, serveDiagnosticFromBank, toRawQuestion } from "@/lib/qbank-serve";
+import { mergeQuestionBatches } from "@/lib/question-quality";
+import { scheduleAfterResponse } from "@/lib/after-response";
 import { resolveSkillLabel } from "@/lib/session-skill";
 import { getStandardIndex } from "@/lib/data/learning-components";
 import { publicPracticeQuestion } from "@/lib/practice-questions";
@@ -39,26 +44,40 @@ type LlmQuiz = {
 const QUIZ_SYSTEM_PROMPT = `You write a SHORT student-facing quick quiz for ONE math skill.
 Audience: the student. Friendly wording. US grade-appropriate.
 Return ONLY JSON:
-{"questions":[{"question":"...","type":"multiple_choice","options":["A) ...","B) ...","C) ...","D) ..."],"correct_answer":"...","explanation":"1-2 sentences"}]}
+{"questions":[{"question":"...","type":"multiple_choice","options":["A) ...","B) ...","C) ...","D) ..."],"check":"1-2 short solving steps","correct_answer":"...","explanation":"1-2 sentences"}]}
 Rules:
 - Exactly 3 to 5 questions
 - Prefer multiple_choice with 4 options
 - correct_answer must match one option exactly
+- Before choosing "correct_answer", solve the problem in a short "check" field (1-2 brief steps, e.g. "check": "1/10 = 10/100; 10/100 + 3/100 = 13/100") placed BEFORE "correct_answer" in each question object; "correct_answer" must equal the result of "check"
+- Multiple-choice options must all be different: never repeat a choice, and never include two choices that are mathematically equivalent (for example "1/2" and "5/10", or "0.5" and "1/2"). Exactly ONE option may be correct
+- Never refer to a diagram, figure, graph, plot, chart, table, picture, or image that is not written out in the question text (never write "the box plot below", "the graph above", or "as shown"); describe any data in words or inline numbers instead
+- Before writing correct_answer, solve the problem yourself step by step and check the arithmetic (for example 3/10 + 4/100 = 30/100 + 4/100 = 34/100); the explanation must show the same result
 - No diagrams
 - Keep numbers grade-appropriate
 - This is a quick check, not a unit test
 - If "targetMisconceptions" is non-empty, write one question per misconception (the LAST questions). Make the wrong options include the answer a student holding that misconception would choose, and set "misconception_id" to that misconception's id. Do not mention the misconception inside the question text.`;
 
 export async function POST(request: NextRequest) {
+  const qmode = qbankMode(request.headers);
+  let body: {
+    sessionId?: string;
+    componentId?: string;
+    mode?: string;
+    skill?: string;
+    refresh?: boolean;
+  };
+  try {
+    body = (await readJsonBody(request)) as typeof body;
+  } catch (err) {
+    return errorResponse(err);
+  }
+  if (qmode === "on") {
+    const served = await practiceFromBank(body);
+    if (served) return served;
+  }
   return withLlmRequestKey(request, async () => {
   try {
-    const body = (await readJsonBody(request)) as {
-      sessionId?: string;
-      componentId?: string;
-      mode?: string;
-      skill?: string;
-      refresh?: boolean;
-    };
     setLlmCacheRefresh(body.refresh);
 
     const sessionId = String(body.sessionId ?? "").trim();
@@ -91,7 +110,8 @@ export async function POST(request: NextRequest) {
     if (resolved === componentId && !getStandardIndex().components.has(componentId)) {
       return NextResponse.json({ error: "unknown skill" }, { status: 400 });
     }
-    const description = resolved === componentId && hinted ? hinted : resolved;
+    const skillFromClient = resolved === componentId && Boolean(hinted);
+    const description = skillFromClient ? hinted : resolved;
     // Known misconceptions for this skill (misconception-index): up to 2
     // items in the quiz target them.
     const misconceptions = pickPracticeMisconceptions(
@@ -112,7 +132,7 @@ export async function POST(request: NextRequest) {
         const llm = await callLlmJson<LlmQuiz>({
           // Shared cache only for catalog-only prompts: grade + skill + mode.
           // Never when the skill text came from the client (`body.skill`).
-          cache: resolved !== componentId,
+          cache: qmode !== "on" && resolved !== componentId,
           cacheIf: isUsable,
           system: QUIZ_SYSTEM_PROMPT,
           user: JSON.stringify({
@@ -123,7 +143,13 @@ export async function POST(request: NextRequest) {
             mode: body.mode ?? "quiz",
           }),
         });
-        parsed = parsePracticeQuestions(llm.questions, componentId);
+        // P17-B2: top up with valid items from the previous attempt (max 2 attempts).
+        parsed = mergeQuestionBatches(
+          parsed,
+          parsePracticeQuestions(llm.questions, componentId),
+          "p",
+          MAX_PRACTICE_QUESTIONS,
+        );
         if (parsed.length < MIN_PRACTICE_QUESTIONS) {
           logError(
             "practice LLM output unusable",
@@ -154,6 +180,27 @@ export async function POST(request: NextRequest) {
       parsed.map((q) => q.llmMisconceptionId),
     );
 
+    if (qmode !== "off" && !skillFromClient) {
+      // P17-B4: schedule after the response, kept alive by next/server after().
+      await scheduleAfterResponse(async () => {
+        await ingestQuestions(
+          questions.map((q) =>
+            toRawQuestion({
+              kind: q.type === "short_answer" ? "short" : "mcq",
+              lcId: q.target_component_id,
+              grade: session.grade,
+              question: q.question,
+              options: q.options,
+              answer: q.correct_answer,
+              explanation: q.explanation,
+              origin: "practice",
+              genSource: currentLlmSource(),
+            }),
+          ),
+          await reSolveBatch(questions),
+        ).catch((err) => logError("qbank ingest failed", err));
+      }, "qbank ingest");
+    }
     await cacheQuiz(sessionId, componentId, { description, questions });
     return NextResponse.json({
       sessionId,
@@ -168,4 +215,31 @@ export async function POST(request: NextRequest) {
     return errorResponse(err);
   }
 });
+}
+
+async function practiceFromBank(body: { sessionId?: string; componentId?: string }) {
+  const sessionId = String(body.sessionId ?? "").trim();
+  const componentId = String(body.componentId ?? "").trim();
+  if (!sessionId || !componentId) return null;
+  const session = await loadMastery(sessionId);
+  if (!session) return null;
+  const served = await serveDiagnosticFromBank({
+    lcIds: [componentId],
+    components: [{ id: componentId, description: componentId }],
+    grade: session.grade,
+    seed: `${sessionId}:${componentId}`,
+    min: MIN_PRACTICE_QUESTIONS,
+  });
+  if (!served) return null;
+  const questions = served.questions.map((q, i) => ({ ...q, id: `p${i + 1}`, bankId: served.bankIds[q.id] }));
+  const description = resolveSkillLabel(session, componentId);
+  await cacheQuiz(sessionId, componentId, { description, questions });
+  return NextResponse.json({
+    sessionId,
+    componentId,
+    description,
+    mode: "quiz",
+    source: "bank",
+    questions: questions.map(publicPracticeQuestion),
+  });
 }

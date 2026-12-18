@@ -84,6 +84,12 @@ export function withLlmRequestKey<T>(
  * Routes call this once they have parsed `body.refresh`: the LLM response
  * cache is then bypassed for reads (the fresh answer still overwrites it).
  */
+/** D2: distinguish BYOK user-supplied keys from the server key inside withLlmRequestKey. */
+export function currentLlmSource(): "server" | "byok" {
+  const ctx = llmContext.getStore();
+  return ctx?.apiKey && !ctx?.useServerKey ? "byok" : "server";
+}
+
 export function setLlmCacheRefresh(on: unknown) {
   const ctx = llmContext.getStore();
   if (ctx) ctx.cacheRefresh = Boolean(on);

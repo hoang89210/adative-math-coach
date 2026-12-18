@@ -1,0 +1,160 @@
+name: Playwright E2E (PR preview)
+
+# Vercel does NOT create GitHub Deployments on this repo (repos/.../deployments
+# is empty); it only posts a Commit Status with context "Vercel" whose
+# target_url is a vercel.com inspect page, not the preview app. So this
+# workflow triggers on the PR itself, polls the Commit Statuses API for the PR
+# head SHA until context "Vercel" is success, then resolves the preview app URL
+# from the Vercel bot's PR comment (the "[Preview](https://...vercel.app)" link).
+# A manual dispatch can test any preview URL directly.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      preview_url:
+        description: "Preview URL to test (optional; auto-resolved from the Vercel PR comment when empty)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  statuses: read
+  pull-requests: read
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: E2E against Vercel Preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+      INPUT_PREVIEW_URL: ${{ inputs.preview_url || '' }}
+      E2E_ALLOW_REMOTE: "1"
+      # Secret is supplied by the repo; it is only ever sent as a request
+      # header by playwright.config.ts and is never printed or archived.
+      E2E_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - name: Check out the PR head commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Wait for Vercel commit status on the head SHA
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 24); do
+            # Latest status per context wins; the API returns newest first.
+            row=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses?per_page=100" \
+              --jq '[.[] | select(.context == "Vercel")][0] | "\(.state // "none") \(.target_url // "")"')
+            state=${row%% *}
+            target=${row#* }
+            echo "Attempt $i: Vercel status = $state"
+            case "$state" in
+              success)
+                echo "VERCEL_TARGET_URL=$target" >> "$GITHUB_ENV"
+                exit 0 ;;
+              failure|error)
+                echo "Vercel deployment ended with state: $state"
+                exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "Timed out waiting for the Vercel commit status on $HEAD_SHA"
+          exit 1
+
+      - name: Resolve the preview app URL
+        run: |
+          set -euo pipefail
+          url=""
+          if [ -n "$INPUT_PREVIEW_URL" ]; then
+            url="$INPUT_PREVIEW_URL"
+          elif printf '%s' "${VERCEL_TARGET_URL:-}" | grep -Eq '^https://[a-z0-9-]+\.vercel\.app/?$'; then
+            url="$VERCEL_TARGET_URL"
+          else
+            pr="$PR_NUMBER"
+            if [ -z "$pr" ]; then
+              pr=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" --jq '[.[] | select(.state == "open")][0].number // empty')
+            fi
+            if [ -z "$pr" ]; then
+              echo "No pull request found for $HEAD_SHA; pass preview_url explicitly."
+              exit 1
+            fi
+            for i in $(seq 1 12); do
+              url=$(gh api "repos/$REPO/issues/$pr/comments?per_page=100" \
+                --jq '[.[] | select(.user.login == "vercel[bot]")] | last | .body // ""' \
+                | grep -oE '\[Preview\]\(https://[a-z0-9-]+\.vercel\.app\)' \
+                | tail -n 1 | sed -E 's/^\[Preview\]\((.*)\)$/\1/' || true)
+              if [ -n "$url" ]; then break; fi
+              echo "Attempt $i: Vercel preview link not in PR #$pr comments yet"
+              sleep 5
+            done
+          fi
+          if ! printf '%s' "$url" | grep -Eq '^https://[a-z0-9-]+\.vercel\.app/?$'; then
+            echo "Could not resolve a *.vercel.app preview URL"
+            exit 1
+          fi
+          url=${url%/}
+          echo "Preview URL: $url"
+          echo "PREVIEW_URL=$url" >> "$GITHUB_ENV"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Wait for preview health
+        run: |
+          for i in $(seq 1 30); do
+            if [ -n "$E2E_BYPASS_SECRET" ]; then
+              code=$(curl -sS -o /dev/null -w "%{http_code}" \
+                -H "x-vercel-protection-bypass: $E2E_BYPASS_SECRET" \
+                "$PREVIEW_URL/api/health" || true)
+            else
+              code=$(curl -sS -o /dev/null -w "%{http_code}" \
+                "$PREVIEW_URL/api/health" || true)
+            fi
+            if [ "$code" = "200" ]; then
+              echo "Preview is ready"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Preview did not become ready at $PREVIEW_URL"
+          exit 1
+
+      - name: Run Playwright E2E
+        env:
+          BASE_URL: ${{ env.PREVIEW_URL }}
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 14
+          if-no-files-found: ignore

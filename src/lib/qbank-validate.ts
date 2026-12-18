@@ -15,6 +15,7 @@ import {
   type ValidQbankItem,
 } from "@/lib/qbank-types";
 import { takeModelSteps } from "@/lib/scaffolding";
+import { questionQualityIssue, referencesMissingVisual } from "@/lib/question-quality";
 
 /**
  * Q1 deterministic validation gate. Runs BEFORE anything is written to the
@@ -134,6 +135,20 @@ export function validateQuestion(
     if (JSON.stringify(body ?? {}).includes("correct_answer")) fail("scaffold_key_leak");
     else pass("scaffold_key_leak");
   }
+
+  // P13-B3: unseen-visual prompts (any kind) and duplicate/equivalent MCQ choices.
+  const quality = questionQualityIssue({
+    question,
+    options: raw.kind === "mcq" ? optionsList : undefined,
+    answer,
+  });
+  if (quality === "missing_visual" || referencesMissingVisual(explanation)) fail("missing_visual");
+  else pass("missing_visual");
+  if (quality === "duplicate_or_equivalent_choices") fail("equivalent_option");
+  else pass("equivalent_option");
+  // P17-B1: pure-arithmetic prompts must be keyed with the exact computed value.
+  if (quality === "arithmetic_key_mismatch" || quality === "arithmetic_answer_missing") fail(quality);
+  else pass("arithmetic_key");
 
   if ((options.existing ?? []).some((prior) => isNearDuplicate(question, prior))) {
     fail("near_duplicate");

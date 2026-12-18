@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, readJsonBody } from "@/lib/api-errors";
 import { gradeAnswer } from "@/lib/answer-match";
+import { masteryMean } from "@/lib/lc-mastery";
+import { chosenOptionIndex, recordBankAttempts, type BankAttemptRecord } from "@/lib/qbank-stats";
 import { getStandardIndex } from "@/lib/data/learning-components";
 import { verifyLearnerToken } from "@/lib/learner-token";
 import { deltasFromObservations } from "@/lib/lc-mastery";
@@ -121,6 +123,7 @@ export async function POST(request: NextRequest) {
     let recorded = false;
     let alreadyRecorded = false;
     let followUp: PracticeFollowUp | null = null;
+    let priorMeanBefore: number | null = null;
     const learnerId = String(body.learnerId ?? "").trim();
     if (learnerId) {
       if (!isValidLearnerId(learnerId)) {
@@ -153,6 +156,8 @@ export async function POST(request: NextRequest) {
       } else {
         try {
           before = await loadLcMastery(learnerId);
+          const prevPost = before.posteriors.get(componentId);
+          if (prevPost) priorMeanBefore = masteryMean(prevPost);
         } catch (err) {
           logError("practice: pre-write mastery load failed", err);
         }
@@ -191,6 +196,32 @@ export async function POST(request: NextRequest) {
           logError("practice follow-up failed", err);
         }
       }
+    }
+
+    const priorMeanForLc = priorMeanBefore;
+    const givenById = new Map(
+      (body.answers ?? []).map((r) => [String(r.questionId ?? ""), String(r.answer ?? "")]),
+    );
+    const bankAttempts: BankAttemptRecord[] = [];
+    for (const item of gradedItems) {
+      const q = byId.get(item.id);
+      if (!q?.bankId) continue;
+      const given = givenById.get(item.id) ?? "";
+      const answered = given.trim() !== "";
+      bankAttempts.push({
+        itemId: q.bankId,
+        learnerId: learnerId || null,
+        sessionId,
+        lcId: componentId,
+        surface: "practice",
+        answered,
+        correct: answered ? item.correct : null,
+        chosenIdx: chosenOptionIndex(q.options, given),
+        priorMean: priorMeanForLc,
+      });
+    }
+    if (bankAttempts.length) {
+      await recordBankAttempts(bankAttempts).catch(() => undefined);
     }
 
     const hints = hintsForWrongAnswers(

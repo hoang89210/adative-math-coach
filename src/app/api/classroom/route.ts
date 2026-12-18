@@ -6,6 +6,7 @@ import {
   createClass,
   exportForTeacher,
   joinClass,
+  paceRowsForTeacher,
   rosterForTeacher,
   saveFocusLesson,
 } from "@/lib/classroom";
@@ -13,6 +14,7 @@ import { ClassroomSchemaError } from "@/lib/classroom-schema";
 import { LlmContentError, generateTeacherLesson } from "@/lib/skills/lesson-plan";
 import { LLM_CONTENT_FAILED_TEXT, llmFailureResponse } from "@/lib/llm-failure";
 import { withLlmRequestKey } from "@/lib/llm";
+import { ttmEnabled } from "@/lib/ttm";
 import { getClientIp, consumeRequestRateLimit } from "@/lib/pin-rate-limit";
 
 export const maxDuration = 60;
@@ -136,6 +138,12 @@ export async function POST(request: NextRequest) {
       };
       // H3: always gated like every other LLM route (401 OPENAI_KEY_REQUIRED without a key).
       return withLlmRequestKey(request, run);
+    }
+    if (action === "pace") {
+      if (!ttmEnabled()) return NextResponse.json({ error: "Time estimates are off" }, { status: 404 });
+      const rows = await paceRowsForTeacher(String(body.teacherCode ?? ""));
+      if (!rows) return NextResponse.json({ error: "Class not found" }, { status: 404 });
+      return NextResponse.json({ rows });
     }
     return NextResponse.json({ error: "Unknown classroom action" }, { status: 400 });
   } catch (err) {

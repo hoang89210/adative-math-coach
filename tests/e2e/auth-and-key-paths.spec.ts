@@ -156,6 +156,8 @@ test.describe("Key gating, server-test-key, PIN lock, and hung DB", () => {
         serverTestKeyEnabled: true,
         serverKeyFallbackEnabled: false,
         timeLogging: false,
+        ttm: false,
+        qbankMode: "off",
       });
 
       // Without x-use-server-key or personal key, even when OPENAI_API_KEY is set -> 401

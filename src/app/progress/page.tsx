@@ -67,6 +67,7 @@ export default function ProgressPage() {
   const [goalCode, setGoalCode] = useState("");
   const [goalDate, setGoalDate] = useState("");
   const [goalNote, setGoalNote] = useState<string | null>(null);
+  const [estimate, setEstimate] = useState<string | null>(null);
   const [goalTick, setGoalTick] = useState(0);
   const [joinCode, setJoinCode] = useState("");
   const [classNote, setClassNote] = useState<string | null>(null);
@@ -261,6 +262,29 @@ export default function ProgressPage() {
             <button type="submit" className="min-h-11 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Lưu</button>
           </div>
           {goalNote && <p className="mt-2 text-sm text-zinc-700">{goalNote}</p>}
+          <button
+            type="button"
+            className="mt-3 text-sm font-semibold text-indigo-700"
+            onClick={() => {
+              void (async () => {
+                const res = await fetch("/api/time/estimate", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    learnerId,
+                    learnerToken,
+                    grade: view?.currentGrade || view?.coverageHistory?.[0]?.grade || undefined,
+                    standardCode: goalCode || undefined,
+                  }),
+                });
+                const json = await res.json();
+                setEstimate(res.ok ? json.estimate?.label : json.error);
+              })();
+            }}
+          >
+            Ước tính thời gian
+          </button>
+          {estimate && <p className="mt-1 text-sm text-zinc-600">{estimate}</p>}
         </form>
       )}
 

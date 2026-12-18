@@ -58,6 +58,8 @@ export type AnswerKeyItem = {
   ts?: string[];
   /** options, so letter answers can be matched */
   o?: string[];
+  /** bank id, server-only. Never copied into the public question. */
+  b?: string;
 };
 
 export type AnswerKeyPayload = { v: 1; exp: number; grade: string; items: AnswerKeyItem[] };
@@ -66,6 +68,7 @@ export function sealAnswerKey(
   grade: string,
   questions: DiagnosticQuestion[],
   nowMs = Date.now(),
+  bankIds?: Record<string, string>,
 ): string {
   const payload: AnswerKeyPayload = {
     v: 1,
@@ -77,6 +80,7 @@ export function sealAnswerKey(
       t: q.target_component_id,
       ...(q.target_component_ids?.length ? { ts: q.target_component_ids } : {}),
       ...(q.options?.length ? { o: q.options } : {}),
+      ...(bankIds?.[q.id] ? { b: bankIds[q.id] } : {}),
     })),
   };
   const iv = randomBytes(12);

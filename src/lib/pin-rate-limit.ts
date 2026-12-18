@@ -51,6 +51,21 @@ export {
  * backup until Postgres is reachable.
  */
 
+/**
+ * Grade 503 fix: the rate limiter is non-critical (memory fallback) and caps
+ * its DB calls at RATE_LIMIT_QUERY_TIMEOUT_MS (1.5s). On a cold serverless
+ * instance the cross-region connect alone can exceed 1.5s, and this local cap
+ * then marked the WHOLE DB unavailable for 5s, so the grade route's session
+ * save failed fast with 503 while the DB was healthy. The local cap timing out
+ * says nothing about DB health, so it no longer trips the global cooldown;
+ * real DB errors are still reported by dbQuery / withDbClient themselves.
+ */
+function noteRateLimitDbError(err: unknown) {
+  const message = err instanceof Error ? err.message : String(err ?? "");
+  if (/timed out after \d+ms/i.test(message)) return;
+  noteDbTimeout(err);
+}
+
 /** Short timeout so a hanging DB cannot stall login for the pool's 10s. */
 export const RATE_LIMIT_QUERY_TIMEOUT_MS = 1_500;
 /** After a failed ensure/query, skip the DB until this backoff elapses. */
@@ -123,7 +138,7 @@ async function ensureRateLimitTable(): Promise<boolean> {
       tableReady = null;
       tableReadyOk = false;
       nextEnsureAt = Date.now() + RATE_LIMIT_ENSURE_BACKOFF_MS;
-      noteDbTimeout(err);
+      noteRateLimitDbError(err);
       logError("amc_rate_limits ensure table failed", err);
       return false;
     }
@@ -178,7 +193,7 @@ async function dbCheck(
     return toRateLimitResult(Number(row.fail_count) || 0, start, now, maxFailures);
   } catch (err) {
     nextEnsureAt = Date.now() + RATE_LIMIT_ENSURE_BACKOFF_MS;
-    noteDbTimeout(err);
+    noteRateLimitDbError(err);
       logError("amc_rate_limits check failed", err);
     return null;
   }
@@ -281,7 +296,7 @@ async function dbConsume(
   } catch (err) {
     if (err instanceof Refused) return err.result;
     nextEnsureAt = Date.now() + RATE_LIMIT_ENSURE_BACKOFF_MS;
-    noteDbTimeout(err);
+    noteRateLimitDbError(err);
     logError("amc_rate_limits consume failed", err);
     return null;
   }
@@ -297,7 +312,7 @@ async function dbRecordFailure(key: string): Promise<boolean> {
     return true;
   } catch (err) {
     nextEnsureAt = Date.now() + RATE_LIMIT_ENSURE_BACKOFF_MS;
-    noteDbTimeout(err);
+    noteRateLimitDbError(err);
       logError("amc_rate_limits increment failed", err);
     return false;
   }
@@ -311,7 +326,7 @@ async function dbClear(key: string): Promise<boolean> {
     return true;
   } catch (err) {
     nextEnsureAt = Date.now() + RATE_LIMIT_ENSURE_BACKOFF_MS;
-    noteDbTimeout(err);
+    noteRateLimitDbError(err);
       logError("amc_rate_limits clear failed", err);
     return false;
   }

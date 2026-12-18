@@ -11,7 +11,7 @@ import { logEvent } from "@/lib/events";
 import { labeledPracticeQueue, lcDescription } from "@/lib/practice-followup";
 import { buildTodayPlan } from "@/lib/today-plan";
 import { planTowardGoal } from "@/lib/goal-plan";
-import { loadGoal } from "@/lib/goal-store";
+import { loadGoal, publicGoal } from "@/lib/goal-store";
 import { selectPracticeQueue } from "@/lib/practice-schedule";
 import { isValidSessionRef, loadMastery, resolveSessionId } from "@/lib/mastery";
 
@@ -153,7 +153,7 @@ export async function POST(request: NextRequest) {
           description: lcDescription(item.lcId),
         })),
       };
-      goal = stored ? { ...stored, plan: planned } : null;
+      goal = stored ? { ...publicGoal(stored), plan: planned } : null;
     }
     return NextResponse.json({
       mode,

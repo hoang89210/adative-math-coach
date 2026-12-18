@@ -4,6 +4,8 @@ import {
   isServerTestKeyEnabled,
 } from "@/lib/server-test-key";
 import { isTimeLoggingEnabled } from "@/lib/time-events";
+import { ttmEnabled } from "@/lib/ttm";
+import { qbankMode } from "@/lib/qbank-flags";
 
 /** Public client config. Only booleans — never expose key material. */
 export async function GET() {
@@ -12,5 +14,7 @@ export async function GET() {
     serverTestKeyEnabled: isServerTestKeyEnabled(),
     serverKeyFallbackEnabled: isServerKeyFallbackEnabled(),
     timeLogging: isTimeLoggingEnabled(),
+    ttm: ttmEnabled(),
+    qbankMode: qbankMode(),
   });
 }

@@ -5,6 +5,9 @@ import { analyzeRootGaps } from "@/lib/data/prereq-graph";
 import { loadLearnerById } from "@/lib/learners";
 import { verifyLearnerToken } from "@/lib/learner-token";
 import { isValidLearnerId, loadLcMastery } from "@/lib/lc-mastery-store";
+import { classifyMastery } from "@/lib/lc-mastery";
+import { selectLearningComponentsByGrade } from "@/lib/data/learning-components";
+import { estimateRemaining, loadLearnerPaceMinutes, type Estimate } from "@/lib/ttm";
 import { verifyClassroomSchema } from "@/lib/classroom-schema";
 import { buildClassExport, tallySharedGaps, type SharedGap } from "@/lib/classroom-plan";
 
@@ -392,4 +395,64 @@ export async function exportForTeacher(teacherCode: string) {
     assignments: roster.assignments,
     lesson: roster.focusLesson,
   });
+}
+
+export type TeacherPaceRow = {
+  learnerLabel: string;
+  grade: string;
+  gapCount: number;
+  masteredCount: number;
+  totalLcs: number;
+  remaining: Estimate;
+};
+
+/** Real mastery + pace rows for the teacher classroom pace action. */
+export async function paceRowsForTeacher(teacherCode: string): Promise<TeacherPaceRow[] | null> {
+  const klass = await classByTeacher(teacherCode);
+  if (!klass) return null;
+  const members = await membersOf(klass.id);
+  const rows: TeacherPaceRow[] = [];
+  for (const member of members) {
+    const learner = isValidLearnerId(member.learner_id)
+      ? await loadLearnerById(member.learner_id).catch(rethrowIfDbDown)
+      : null;
+    const loaded = isValidLearnerId(member.learner_id)
+      ? await loadLcMastery(member.learner_id).catch(rethrowIfDbDown)
+      : null;
+    const grade = learner?.currentGrade || klass.grade_band?.replace(/[^0-9K].*$/, "") || "8";
+    const jurisdiction = klass.jurisdiction || learner?.jurisdiction || "Multi-State";
+    const pack = await selectLearningComponentsByGrade(grade, jurisdiction);
+    const lcs = pack.components.map((c) => ({
+      id: c.id,
+      posterior: loaded?.posteriors.get(c.id),
+    }));
+    const masteredCount = lcs.filter(
+      (lc) => lc.posterior && classifyMastery(lc.posterior) === "mastered",
+    ).length;
+    const reports = loaded
+      ? analyzeRootGaps({
+          posteriors: loaded.posteriors,
+          jurisdiction: klass.jurisdiction || undefined,
+          grade: learner?.currentGrade,
+          maxReports: 3,
+        })
+      : [];
+    const paceMinutes = isValidLearnerId(member.learner_id)
+      ? await loadLearnerPaceMinutes(member.learner_id, lcs.map((lc) => lc.id))
+      : null;
+    rows.push({
+      learnerLabel: member.public_code,
+      grade,
+      gapCount: reports.length,
+      masteredCount,
+      totalLcs: lcs.length,
+      remaining: estimateRemaining({
+        grade,
+        lcs: lcs.length ? lcs : [{ id: member.public_code }],
+        paceMinutes,
+        seed: `${member.public_code}:${grade}`,
+      }),
+    });
+  }
+  return rows;
 }

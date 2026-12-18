@@ -1077,12 +1077,19 @@ export default function ResultsPage() {
           <h2 className="text-lg font-semibold text-zinc-900">
             {panel.sheet.title}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600">{panel.sheet.skillSummary}</p>
+          {panel.sheet.partial && (
+            <p className="mt-1 text-sm font-medium text-amber-800">Bản rút gọn</p>
+          )}
+          {panel.sheet.skillSummary && (
+            <p className="mt-1 text-sm text-zinc-600">{panel.sheet.skillSummary}</p>
+          )}
           <div className="mt-4 space-y-4 text-sm text-zinc-800">
+            {panel.sheet.keyIdea ? (
             <div>
               <h3 className="font-semibold text-zinc-900">Key idea</h3>
               <p className="mt-1 leading-relaxed">{panel.sheet.keyIdea}</p>
             </div>
+            ) : null}
             <div className="rounded-xl border border-zinc-200 bg-white p-4">
               <h3 className="font-semibold text-zinc-900">Worked example</h3>
               <p className="mt-2">
@@ -1094,6 +1101,7 @@ export default function ResultsPage() {
                 {panel.sheet.workedExample.solution}
               </p>
             </div>
+            {panel.sheet.commonMistakes.length > 0 && (
             <div>
               <h3 className="font-semibold text-zinc-900">Watch out for</h3>
               <ul className="mt-1 list-disc space-y-1 pl-5">
@@ -1102,6 +1110,7 @@ export default function ResultsPage() {
                 ))}
               </ul>
             </div>
+            )}
             <div>
               <h3 className="font-semibold text-zinc-900">Try on your own</h3>
               <ul className="mt-1 list-disc space-y-1 pl-5">
