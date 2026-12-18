@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { describe, it } from "node:test";
 import { NextRequest } from "next/server";
 import { POST as reportPost } from "@/app/api/question/report/route";
@@ -140,6 +140,7 @@ describe("PR #17 audit fixes: Items 5 & 6", () => {
       if (prevSecret === undefined) delete process.env.AMC_LEARNER_TOKEN_SECRET;
       else process.env.AMC_LEARNER_TOKEN_SECRET = prevSecret;
       resetLearnerTokenKeyForTests();
+      rmSync("data/learner-extras/33333333-3333-4333-8333-333333333333.json", { force: true });
     }
   });
 });

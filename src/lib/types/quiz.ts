@@ -147,7 +147,7 @@ export type PracticeQuestion = {
  * explanation until the learner has answered; /api/practice/record reveals
  * them per answered question in its grading response.
  */
-export type PublicPracticeQuestion = Omit<PracticeQuestion, "correct_answer" | "explanation"> & {
+export type PublicPracticeQuestion = Omit<PracticeQuestion, "correct_answer" | "explanation" | "bankId"> & {
   correct_answer?: string;
   explanation?: string;
 };

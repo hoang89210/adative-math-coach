@@ -9,7 +9,8 @@ export const MAX_PRACTICE_QUESTIONS = 5;
 /** M4: what the browser may see before answering: no key, no explanation. */
 export function publicPracticeQuestion(q: PracticeQuestion): PublicPracticeQuestion {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { correct_answer, explanation, ...rest } = q;
+  const { correct_answer, explanation, bankId, ...rest } = q;
+  void bankId;
   return rest;
 }
 
