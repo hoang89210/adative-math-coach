@@ -273,7 +273,7 @@ export default function ProgressPage() {
                   body: JSON.stringify({
                     learnerId,
                     learnerToken,
-                    grade: "8",
+                    grade: view?.currentGrade || view?.coverageHistory?.[0]?.grade || undefined,
                     standardCode: goalCode || undefined,
                   }),
                 });

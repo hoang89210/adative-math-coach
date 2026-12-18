@@ -6,6 +6,7 @@ import {
   createClass,
   exportForTeacher,
   joinClass,
+  paceRowsForTeacher,
   rosterForTeacher,
   saveFocusLesson,
 } from "@/lib/classroom";
@@ -13,7 +14,7 @@ import { ClassroomSchemaError } from "@/lib/classroom-schema";
 import { LlmContentError, generateTeacherLesson } from "@/lib/skills/lesson-plan";
 import { LLM_CONTENT_FAILED_TEXT, llmFailureResponse } from "@/lib/llm-failure";
 import { withLlmRequestKey } from "@/lib/llm";
-import { estimateRemaining, ttmEnabled } from "@/lib/ttm";
+import { ttmEnabled } from "@/lib/ttm";
 import { getClientIp, consumeRequestRateLimit } from "@/lib/pin-rate-limit";
 
 export const maxDuration = 60;
@@ -140,17 +141,8 @@ export async function POST(request: NextRequest) {
     }
     if (action === "pace") {
       if (!ttmEnabled()) return NextResponse.json({ error: "Time estimates are off" }, { status: 404 });
-      const roster = await rosterForTeacher(String(body.teacherCode ?? ""));
-      if (!roster) return NextResponse.json({ error: "Class not found" }, { status: 404 });
-      const rows = roster.students.map((student) => ({
-        learnerLabel: student.publicCode,
-        gapCount: student.gapCount,
-        remaining: estimateRemaining({
-          grade: student.grade || "8",
-          lcs: Array.from({ length: Math.max(1, student.gapCount) }, (_, i) => ({ id: `${student.publicCode}-${i}` })),
-          seed: student.publicCode,
-        }),
-      }));
+      const rows = await paceRowsForTeacher(String(body.teacherCode ?? ""));
+      if (!rows) return NextResponse.json({ error: "Class not found" }, { status: 404 });
       return NextResponse.json({ rows });
     }
     return NextResponse.json({ error: "Unknown classroom action" }, { status: 400 });
