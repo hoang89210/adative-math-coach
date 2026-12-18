@@ -4,7 +4,9 @@ import { buildPoolConfig } from "./pool-config";
 let pool: Pool | null = null;
 let dbUnavailableUntil = 0;
 
-export const DEFAULT_DB_CONNECT_TIMEOUT_MS = 2_500;
+// P13-B1: 2.5s was too short for a cold Vercel (US) -> Supabase (Singapore)
+// connect on Preview. Query timeout stays 2.5s so slow queries still fail fast.
+export const DEFAULT_DB_CONNECT_TIMEOUT_MS = 8_000;
 export const DEFAULT_DB_QUERY_TIMEOUT_MS = 2_500;
 export const DEFAULT_DB_FAIL_BACKOFF_MS = 5_000;
 
