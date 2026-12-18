@@ -116,7 +116,7 @@ export async function POST(request: NextRequest) {
           cache: mode !== "on",
           // only cache output that passes the same validation we serve
           cacheIf: isUsable,
-          system: buildSystemPrompt(grade, "diagnostic", { jurisdiction }),
+          system: buildSystemPrompt(grade, "diagnostic", { jurisdiction, componentCount: componentPayload.length }),
           user: JSON.stringify({
             grade,
             jurisdiction,

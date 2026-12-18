@@ -6,7 +6,7 @@ import { answersEquivalent, normalizeText } from "@/lib/answer-match";
  * Pure functions; never invent or repair content — they only drop bad items.
  */
 
-const OPTION_PREFIX = /^\s*[a-h]\s*[).:]\s+/i;
+const OPTION_PREFIX = /^\s*[a-h]\s*(?:[).]\s*|:(?=\s)\s+)/i;
 
 export function stripChoicePrefix(option: string): string {
   return String(option ?? "").replace(OPTION_PREFIX, "").trim();
@@ -21,7 +21,42 @@ export function choicesEquivalent(a: string, b: string): boolean {
   const y = stripChoicePrefix(b);
   if (!x || !y) return false;
   if (normalizeText(x) === normalizeText(y)) return true;
+  const rx = parseRatio(x);
+  const ry = parseRatio(y);
+  if (rx && ry) return ratiosEquivalent(rx, ry);
+  // A ratio is never the same choice as a plain number or text.
+  if (rx || ry) return false;
   return answersEquivalent(x, y);
+}
+
+/**
+ * Parse a ratio "a:b" or "a:b:c" (optional spaces around ":"), with integer or
+ * decimal parts. Returns null for anything else (times like "3:10 pm" too).
+ */
+function parseRatio(text: string): bigint[] | null {
+  const t = text.trim();
+  if (!/^\d+(?:\.\d+)?(?:\s*:\s*\d+(?:\.\d+)?)+$/.test(t)) return null;
+  const parts = t.split(":").map((p) => p.trim());
+  if (parts.length < 2 || parts.length > 4) return null;
+  // Scale decimals to integers with a common power of ten, exactly.
+  const decimals = Math.max(...parts.map((p) => (p.split(".")[1] ?? "").length));
+  const vals = parts.map((p) => {
+    const [w, f = ""] = p.split(".");
+    return BigInt(w + f.padEnd(decimals, "0"));
+  });
+  if (vals.every((v) => v === BigInt(0))) return null;
+  return vals;
+}
+
+/** a:b == ka:kb (order matters: 3:10 is not 10:3). Exact BigInt cross-products. */
+function ratiosEquivalent(a: bigint[], b: bigint[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    for (let j = i + 1; j < a.length; j++) {
+      if (a[i] * b[j] !== a[j] * b[i]) return false;
+    }
+  }
+  return true;
 }
 
 /** True when any pair of MCQ choices is duplicated or mathematically equivalent. */
@@ -68,7 +103,23 @@ const EMBEDDED_VISUAL = /<svg\b|<img\b|<table\b|!\[[^\]]*\]\(|data:image\//i;
 export function referencesMissingVisual(text: string): boolean {
   const t = String(text ?? "");
   if (!t || EMBEDDED_VISUAL.test(t)) return false;
-  return VISUAL_PATTERNS.some((re) => re.test(t));
+  if (!VISUAL_PATTERNS.some((re) => re.test(t))) return false;
+  // Grade 8 fix: "From the table below, ...: x: 0, 1, 2, 3; y: 5, 7, 9, 11"
+  // says "below" but writes the data out inline, so nothing is missing.
+  return !hasInlineDataListing(t);
+}
+
+/**
+ * True when the text writes a data set out inline: a labelled series
+ * ("x: 0, 1, 2"), a list of coordinate pairs ("(1, 2), (3, 4)"), or a list of
+ * at least three numbers ("3, 3, 4, 5").
+ */
+export function hasInlineDataListing(text: string): boolean {
+  const t = String(text ?? "");
+  if (/[a-z]\s*[:=]\s*-?\d+(?:\.\d+)?(?:\s*[,;]\s*-?\d+(?:\.\d+)?)+/i.test(t)) return true;
+  const pairs = t.match(/\(\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*\)/g) ?? [];
+  if (pairs.length >= 2) return true;
+  return /-?\d+(?:\.\d+)?(?:\s*,\s*-?\d+(?:\.\d+)?){2,}/.test(t);
 }
 
 export type QualityIssue =

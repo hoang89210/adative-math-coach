@@ -18,4 +18,6 @@ export type CoachPersonality = {
 
 export type PromptBuildOptions = {
   jurisdiction?: string;
+  /** Number of learning components sent; the diagnostic prompt asks for exactly this many questions. */
+  componentCount?: number;
 };

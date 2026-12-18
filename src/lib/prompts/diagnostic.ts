@@ -18,11 +18,17 @@ export function buildDiagnosticSystemPrompt(
       ? "Write in Common Core style and typical US state standards."
       : `Write in the style of ${jurisdiction} math standards (still US K-12).`;
 
+  // Grade 8 fix: the count is stated explicitly; without it the model often
+  // returned only 1 question for Grade 7/8 component sets.
+  const countLine =
+    options?.componentCount && options.componentCount > 0
+      ? `- Write exactly ${options.componentCount} questions: exactly one question per provided learning component (the "questions" array MUST contain ${options.componentCount} items, one for each component id)`
+      : "- Exactly one question per provided learning component";
   return `You are an expert K-12 US math assessment writer.
 ${standardsLine}
 ${JSON_CONTRACT}
 Rules:
-- Exactly one question per provided learning component
+${countLine}
 - Match the given grade band: ${diagnosticBandHint(grade)}
 - Grade-appropriate language, numbers, and notation
 - multiple_choice preferred; include 4 options when type is multiple_choice

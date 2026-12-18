@@ -231,18 +231,38 @@ export async function withDbClient<T>(fn: (c: PoolClient) => Promise<T>) {
   assertDbAvailable();
   let client: PoolClient;
   try {
-    client = await getPool().connect();
+    client = await connectWithRetry();
   } catch (err) {
     if (isDbTimeoutError(err)) markDbUnavailable();
     throw err;
   }
+  let broken = false;
   try {
     return await fn(client);
   } catch (err) {
+    broken = isTransientConnectionError(err);
     if (isDbTimeoutError(err)) markDbUnavailable();
     throw err;
   } finally {
-    client.release();
+    // Drop a connection that died mid-transaction instead of returning it.
+    client.release(broken || undefined);
+  }
+}
+
+
+/**
+ * P17-B4 follow-up: acquire a client, retrying once on a fresh pool when the
+ * pooler (Supavisor) or network dropped the connection. Only the connect is
+ * retried; the caller's transaction body is never re-run, so writes cannot be
+ * applied twice.
+ */
+async function connectWithRetry(): Promise<PoolClient> {
+  try {
+    return await getPool().connect();
+  } catch (err) {
+    if (!isTransientConnectionError(err)) throw err;
+    await discardPool();
+    return await getPool().connect();
   }
 }
 
