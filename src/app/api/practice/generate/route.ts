@@ -10,6 +10,7 @@ import {
   llmFailureResponse,
 } from "@/lib/llm-failure";
 import {
+  MAX_PRACTICE_QUESTIONS,
   MIN_PRACTICE_QUESTIONS,
   parsePracticeQuestions,
 } from "@/lib/practice-questions";
@@ -22,6 +23,8 @@ import {
 import { cacheQuiz, componentAlreadyRecorded, loadMastery } from "@/lib/mastery";
 import { qbankMode } from "@/lib/qbank-flags";
 import { ingestQuestions, reSolveBatch, serveDiagnosticFromBank, toRawQuestion } from "@/lib/qbank-serve";
+import { mergeQuestionBatches } from "@/lib/question-quality";
+import { scheduleAfterResponse } from "@/lib/after-response";
 import { resolveSkillLabel } from "@/lib/session-skill";
 import { getStandardIndex } from "@/lib/data/learning-components";
 import { publicPracticeQuestion } from "@/lib/practice-questions";
@@ -41,11 +44,12 @@ type LlmQuiz = {
 const QUIZ_SYSTEM_PROMPT = `You write a SHORT student-facing quick quiz for ONE math skill.
 Audience: the student. Friendly wording. US grade-appropriate.
 Return ONLY JSON:
-{"questions":[{"question":"...","type":"multiple_choice","options":["A) ...","B) ...","C) ...","D) ..."],"correct_answer":"...","explanation":"1-2 sentences"}]}
+{"questions":[{"question":"...","type":"multiple_choice","options":["A) ...","B) ...","C) ...","D) ..."],"check":"1-2 short solving steps","correct_answer":"...","explanation":"1-2 sentences"}]}
 Rules:
 - Exactly 3 to 5 questions
 - Prefer multiple_choice with 4 options
 - correct_answer must match one option exactly
+- Before choosing "correct_answer", solve the problem in a short "check" field (1-2 brief steps, e.g. "check": "1/10 = 10/100; 10/100 + 3/100 = 13/100") placed BEFORE "correct_answer" in each question object; "correct_answer" must equal the result of "check"
 - Multiple-choice options must all be different: never repeat a choice, and never include two choices that are mathematically equivalent (for example "1/2" and "5/10", or "0.5" and "1/2"). Exactly ONE option may be correct
 - Never refer to a diagram, figure, graph, plot, chart, table, picture, or image that is not written out in the question text (never write "the box plot below", "the graph above", or "as shown"); describe any data in words or inline numbers instead
 - Before writing correct_answer, solve the problem yourself step by step and check the arithmetic (for example 3/10 + 4/100 = 30/100 + 4/100 = 34/100); the explanation must show the same result
@@ -139,7 +143,13 @@ export async function POST(request: NextRequest) {
             mode: body.mode ?? "quiz",
           }),
         });
-        parsed = parsePracticeQuestions(llm.questions, componentId);
+        // P17-B2: top up with valid items from the previous attempt (max 2 attempts).
+        parsed = mergeQuestionBatches(
+          parsed,
+          parsePracticeQuestions(llm.questions, componentId),
+          "p",
+          MAX_PRACTICE_QUESTIONS,
+        );
         if (parsed.length < MIN_PRACTICE_QUESTIONS) {
           logError(
             "practice LLM output unusable",
@@ -171,22 +181,25 @@ export async function POST(request: NextRequest) {
     );
 
     if (qmode !== "off" && !skillFromClient) {
-      await ingestQuestions(
-        questions.map((q) =>
-          toRawQuestion({
-            kind: q.type === "short_answer" ? "short" : "mcq",
-            lcId: q.target_component_id,
-            grade: session.grade,
-            question: q.question,
-            options: q.options,
-            answer: q.correct_answer,
-            explanation: q.explanation,
-            origin: "practice",
-            genSource: currentLlmSource(),
-          }),
-        ),
-        await reSolveBatch(questions),
-      ).catch((err) => logError("qbank ingest failed", err));
+      // P17-B4: schedule after the response, kept alive by next/server after().
+      await scheduleAfterResponse(async () => {
+        await ingestQuestions(
+          questions.map((q) =>
+            toRawQuestion({
+              kind: q.type === "short_answer" ? "short" : "mcq",
+              lcId: q.target_component_id,
+              grade: session.grade,
+              question: q.question,
+              options: q.options,
+              answer: q.correct_answer,
+              explanation: q.explanation,
+              origin: "practice",
+              genSource: currentLlmSource(),
+            }),
+          ),
+          await reSolveBatch(questions),
+        ).catch((err) => logError("qbank ingest failed", err));
+      }, "qbank ingest");
     }
     await cacheQuiz(sessionId, componentId, { description, questions });
     return NextResponse.json({

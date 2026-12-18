@@ -4,7 +4,7 @@ import { DIAGNOSTIC_STYLE_EXAMPLES } from "./examples";
 import type { PromptBuildOptions } from "./types";
 
 const JSON_CONTRACT = `Return ONLY valid JSON with shape:
-{"questions":[{"question":"...","type":"multiple_choice"|"short_answer","options":["A","B","C","D"],"correct_answer":"...","target_component_id":"...","explanation":"..."}]}`;
+{"questions":[{"question":"...","type":"multiple_choice"|"short_answer","options":["A","B","C","D"],"check":"1-2 short solving steps","correct_answer":"...","target_component_id":"...","explanation":"..."}]}`;
 
 export function buildDiagnosticSystemPrompt(
   grade: string,
@@ -27,6 +27,7 @@ Rules:
 - Grade-appropriate language, numbers, and notation
 - multiple_choice preferred; include 4 options when type is multiple_choice
 - correct_answer must match one option for multiple_choice
+- Before choosing "correct_answer", solve the problem in a short "check" field (1-2 brief steps, e.g. "check": "1/10 = 10/100; 10/100 + 3/100 = 13/100") placed BEFORE "correct_answer" in each question object; "correct_answer" must equal the result of "check"
 - Multiple-choice options must all be different: never repeat a choice, and never include two choices that are mathematically equivalent (for example "1/2" and "5/10", or "0.5" and "1/2"). Exactly ONE option may be correct
 - Never refer to a diagram, figure, graph, plot, chart, table, picture, or image that is not written out in the question text (never write "the box plot below", "the graph above", or "as shown"); describe any data in words or inline numbers instead
 - Before writing correct_answer, solve the problem yourself step by step and check the arithmetic (for example 3/10 + 4/100 = 30/100 + 4/100 = 34/100); the explanation must show the same result

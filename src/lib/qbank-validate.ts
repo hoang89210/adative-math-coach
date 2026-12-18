@@ -140,11 +140,15 @@ export function validateQuestion(
   const quality = questionQualityIssue({
     question,
     options: raw.kind === "mcq" ? optionsList : undefined,
+    answer,
   });
   if (quality === "missing_visual" || referencesMissingVisual(explanation)) fail("missing_visual");
   else pass("missing_visual");
   if (quality === "duplicate_or_equivalent_choices") fail("equivalent_option");
   else pass("equivalent_option");
+  // P17-B1: pure-arithmetic prompts must be keyed with the exact computed value.
+  if (quality === "arithmetic_key_mismatch" || quality === "arithmetic_answer_missing") fail(quality);
+  else pass("arithmetic_key");
 
   if ((options.existing ?? []).some((prior) => isNearDuplicate(question, prior))) {
     fail("near_duplicate");

@@ -25,8 +25,8 @@ describe("P13-B1 DB connect timeout", () => {
     assert.equal(getDbConnectTimeoutMs(), 500);
   });
 
-  it("keeps the query timeout default at 2500 ms", () => {
-    assert.equal(DEFAULT_DB_QUERY_TIMEOUT_MS, 2_500);
+  it("defaults the query timeout to 8000 ms (P17-B4 cold first query)", () => {
+    assert.equal(DEFAULT_DB_QUERY_TIMEOUT_MS, 8_000);
     assert.equal(typeof getDbQueryTimeoutMs(), "number");
   });
 });

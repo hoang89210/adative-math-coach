@@ -55,7 +55,7 @@ export function parsePracticeQuestions(
     }
     if (!question || !correct) continue;
     // P13-B3: drop duplicate/equivalent MCQ choices and unseen-visual prompts.
-    if (questionQualityIssue({ question, options })) continue;
+    if (questionQualityIssue({ question, options, correct_answer: correct })) continue;
     out.push({
       id: "",
       question,

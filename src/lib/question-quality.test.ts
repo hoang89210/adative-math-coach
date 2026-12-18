@@ -35,8 +35,8 @@ describe("P13-B3 question quality", () => {
       "The graph above shows a line. What is its slope?",
       "As shown, which shape has 4 sides?",
       "What is the median of the data shown below?",
-      "Look at the table. Which value of y corresponds to x = 2?",
-      "According to the diagram, what is the length of side AB?",
+      "Look at the table below. Which value of y corresponds to x = 2?",
+      "According to the diagram above, what is the length of side AB?",
     ]) {
       assert.equal(referencesMissingVisual(q), true, q);
     }

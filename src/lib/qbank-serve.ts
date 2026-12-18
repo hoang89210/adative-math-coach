@@ -121,6 +121,7 @@ export async function serveDiagnosticFromBank(input: {
         !questionQualityIssue({
           question: row.question,
           options: row.kind === "mcq" ? row.options ?? undefined : undefined,
+          answer: row.answer,
         }),
     );
     const picked = selectBankItems({

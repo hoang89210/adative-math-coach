@@ -5,9 +5,12 @@ let pool: Pool | null = null;
 let dbUnavailableUntil = 0;
 
 // P13-B1: 2.5s was too short for a cold Vercel (US) -> Supabase (Singapore)
-// connect on Preview. Query timeout stays 2.5s so slow queries still fail fast.
+// connect on Preview. P17-B4: the first query after a cold connect pays the
+// same cross-region TLS/round-trip cost, so the query cap is 8s too (env
+// DB_QUERY_TIMEOUT_MS still overrides), and dbQuery retries once on a
+// transient connection error.
 export const DEFAULT_DB_CONNECT_TIMEOUT_MS = 8_000;
-export const DEFAULT_DB_QUERY_TIMEOUT_MS = 2_500;
+export const DEFAULT_DB_QUERY_TIMEOUT_MS = 8_000;
 export const DEFAULT_DB_FAIL_BACKOFF_MS = 5_000;
 
 function positiveEnvMs(name: string, fallback: number) {
@@ -148,7 +151,7 @@ export function getPool(): Pool {
       max: 5,
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: connectTimeout,
-      // Client-side cap on a single query. 2.5s is enough for this app's
+      // Client-side cap on a single query. 8s tolerates cold cross-region
       // short CRUD statements and keeps a hung login from stalling.
       query_timeout: queryTimeout,
       // Server-side cap (ms) once the session is established.
@@ -168,6 +171,38 @@ export function setDbQueryObserverForTests(fn: ((text: string) => void) | null) 
   queryObserver = fn;
 }
 
+/**
+ * P17-B4: transient connection blips (cold start, dropped idle socket) that are
+ * safe to retry once. Statement cancellations (57014) and DNS/refused errors
+ * are not retried, and writes are only retried when the connection never
+ * delivered the statement (connection-level failure before a response).
+ */
+export function isTransientConnectionError(err: unknown): boolean {
+  if (err == null) return false;
+  const code =
+    typeof err === "object" && "code" in err
+      ? String((err as { code: unknown }).code ?? "")
+      : "";
+  if (code === "57014" || code === "ENOTFOUND" || code === "ECONNREFUSED") return false;
+  if (code === "ECONNRESET" || code === "ETIMEDOUT" || code === "EPIPE") return true;
+  const message = err instanceof Error ? err.message : String(err);
+  return (
+    /connection terminated/i.test(message) ||
+    /timeout exceeded when trying to connect/i.test(message) ||
+    /Connection terminated unexpectedly/i.test(message) ||
+    /Client has encountered a connection error/i.test(message) ||
+    /socket hang up/i.test(message) ||
+    // pg client-side query_timeout ("Query read timeout")
+    /query read timeout/i.test(message)
+  );
+}
+
+async function discardPool() {
+  const old = pool;
+  pool = null;
+  if (old) await old.end().catch(() => undefined);
+}
+
 export async function dbQuery<T extends QueryResultRow = QueryResultRow>(
   text: string,
   params?: unknown[],
@@ -177,6 +212,16 @@ export async function dbQuery<T extends QueryResultRow = QueryResultRow>(
   try {
     return await getPool().query<T>(text, params);
   } catch (err) {
+    if (isTransientConnectionError(err)) {
+      // One retry on a fresh pool: a cold-start blip should not become a 503.
+      await discardPool();
+      try {
+        return await getPool().query<T>(text, params);
+      } catch (retryErr) {
+        if (isDbTimeoutError(retryErr)) markDbUnavailable();
+        throw retryErr;
+      }
+    }
     if (isDbTimeoutError(err)) markDbUnavailable();
     throw err;
   }

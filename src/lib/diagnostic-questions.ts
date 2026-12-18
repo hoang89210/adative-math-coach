@@ -69,7 +69,7 @@ export function parseDiagnosticQuestions(
     }
     if (!question || !correct) return;
     // P13-B3: drop duplicate/equivalent MCQ choices and unseen-visual prompts.
-    if (questionQualityIssue({ question, options })) return;
+    if (questionQualityIssue({ question, options, correct_answer: correct })) return;
     out.push({
       id: "",
       question,

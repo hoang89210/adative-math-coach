@@ -66,7 +66,7 @@ describe("POST /api/diagnostic/generate never fabricates", () => {
     },
   };
   const good = Array.from({ length: 7 }, (_, i) => ({
-    question: `What is ${i}+1?`,
+    question: `Fixture item number ${i}: choose the option marked C.`,
     type: "multiple_choice",
     options: ["A) 0", "B) 1", "C) 2", "D) 3"],
     correct_answer: "C) 2",
