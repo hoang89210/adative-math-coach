@@ -10,7 +10,6 @@ create table if not exists amc_learner_goals (
   jurisdiction text not null,
   deadline date not null,
   created_by text not null default 'student' check (created_by in ('student','parent','teacher')),
-  parent_pin_hash text null,
   status text not null default 'active' check (status in ('active','cancelled')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
