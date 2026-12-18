@@ -3,6 +3,7 @@ import { logError } from "@/lib/log-safe";
 import { logEvent } from "@/lib/events";
 import type { DiagnosticQuestion, StudySheet } from "@/lib/types/quiz";
 import { validateQuestion } from "./qbank-validate";
+import { questionQualityIssue } from "@/lib/question-quality";
 import { qbank } from "./qbank-store";
 import {
   mcqAnswerIndex,
@@ -114,7 +115,14 @@ export async function serveDiagnosticFromBank(input: {
   min: number;
 }): Promise<{ questions: DiagnosticQuestion[]; bankIds: Record<string, string> } | null> {
   try {
-    const pool = await qbank.listVerified(input.lcIds, 80);
+    // P13-B3: never serve bank rows with duplicate/equivalent choices or unseen visuals.
+    const pool = (await qbank.listVerified(input.lcIds, 80)).filter(
+      (row) =>
+        !questionQualityIssue({
+          question: row.question,
+          options: row.kind === "mcq" ? row.options ?? undefined : undefined,
+        }),
+    );
     const picked = selectBankItems({
       pool,
       lcIds: input.lcIds,

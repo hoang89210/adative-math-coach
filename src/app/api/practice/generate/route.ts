@@ -46,6 +46,9 @@ Rules:
 - Exactly 3 to 5 questions
 - Prefer multiple_choice with 4 options
 - correct_answer must match one option exactly
+- Multiple-choice options must all be different: never repeat a choice, and never include two choices that are mathematically equivalent (for example "1/2" and "5/10", or "0.5" and "1/2"). Exactly ONE option may be correct
+- Never refer to a diagram, figure, graph, plot, chart, table, picture, or image that is not written out in the question text (never write "the box plot below", "the graph above", or "as shown"); describe any data in words or inline numbers instead
+- Before writing correct_answer, solve the problem yourself step by step and check the arithmetic (for example 3/10 + 4/100 = 30/100 + 4/100 = 34/100); the explanation must show the same result
 - No diagrams
 - Keep numbers grade-appropriate
 - This is a quick check, not a unit test

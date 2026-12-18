@@ -1,4 +1,5 @@
 import { resolveOptionKey } from "@/lib/diagnostic-questions";
+import { questionQualityIssue } from "@/lib/question-quality";
 import { hasBannedString } from "@/lib/qbank-fingerprint";
 import type { PracticeQuestion, PublicPracticeQuestion } from "@/lib/types/quiz";
 
@@ -53,6 +54,8 @@ export function parsePracticeQuestions(
       correct = resolved;
     }
     if (!question || !correct) continue;
+    // P13-B3: drop duplicate/equivalent MCQ choices and unseen-visual prompts.
+    if (questionQualityIssue({ question, options })) continue;
     out.push({
       id: "",
       question,

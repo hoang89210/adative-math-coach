@@ -1,4 +1,5 @@
 import type { DiagnosticQuestion } from "@/lib/types/quiz";
+import { questionQualityIssue } from "@/lib/question-quality";
 
 /** A diagnostic needs at least this many usable questions, else it is a failure (never padded). */
 export const MIN_DIAGNOSTIC_QUESTIONS = 6;
@@ -67,6 +68,8 @@ export function parseDiagnosticQuestions(
       correct = resolved;
     }
     if (!question || !correct) return;
+    // P13-B3: drop duplicate/equivalent MCQ choices and unseen-visual prompts.
+    if (questionQualityIssue({ question, options })) return;
     out.push({
       id: "",
       question,
