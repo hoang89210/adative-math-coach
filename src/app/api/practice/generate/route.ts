@@ -215,7 +215,7 @@ async function practiceFromBank(body: { sessionId?: string; componentId?: string
     min: MIN_PRACTICE_QUESTIONS,
   });
   if (!served) return null;
-  const questions = served.questions.map((q, i) => ({ ...q, id: `p${i + 1}` }));
+  const questions = served.questions.map((q, i) => ({ ...q, id: `p${i + 1}`, bankId: served.bankIds[q.id] }));
   const description = resolveSkillLabel(session, componentId);
   await cacheQuiz(sessionId, componentId, { description, questions });
   return NextResponse.json({

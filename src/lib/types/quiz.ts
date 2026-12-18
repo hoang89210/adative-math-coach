@@ -128,6 +128,8 @@ export type Roadmap = {
 };
 
 export type PracticeQuestion = {
+  /** Question bank UUID when served from amc_question_bank. Server-only. */
+  bankId?: string;
   id: string;
   question: string;
   type: QuestionType;

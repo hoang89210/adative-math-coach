@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { HttpError, errorResponse, readJsonBody } from "@/lib/api-errors";
 import { randomUUID } from "crypto";
 import { openAnswerKey, questionsFromKey } from "@/lib/answer-key";
+import { chosenOptionIndex, recordBankAttempts, type BankAttemptRecord } from "@/lib/qbank-stats";
 import { gradeAnswer } from "@/lib/answer-match";
 import { computeCoverage } from "@/lib/analytics/coverage";
 import {
@@ -208,6 +209,29 @@ export async function POST(request: NextRequest) {
     });
 
     const sessionId = randomUUID();
+    const bankByQuestionId = new Map(
+      key.payload.items.filter((it) => it.b).map((it) => [it.id, it.b as string]),
+    );
+    const bankAttempts: BankAttemptRecord[] = [];
+    for (const q of questions) {
+      const bankId = bankByQuestionId.get(q.id);
+      if (!bankId) continue;
+      const given = answerMap.get(q.id) ?? "";
+      const answered = given.trim() !== "";
+      bankAttempts.push({
+        itemId: bankId,
+        learnerId: learnerId ?? null,
+        sessionId,
+        lcId: q.target_component_id,
+        surface: "diagnostic",
+        answered,
+        correct: answered ? isCorrect(q, given) : null,
+        chosenIdx: chosenOptionIndex(q.options, given),
+      });
+    }
+    if (bankAttempts.length) {
+      await recordBankAttempts(bankAttempts).catch(() => undefined);
+    }
     try {
       await saveMastery({
         id: sessionId,
