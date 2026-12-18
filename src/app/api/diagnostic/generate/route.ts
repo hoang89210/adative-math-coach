@@ -20,7 +20,7 @@ import {
   llmFailureResponse,
 } from "@/lib/llm-failure";
 
-import { callLlmJson, hasLlmKey, withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
+import { callLlmJson, currentLlmSource, hasLlmKey, withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
 import {
   buildSystemPrompt,
   diagnosticUserContext,
@@ -168,7 +168,7 @@ export async function POST(request: NextRequest) {
             answer: q.correct_answer,
             explanation: q.explanation,
             origin: "diagnostic",
-            genSource: "server",
+            genSource: currentLlmSource(),
           }),
         ),
         await reSolveBatch(questions),

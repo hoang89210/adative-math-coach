@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { errorResponse, readJsonBody } from "@/lib/api-errors";
 
 export const maxDuration = 60;
-import { callLlmJson, hasLlmKey, withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
+import { callLlmJson, currentLlmSource, hasLlmKey, withLlmRequestKey, setLlmCacheRefresh } from "@/lib/llm";
 import { logError } from "@/lib/log-safe";
 import {
   LLM_QUIZ_FAILED_TEXT,
@@ -103,7 +103,8 @@ export async function POST(request: NextRequest) {
     if (resolved === componentId && !getStandardIndex().components.has(componentId)) {
       return NextResponse.json({ error: "unknown skill" }, { status: 400 });
     }
-    const description = resolved === componentId && hinted ? hinted : resolved;
+    const skillFromClient = resolved === componentId && Boolean(hinted);
+    const description = skillFromClient ? hinted : resolved;
     // Known misconceptions for this skill (misconception-index): up to 2
     // items in the quiz target them.
     const misconceptions = pickPracticeMisconceptions(
@@ -166,7 +167,7 @@ export async function POST(request: NextRequest) {
       parsed.map((q) => q.llmMisconceptionId),
     );
 
-    if (qmode !== "off") {
+    if (qmode !== "off" && !skillFromClient) {
       await ingestQuestions(
         questions.map((q) =>
           toRawQuestion({
@@ -178,7 +179,7 @@ export async function POST(request: NextRequest) {
             answer: q.correct_answer,
             explanation: q.explanation,
             origin: "practice",
-            genSource: "server",
+            genSource: currentLlmSource(),
           }),
         ),
         await reSolveBatch(questions),

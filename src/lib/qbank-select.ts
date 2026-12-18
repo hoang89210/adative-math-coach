@@ -1,8 +1,43 @@
+import { answersEquivalent } from "./answer-match";
 import type { VerifiedBankRow } from "./qbank-store";
 
 /** Pure bank selection. The browser never sees the bank id. */
 
 export type SelectedBankItem = VerifiedBankRow & { publicId: string; options: string[] };
+
+const LETTER_PREFIX_RE = /^\s*[a-d]\s*[).:]\s*/i;
+const LETTER_ONLY_RE = /^\s*([a-d])\s*[).:]?\s*$/i;
+
+export function stripOptionPrefix(option: string): string {
+  return option.replace(LETTER_PREFIX_RE, "").trim();
+}
+
+/**
+ * Normalize letter-format MCQ answers ("A"–"D", case-insensitive) to the
+ * corresponding option text BEFORE shuffling options so shuffling never
+ * misaligns the keyed answer.
+ */
+export function normalizeMcqAnswer(answer: string, options: string[]): string {
+  const trimmed = answer.trim();
+  const letterMatch = LETTER_ONLY_RE.exec(trimmed);
+  if (letterMatch) {
+    const idx = letterMatch[1].toUpperCase().charCodeAt(0) - 65;
+    if (idx >= 0 && idx < options.length) {
+      return stripOptionPrefix(options[idx]);
+    }
+  }
+  const stripped = stripOptionPrefix(trimmed);
+  if (stripped !== trimmed) {
+    const matched = options.find((opt) => stripOptionPrefix(opt).toLowerCase() === stripped.toLowerCase());
+    if (matched) return stripOptionPrefix(matched);
+  }
+  return trimmed;
+}
+
+export function mcqAnswerIndex(answer: string, options: string[]): number {
+  const normalized = normalizeMcqAnswer(answer, options).toLowerCase();
+  return options.findIndex((opt) => stripOptionPrefix(opt).toLowerCase() === normalized);
+}
 
 function hash(seed: string): number {
   let h = 2166136261;
@@ -22,7 +57,7 @@ export function seededShuffle<T>(items: T[], seed: string): T[] {
 }
 
 export function prefixOptions(options: string[]): string[] {
-  return options.map((text, i) => `${String.fromCharCode(65 + i)}) ${text}`);
+  return options.map((text, i) => `${String.fromCharCode(65 + i)}) ${stripOptionPrefix(text)}`);
 }
 
 /**
@@ -52,29 +87,47 @@ export function selectBankItems(input: {
     if (!row) continue;
     used.add(row.id);
     const rawOptions = row.options ?? [];
-    const shuffled = row.kind === "mcq" ? seededShuffle(rawOptions, `${input.seed}:${row.id}`) : [];
+    const normalizedAnswer = row.kind === "mcq" ? normalizeMcqAnswer(row.answer, rawOptions) : row.answer;
+    const cleanOptions = rawOptions.map(stripOptionPrefix);
+    const shuffled = row.kind === "mcq" ? seededShuffle(cleanOptions, `${input.seed}:${row.id}`) : [];
+    const prefixed = prefixOptions(shuffled);
+    const matchedIdx =
+      row.kind === "mcq"
+        ? shuffled.findIndex((opt) => opt.toLowerCase() === normalizedAnswer.toLowerCase())
+        : -1;
     out.push({
       ...row,
+      answer: matchedIdx >= 0 ? prefixed[matchedIdx] : normalizedAnswer,
       publicId: `q${out.length + 1}`,
-      options: prefixOptions(shuffled),
+      options: prefixed,
     });
   }
   return out;
 }
 
 export type SolverVerdict = {
-  chosenIndex: number;
-  otherCorrect: number[];
+  chosenIndex?: number;
+  otherCorrect?: number[];
+  answer?: string;
   confident: boolean;
 };
 
-/** Q2: the solver must pick the keyed option and no other option. */
+/** Q2: the MCQ solver must pick the keyed option and no other option. */
 export function reSolvePassed(expectedIndex: number, verdict: SolverVerdict): boolean {
   return (
+    expectedIndex >= 0 &&
     verdict.confident &&
     verdict.chosenIndex === expectedIndex &&
+    Array.isArray(verdict.otherCorrect) &&
     verdict.otherCorrect.length === 0
   );
+}
+
+/** Q2: the short-answer solver must be confident and match via equivalence. */
+export function shortAnswerReSolvePassed(expectedAnswer: string, verdict: SolverVerdict): boolean {
+  const solved = String(verdict.answer ?? "").trim();
+  if (!verdict.confident || !solved) return false;
+  return answersEquivalent(expectedAnswer, solved);
 }
 
 export type RetireInput = {
