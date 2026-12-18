@@ -33,6 +33,7 @@ export default function ParentPage() {
   const [view, setView] = useState<LearnerView | null>(null);
   const [learnerId, setLearnerId] = useState<string | null>(null);
   const [learnerToken, setLearnerToken] = useState<string | null>(null);
+  const [parentSetupToken, setParentSetupToken] = useState<string | null>(null);
   const [mastery, setMastery] = useState<MasteryApiResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -53,13 +54,14 @@ export default function ParentPage() {
       const res = await fetch("/api/learners", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "login", code, pin }),
+        body: JSON.stringify({ action: "login", role: "parent", code, pin }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not open this learner");
       setView(json.view);
       setLearnerId(json.learnerId);
       setLearnerToken(json.learnerToken);
+      setParentSetupToken(json.parentSetupToken ?? null);
       const savedCode = String(json.view?.publicCode || code).trim();
       if (savedCode) {
         setCode(savedCode);
@@ -279,6 +281,7 @@ export default function ParentPage() {
                         standardCode: String(data.get("code") ?? ""),
                         deadline: String(data.get("deadline") ?? ""),
                         parentPin: String(data.get("parentPin") ?? ""),
+                        parentSetupToken: parentSetupToken ?? undefined,
                       }),
                     });
                     const json = await res.json();

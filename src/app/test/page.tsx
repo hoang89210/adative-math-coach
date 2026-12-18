@@ -28,7 +28,23 @@ export default function TestPage() {
   const [index, setIndex] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [qbankOn, setQbankOn] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState("wrong_answer");
   const [reportNote, setReportNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/config")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg) => {
+        if (active && cfg?.qbankMode === "on") setQbankOn(true);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
   // Once the server has graded (and saved) this attempt, a retry after a
   // roadmap failure must only retry the roadmap: grading again wrote a second
   // session and duplicate mastery evidence. Answers are locked from then on.
@@ -272,29 +288,69 @@ export default function TestPage() {
         </div>
       </div>
 
-      {answers[currentQuestion.id] && currentTest.answerKey && !(currentTest as { demo?: boolean }).demo && (
-        <button
-          type="button"
-          data-testid="report-question"
-          className="min-h-11 self-start rounded-full border border-zinc-300 px-4 py-2 text-sm text-zinc-700"
-          onClick={() => {
-            void (async () => {
+      {qbankOn && answers[currentQuestion.id] && currentTest.answerKey && !(currentTest as { demo?: boolean }).demo && (
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <button
+            type="button"
+            data-testid="report-question"
+            className="min-h-11 rounded-full border border-zinc-300 px-4 py-2 text-sm text-zinc-700"
+            onClick={() => {
               setReportNote(null);
-              const res = await fetch("/api/question/report", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  answerKey: currentTest.answerKey,
-                  questionId: currentQuestion.id,
-                  reason: "unclear",
-                }),
-              });
-              setReportNote(res.ok ? "Đã ghi nhận." : "Câu này không lưu báo lỗi được.");
-            })();
-          }}
-        >
-          Báo lỗi câu hỏi
-        </button>
+              setReportOpen((v) => !v);
+            }}
+          >
+            Báo lỗi câu hỏi
+          </button>
+          {reportOpen && (
+            <>
+              <select
+                aria-label="Lý do báo lỗi"
+                data-testid="report-reason"
+                value={reportReason}
+                onChange={(e) => setReportReason(e.target.value)}
+                className="min-h-11 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-800"
+              >
+                <option value="wrong_answer">Sai đáp án</option>
+                <option value="unclear">Đề không rõ</option>
+                <option value="typo">Lỗi chính tả</option>
+                <option value="too_easy">Quá dễ</option>
+                <option value="too_hard">Quá khó</option>
+                <option value="other">Lý do khác</option>
+              </select>
+              <button
+                type="button"
+                data-testid="report-submit"
+                className="min-h-11 rounded-xl bg-zinc-800 px-4 py-2 text-sm font-medium text-white"
+                onClick={() => {
+                  void (async () => {
+                    setReportNote(null);
+                    const learnerId =
+                      (currentTest as { learnerId?: string }).learnerId ||
+                      sessionStorage.getItem("learnerId") ||
+                      undefined;
+                    const learnerToken = sessionStorage.getItem("learnerToken") || undefined;
+                    const res = await fetch("/api/question/report", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        answerKey: currentTest.answerKey,
+                        questionId: currentQuestion.id,
+                        reason: reportReason,
+                        learnerId,
+                        learnerToken,
+                        sessionId: graded?.sessionId,
+                      }),
+                    });
+                    setReportOpen(false);
+                    setReportNote(res.ok ? "Đã ghi nhận." : "Câu này không lưu báo lỗi được.");
+                  })();
+                }}
+              >
+                Gửi
+              </button>
+            </>
+          )}
+        </div>
       )}
       {reportNote && <p className="text-sm text-zinc-600">{reportNote}</p>}
 
