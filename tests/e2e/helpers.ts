@@ -26,8 +26,13 @@ export function isRemoteTarget(): boolean {
   }
 }
 
+/**
+ * Keep in sync with resolveDatabaseUrl() in src/lib/db/client.ts.
+ * AMC_DATABASE_URL is the Preview-only override pointing at amc-preview.
+ */
 export function getConfiguredDatabaseUrl(): string | null {
   const url =
+    process.env.AMC_DATABASE_URL?.trim() ||
     process.env.POSTGRES_PRISMA_URL?.trim() ||
     process.env.POSTGRES_URL?.trim() ||
     process.env.DATABASE_URL?.trim() ||
@@ -313,7 +318,12 @@ export async function startDiagnosticAndWaitForTest(
   startButtonName: RegExp | string,
 ): Promise<void> {
   await page.getByRole("button", { name: startButtonName }).click();
+  // PR #12 renders failures as an alert with a retry button (or a no-key
+  // refusal), not the old p.text-red-700 banner. Detect both shapes.
   const errorBox = page.locator("p.text-red-700");
+  const errorAlert = page
+    .getByRole("alert")
+    .filter({ hasText: /Thử lại \/ Retry|will not invent questions|OpenAI API key required/i });
   const deadline = Date.now() + 90_000;
   while (Date.now() < deadline) {
     if (page.url().includes("/test")) {
@@ -324,11 +334,20 @@ export async function startDiagnosticAndWaitForTest(
       const msg = (await errorBox.innerText()).trim();
       throw new Error(`Diagnostic generate failed on home: ${msg}`);
     }
+    if (await errorAlert.isVisible().catch(() => false)) {
+      const msg = (await errorAlert.innerText()).trim();
+      throw new Error(`Diagnostic generate failed on home: ${msg}`);
+    }
     await page.waitForTimeout(250);
   }
   if (await errorBox.isVisible().catch(() => false)) {
     throw new Error(
       `Diagnostic generate failed on home: ${(await errorBox.innerText()).trim()}`,
+    );
+  }
+  if (await errorAlert.isVisible().catch(() => false)) {
+    throw new Error(
+      `Diagnostic generate failed on home: ${(await errorAlert.innerText()).trim()}`,
     );
   }
   await expect(page).toHaveURL(/\/test/);

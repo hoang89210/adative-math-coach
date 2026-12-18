@@ -4,7 +4,9 @@ import { buildPoolConfig } from "./pool-config";
 let pool: Pool | null = null;
 let dbUnavailableUntil = 0;
 
-export const DEFAULT_DB_CONNECT_TIMEOUT_MS = 2_500;
+// P13-B1: 2.5s was too short for a cold Vercel (US) -> Supabase (Singapore)
+// connect on Preview. Query timeout stays 2.5s so slow queries still fail fast.
+export const DEFAULT_DB_CONNECT_TIMEOUT_MS = 8_000;
 export const DEFAULT_DB_QUERY_TIMEOUT_MS = 2_500;
 export const DEFAULT_DB_FAIL_BACKOFF_MS = 5_000;
 
@@ -103,14 +105,28 @@ export function setDbUnavailableUntilForTests(ts: number) {
   dbUnavailableUntil = ts;
 }
 
+/**
+ * Resolve the Postgres URL from an explicit env map. Kept pure so the
+ * precedence can be unit-tested without mutating process.env.
+ *
+ * AMC_DATABASE_URL is the opt-in preview override. Sa sets it only on Vercel
+ * Preview and points it at the separate `amc-preview` database, so a PR
+ * preview can never read or write the production DB. Production does not set
+ * it, so this adds no new requirement there — the old chain still applies.
+ */
+export function resolveDatabaseUrl(env: NodeJS.ProcessEnv): string | null {
+  return (
+    env.AMC_DATABASE_URL?.trim() ||
+    env.POSTGRES_PRISMA_URL?.trim() ||
+    env.POSTGRES_URL?.trim() ||
+    env.DATABASE_URL?.trim() ||
+    env.POSTGRES_URL_NON_POOLING?.trim() ||
+    null
+  );
+}
+
 export function getDatabaseUrl(): string | null {
-  const url =
-    process.env.POSTGRES_PRISMA_URL?.trim() ||
-    process.env.POSTGRES_URL?.trim() ||
-    process.env.DATABASE_URL?.trim() ||
-    process.env.POSTGRES_URL_NON_POOLING?.trim() ||
-    null;
-  return url || null;
+  return resolveDatabaseUrl(process.env);
 }
 
 export function dbEnabled() {
