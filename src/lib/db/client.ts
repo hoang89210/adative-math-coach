@@ -103,14 +103,28 @@ export function setDbUnavailableUntilForTests(ts: number) {
   dbUnavailableUntil = ts;
 }
 
+/**
+ * Resolve the Postgres URL from an explicit env map. Kept pure so the
+ * precedence can be unit-tested without mutating process.env.
+ *
+ * AMC_DATABASE_URL is the opt-in preview override. Sa sets it only on Vercel
+ * Preview and points it at the separate `amc-preview` database, so a PR
+ * preview can never read or write the production DB. Production does not set
+ * it, so this adds no new requirement there — the old chain still applies.
+ */
+export function resolveDatabaseUrl(env: NodeJS.ProcessEnv): string | null {
+  return (
+    env.AMC_DATABASE_URL?.trim() ||
+    env.POSTGRES_PRISMA_URL?.trim() ||
+    env.POSTGRES_URL?.trim() ||
+    env.DATABASE_URL?.trim() ||
+    env.POSTGRES_URL_NON_POOLING?.trim() ||
+    null
+  );
+}
+
 export function getDatabaseUrl(): string | null {
-  const url =
-    process.env.POSTGRES_PRISMA_URL?.trim() ||
-    process.env.POSTGRES_URL?.trim() ||
-    process.env.DATABASE_URL?.trim() ||
-    process.env.POSTGRES_URL_NON_POOLING?.trim() ||
-    null;
-  return url || null;
+  return resolveDatabaseUrl(process.env);
 }
 
 export function dbEnabled() {
